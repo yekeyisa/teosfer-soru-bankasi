@@ -74,6 +74,15 @@ export default function PanelLayout({
   const focusMode = isFocusRoute(pathname);
   const homeMode = pathname === "/panel";
 
+  const hideMobileTopBar =
+    homeMode ||
+    pathname === "/panel/kesfet" ||
+    pathname === "/panel/profil" ||
+    pathname === "/panel/ayarlar" ||
+    pathname.startsWith("/panel/ayarlar/") ||
+    pathname === "/panel/premium" ||
+    pathname.startsWith("/panel/premium/");
+
   useEffect(() => {
     if (!loading && !user) {
       router.replace("/sign-in");
@@ -85,29 +94,7 @@ export default function PanelLayout({
   ]);
 
   if (loading) {
-    return (
-      <div
-        className="min-h-screen bg-[var(--ts-bg)] px-4 py-6"
-        role="status"
-        aria-label="Panel yükleniyor"
-      >
-        <span className="sr-only">
-          Panel yükleniyor...
-        </span>
-
-        <div className="mx-auto w-full max-w-3xl space-y-4">
-          <div className="h-16 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)]" />
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="h-24 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)]" />
-
-            <div className="h-24 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)]" />
-          </div>
-
-          <div className="h-32 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)]" />
-        </div>
-      </div>
-    );
+    return null;
   }
 
   if (!user) {
@@ -152,7 +139,7 @@ export default function PanelLayout({
       </div>
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        {!homeMode && (
+        {!hideMobileTopBar && (
           <div className="md:hidden">
             <MobileTopBar />
           </div>
