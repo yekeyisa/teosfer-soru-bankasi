@@ -1,0 +1,311 @@
+"use client";
+
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
+
+import {
+  User,
+  Session,
+  AuthChangeEvent,
+} from "@supabase/supabase-js";
+
+import { ensureRevenueCatUser } from "@/lib/mobile/revenuecat";
+// @ts-ignore
+import { supabase } from "@/lib/supabaseClient";
+
+interface Profile {
+  id: string;
+  email: string;
+  full_name: string;
+  credits: number;
+  role?: string;
+  is_premium?: boolean;
+
+  exam_type?: string | null;
+  target_score?: number | null;
+  daily_minutes_target?: number | null;
+  daily_study_hours?: number | null;
+  weekly_study_days?: number | null;
+  streak_days?: number | null;
+  avatar_url?: string | null;
+}
+
+interface AuthContextType {
+  user: User | null;
+  session: Session | null;
+  profile: Profile | null;
+  loading: boolean;
+  refreshProfile: () => Promise<void>;
+  signOut: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextType>({
+  user: null,
+  session: null,
+  profile: null,
+  loading: true,
+  refreshProfile: async () => {},
+  signOut: async () => {},
+});
+
+export function AuthProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [user, setUser] =
+    useState<User | null>(null);
+
+  const [session, setSession] =
+    useState<Session | null>(null);
+
+  const [profile, setProfile] =
+    useState<Profile | null>(null);
+
+  const [loading, setLoading] =
+    useState(true);
+
+  const syncPremiumStatus = useCallback(async () => {
+    try {
+      await fetch("/api/premium/sync", {
+        method: "POST",
+      });
+    } catch (error) {
+      console.error(
+        "Premium senkronizasyon hatası:",
+        error
+      );
+    }
+  }, []);
+
+  const loadProfile = useCallback(async (
+    userId: string
+  ) => {
+    try {
+      const {
+        data,
+        error,
+      } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
+        .single();
+
+      if (error) {
+        console.error(
+          "Profil yükleme hatası:",
+          error
+        );
+
+        return false;
+      }
+
+      if (data) {
+        setProfile(data as Profile);
+      }
+
+      return true;
+    } catch (error) {
+      console.error(
+        "Profil yükleme beklenmeyen hata:",
+        error
+      );
+
+      return false;
+    }
+  }, []);
+
+  const fetchProfile = useCallback(async (
+    userId: string
+  ) => {
+    const loaded = await loadProfile(userId);
+
+    if (!loaded) {
+      return;
+    }
+
+    /*
+     * Premium senkronizasyonu uygulamanın
+     * açılmasını bekletmez.
+     */
+    void (async () => {
+      await syncPremiumStatus();
+      await loadProfile(userId);
+    })();
+  }, [loadProfile, syncPremiumStatus]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    const initializeAuth = async () => {
+      try {
+        const {
+          data,
+          error,
+        } =
+          await supabase.auth.getSession();
+
+        if (!mounted) {
+          return;
+        }
+
+        if (error) {
+          console.error(
+            "Oturum yükleme hatası:",
+            error
+          );
+
+          setSession(null);
+          setUser(null);
+          setProfile(null);
+
+          return;
+        }
+
+        const currentSession =
+          data?.session ?? null;
+
+        setSession(currentSession);
+
+        setUser(
+          currentSession?.user ?? null
+        );
+
+        if (currentSession?.user) {
+          /*
+           * Android native uygulamada Supabase UUID, RevenueCat App User ID
+           * olarak kullanılır. SDK/anahtar henüz kurulmadıysa bu çağrı sessizce
+           * hazır-değil durumu döndürür; web oturumunu bloklamaz.
+           */
+          void ensureRevenueCatUser(currentSession.user.id).catch((error) => {
+            console.warn("RevenueCat kullanıcı eşleme uyarısı:", error);
+          });
+
+          /*
+           * Profil yüklemesi uygulamanın
+           * açılmasını bloklamaz.
+           */
+          setTimeout(() => {
+            if (!mounted) {
+              return;
+            }
+
+            void fetchProfile(
+              currentSession.user.id
+            );
+          }, 0);
+        } else {
+          setProfile(null);
+        }
+      } catch (error) {
+        if (!mounted) {
+          return;
+        }
+
+        console.error(
+          "Auth başlangıç hatası:",
+          error
+        );
+
+        setSession(null);
+        setUser(null);
+        setProfile(null);
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void initializeAuth();
+
+    const {
+      data: { subscription },
+    } =
+      supabase.auth.onAuthStateChange(
+        (
+          _event: AuthChangeEvent,
+          newSession: Session | null
+        ) => {
+          if (!mounted) {
+            return;
+          }
+
+          setSession(newSession);
+
+          setUser(
+            newSession?.user ?? null
+          );
+
+          /*
+           * Auth callback içinde Supabase
+           * sorgusu await edilmez.
+           */
+          if (newSession?.user) {
+            const userId =
+              newSession.user.id;
+
+            // RevenueCat logout çağrısı bilerek yapılmaz: yalnız custom UUID
+            // kimlikleri kullanılır. Hesap değişiminde logIn(new UUID) güvenli
+            // biçimde aktif kullanıcıyı değiştirir ve anonim ID üretmez.
+            void ensureRevenueCatUser(userId).catch((error) => {
+              console.warn("RevenueCat kullanıcı eşleme uyarısı:", error);
+            });
+
+            setTimeout(() => {
+              if (!mounted) {
+                return;
+              }
+
+              void fetchProfile(userId);
+            }, 0);
+          } else {
+            setProfile(null);
+          }
+
+          setLoading(false);
+        }
+      );
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, [fetchProfile]);
+
+  const refreshProfile = useCallback(async () => {
+    if (!user?.id) {
+      setProfile(null);
+      return;
+    }
+
+    await loadProfile(user.id);
+  }, [loadProfile, user?.id]);
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        session,
+        profile,
+        loading,
+        refreshProfile,
+        signOut,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export const useAuth = () =>
+  useContext(AuthContext);

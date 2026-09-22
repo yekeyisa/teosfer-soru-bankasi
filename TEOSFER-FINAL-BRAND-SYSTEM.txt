@@ -1,0 +1,26 @@
+TEOSFER — Final Brand System
+
+Primary horizontal lockup:
+TEO + gold open-book/sphere emblem + SFER
+
+Brand colors:
+Gold: #C1A15D (RGB 193, 161, 93)
+Dark: #0B0F19
+Dark mode wordmark: #F8FAFC + gold emblem
+
+Usage rules:
+- Sidebar / web header: TEO [emblem] SFER, no slogan.
+- Large signature / landing / brand presentation: TEO [emblem] SFER + "BİLGİNİ GÜCE DÖNÜŞTÜR".
+- Mobile app / Android launcher / Google Play icon: emblem only; no wordmark or slogan.
+- App icon uses warm gold background with dark book mark.
+- No gradient in the wordmark.
+- Do not stretch, recolor, or place the slogan inside small navigation lockups.
+
+Included:
+- React brand components
+- SVG brand mark and app icon source
+- 512x512 store icon
+- Next.js app icon
+- public/assets and assets icon copies
+- Android launcher icons for mdpi/hdpi/xhdpi/xxhdpi/xxxhdpi
+- Android adaptive icon resources

@@ -1,0 +1,13 @@
+TEOSFER — Yeni Modüler Marka Sistemi
+
+Ana renkler:
+- Altın / sarı: #C1A15D  (RGB 193, 161, 93)
+- Obsidyen: #0B0F19
+- Koyu tema wordmark: #F8FAFC
+
+Kullanım:
+- Sidebar / navbar: [kitap amblemi] TEOSFER — slogan yok.
+- Büyük marka imzası: BrandLogo variant="signature" — TEO + amblem + SFER; slogan isteğe bağlı.
+- Mobil / Play / launcher: yalnız uygulama ikonu; yazı ve slogan yok.
+
+Bu paket yalnız marka ve ikon varlıklarını değiştirir. Sınav seçici, soru motoru, Premium/commerce ve diğer iş mantığına dokunmaz.

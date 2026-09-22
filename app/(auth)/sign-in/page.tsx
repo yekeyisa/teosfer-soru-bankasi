@@ -1,0 +1,256 @@
+"use client";
+
+import React, { useRef, useState } from "react";
+import Link from "next/link";
+import OfficialBrandLogo from "@/components/brand/OfficialBrandLogo";
+import TurnstileChallenge, {
+  type TurnstileChallengeHandle,
+} from "@/components/auth/TurnstileChallenge";
+// @ts-ignore
+import { supabase } from "@/lib/supabaseClient";
+import {
+  Mail,
+  Lock,
+  ArrowRight,
+  AlertCircle,
+  Eye,
+  EyeOff,
+} from "lucide-react";
+
+export default function SignInPage() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+
+  const captchaRef = useRef<TurnstileChallengeHandle>(null);
+
+  const handleSignIn = async (event: React.FormEvent) => {
+    event.preventDefault();
+
+    setErrorMsg(null);
+
+    if (!captchaToken) {
+      setErrorMsg("Lütfen güvenlik doğrulamasını tamamlayın.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+        options: {
+          captchaToken,
+        },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      if (data?.user) {
+        window.location.href = "/panel";
+        return;
+      }
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "";
+
+      if (message.includes("Invalid login credentials")) {
+        setErrorMsg("E-posta adresi veya şifre hatalı.");
+      } else if (message.includes("Email not confirmed")) {
+        setErrorMsg("E-posta adresiniz henüz doğrulanmamış.");
+      } else {
+        setErrorMsg(
+          message || "Giriş yapılırken bir hata oluştu."
+        );
+      }
+
+      setCaptchaToken(null);
+      captchaRef.current?.reset();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-[85vh] flex items-center justify-center px-4 py-12 bg-[var(--ts-bg)] transition-colors relative overflow-hidden">
+      <div className="absolute -top-40 -left-40 w-96 h-96 bg-[var(--ts-brand)]/[0.10] rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-[var(--ts-teal)]/[0.07] rounded-full blur-3xl pointer-events-none" />
+
+      <div className="w-full max-w-md relative z-10">
+        <div className="rounded-[28px] border border-[var(--ts-border)] bg-[color:var(--ts-surface)]/95 backdrop-blur-xl p-8 sm:p-10 shadow-[var(--ts-shadow)] space-y-7">
+          <div className="text-center space-y-2">
+            <OfficialBrandLogo
+              width={72}
+              priority
+              className="mx-auto mb-1"
+            />
+
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-950 dark:text-white tracking-tight">
+              Aday Girişi
+            </h1>
+
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+              Çalışmalarına devam etmek için giriş yap.
+            </p>
+          </div>
+
+          {errorMsg && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-xl border border-[var(--ts-border)] bg-transparent px-3.5 py-3 text-xs font-medium text-slate-700 dark:text-slate-200"
+            >
+              <AlertCircle
+                size={16}
+                className="mt-0.5 shrink-0 text-rose-500"
+              />
+
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          <form
+            onSubmit={handleSignIn}
+            className="space-y-4"
+          >
+            <div className="space-y-1.5">
+              <label
+                htmlFor="sign-in-email"
+                className="text-xs font-black text-slate-700 dark:text-slate-300 block"
+              >
+                E-Posta Adresi
+              </label>
+
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <Mail size={16} />
+                </div>
+
+                <input
+                  id="sign-in-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+
+                    if (errorMsg) {
+                      setErrorMsg(null);
+                    }
+                  }}
+                  placeholder="E-posta adresiniz"
+                  className="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-[var(--ts-brand)] focus:ring-4 focus:ring-[var(--ts-brand-soft)] transition"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="sign-in-password"
+                  className="text-xs font-black text-slate-700 dark:text-slate-300 block"
+                >
+                  Şifre
+                </label>
+
+                <Link
+                  href="/reset-password"
+                  className="text-[11px] font-bold text-[var(--ts-brand-strong)] dark:text-[var(--ts-brand-strong)] hover:underline"
+                >
+                  Şifremi Unuttum?
+                </Link>
+              </div>
+
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <Lock size={16} />
+                </div>
+
+                <input
+                  id="sign-in-password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+
+                    if (errorMsg) {
+                      setErrorMsg(null);
+                    }
+                  }}
+                  placeholder="••••••••"
+                  className="w-full pl-10 pr-10 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-[var(--ts-brand)] focus:ring-4 focus:ring-[var(--ts-brand-soft)] transition"
+                />
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShowPassword((value) => !value)
+                  }
+                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  aria-label={
+                    showPassword
+                      ? "Şifreyi gizle"
+                      : "Şifreyi göster"
+                  }
+                >
+                  {showPassword ? (
+                    <EyeOff size={16} />
+                  ) : (
+                    <Eye size={16} />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <TurnstileChallenge
+              ref={captchaRef}
+              onTokenChange={(token) => {
+                setCaptchaToken(token);
+
+                if (token && errorMsg) {
+                  setErrorMsg(null);
+                }
+              }}
+              className="flex min-h-[65px] justify-center"
+            />
+
+            <button
+              type="submit"
+              disabled={loading || !captchaToken}
+              className="mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-5 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--ts-brand-pressed)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {loading ? (
+                <span>Giriş yapılıyor...</span>
+              ) : (
+                <>
+                  <span>Giriş Yap</span>
+                  <ArrowRight size={15} />
+                </>
+              )}
+            </button>
+          </form>
+
+          <div className="text-center pt-2 border-t border-slate-100 dark:border-slate-800">
+            <p className="text-xs text-slate-500 font-medium">
+              Hesabın yok mu?{" "}
+              <Link
+                href="/sign-up"
+                className="font-black text-[var(--ts-brand-strong)] dark:text-[var(--ts-brand-strong)] hover:underline"
+              >
+                Hemen Kayıt Ol
+              </Link>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

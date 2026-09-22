@@ -1,0 +1,14 @@
+TEOSFER — Dashboard + Marka UI Paketi
+
+Uygulama:
+1. ZIP'i proje köküne açın ve dosyaların üzerine yazmasına izin verin.
+2. npm run typecheck
+3. npm run lint
+4. npm run build
+5. npm run dev
+
+Notlar:
+- Veritabanı, Premium, kredi, soru motoru, Daily 10 server authority veya commerce koduna dokunmaz.
+- /panel canonical Bugün ekranı korunur.
+- Mevcut DailyQuestionsCard / TodayPlanCard / HataReviewCard iş mantığı yeniden yazılmaz; TaskGrid sadece kompozisyon sağlar.
+- tailwind.config.ts özellikle overwrite edilmez; marka renkleri componentlerde doğrudan token olarak uygulanır.

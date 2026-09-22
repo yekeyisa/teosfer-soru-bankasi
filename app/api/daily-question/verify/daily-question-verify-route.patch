@@ -1,0 +1,506 @@
+--- /mnt/data/teosfer_daily-free-scope_official/app/api/daily-question/verify/route.ts	2026-09-16 12:52:24.000000000 +0000
++++ /mnt/data/teosfer_daily10_verify_candidate/teosfer_daily-free-scope_official/app/api/daily-question/verify/route.ts	2026-09-16 14:38:13.032992277 +0000
+@@ -1,38 +1,30 @@
+ // app/api/daily-question/verify/route.ts
+ import { NextRequest, NextResponse } from "next/server";
+ import { createServerClient } from "@supabase/ssr";
+-import { createClient } from "@supabase/supabase-js";
+ 
+-const VALID_EXAMS = new Set(["DKAB", "DHBT", "MBSTS"]);
+-
+-function getIstanbulDayKey() {
+-  const parts = new Intl.DateTimeFormat("en-CA", {
+-    timeZone: "Europe/Istanbul",
+-    year: "numeric",
+-    month: "2-digit",
+-    day: "2-digit",
+-  }).formatToParts(new Date());
+-
+-  const values = Object.fromEntries(
+-    parts.map((part) => [part.type, part.value])
+-  );
+-
+-  return `${values.year}-${values.month}-${values.day}`;
++function normalizeAnswer(value: unknown) {
++  return String(value ?? "").trim().toUpperCase();
+ }
+ 
+-function getDayRange(dayKey: string) {
+-  const start = new Date(`${dayKey}T00:00:00+03:00`);
+-  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+-
+-  return {
+-    start: start.toISOString(),
+-    end: end.toISOString(),
+-  };
+-}
++function statusForRpcError(message: string) {
++  const normalized = message.toLocaleLowerCase("tr-TR");
+ 
++  if (normalized.includes("oturum")) return 401;
++  if (
++    normalized.includes("once acilmalidir") ||
++    normalized.includes("ucretsiz setinde degil")
++  ) {
++    return 403;
++  }
++  if (normalized.includes("soru bulunamadi")) return 404;
++  if (
++    normalized.includes("zorunludur") ||
++    normalized.includes("gecersiz cevap")
++  ) {
++    return 400;
++  }
+ 
+-function normalizeAnswer(value: unknown) {
+-  return String(value ?? "").trim().toUpperCase();
++  return 500;
+ }
+ 
+ export async function POST(req: NextRequest) {
+@@ -56,422 +48,54 @@
+ 
+     if (!user) {
+       return NextResponse.json(
+-        {
+-          success: false,
+-          error: "Oturum açmanız gerekiyor.",
+-        },
++        { success: false, error: "Oturum açmanız gerekiyor." },
+         { status: 401 }
+       );
+     }
+ 
+     const body = await req.json();
+-
+-    const questionId = String(
+-      body?.questionId || ""
+-    ).trim();
+-
+-    const answer = normalizeAnswer(
+-      body?.answer
+-    );
++    const questionId = String(body?.questionId ?? "").trim();
++    const answer = normalizeAnswer(body?.answer);
+ 
+     if (!questionId || !answer) {
+       return NextResponse.json(
+-        {
+-          success: false,
+-          error: "Eksik parametre.",
+-        },
++        { success: false, error: "Eksik parametre." },
+         { status: 400 }
+       );
+     }
+ 
+-    const supabaseUrl =
+-      process.env.NEXT_PUBLIC_SUPABASE_URL;
+-
+-    const serviceRoleKey =
+-      process.env.SUPABASE_SERVICE_ROLE_KEY;
+-
+-    if (!supabaseUrl || !serviceRoleKey) {
+-      return NextResponse.json(
+-        {
+-          success: false,
+-          error: "Sunucu yapılandırması eksik.",
+-        },
+-        { status: 500 }
+-      );
+-    }
+-
+-    const admin = createClient(
+-      supabaseUrl,
+-      serviceRoleKey,
+-      {
+-        auth: {
+-          autoRefreshToken: false,
+-          persistSession: false,
+-        },
+-      }
+-    );
+-
+-    // =========================================================
+-    // GLOBAL GÜNLÜK ÜCRETSİZ SET
+-    //
+-    // Yetki aktif profil sınavından değil, günün sunucu tarafından
+-    // sabitlenmiş setinden gelir. Sınav tercihini değiştirmek ikinci
+-    // bir ücretsiz set oluşturamaz.
+-    // =========================================================
+-
+-    const dayKey = getIstanbulDayKey();
+-
+-    const { data: dailySet, error: dailySetError } = await admin
+-      .from("daily_10_sets")
+-      .select("exam_type, question_ids")
+-      .eq("user_id", user.id)
+-      .eq("day_date", dayKey)
+-      .maybeSingle();
+-
+-    if (dailySetError) {
+-      console.error("Günlük 10 set kontrol hatası:", dailySetError);
+-      return NextResponse.json(
+-        { success: false, error: "Günlük ücretsiz erişim kontrol edilemedi." },
+-        { status: 500 }
+-      );
+-    }
+-
+-    if (!dailySet) {
+-      return NextResponse.json(
+-        { success: false, error: "Bugünün ücretsiz seti önce açılmalıdır." },
+-        { status: 403 }
+-      );
+-    }
+-
+-    const examType = String(dailySet.exam_type || "").trim().toUpperCase();
+-    const selectedIds = Array.isArray(dailySet.question_ids)
+-      ? dailySet.question_ids.map(String)
+-      : [];
+-
+-    if (!VALID_EXAMS.has(examType) || selectedIds.length !== 10) {
+-      return NextResponse.json(
+-        { success: false, error: "Günlük ücretsiz set geçersiz." },
+-        { status: 500 }
+-      );
+-    }
+-
+-    if (!selectedIds.includes(questionId)) {
+-      return NextResponse.json(
+-        { success: false, error: "Bu soru bugünün ücretsiz setinde değil." },
+-        { status: 403 }
+-      );
+-    }
+-
+-    const { start, end } = getDayRange(dayKey);
+-
+-    // =========================================================
+-    // SORU + AYNI GÜN CEVAP KONTROLÜ
+-    //
+-    // Birbirinden bağımsız iki sorgu paralel çalışır. Böylece kullanıcı
+-    // cevap verdiğinde gereksiz ardışık DB bekleme süresi oluşmaz.
+-    // =========================================================
+-
+-    const [questionResult, existingPerformanceResult] = await Promise.all([
+-      admin
+-        .from("questions")
+-        .select("id, subject, correct_answer, explanation")
+-        .eq("id", questionId)
+-        .eq("is_active", true)
+-        .single(),
+-      admin
+-        .from("user_performance")
+-        .select("id, is_correct")
+-        .eq("user_id", user.id)
+-        .eq("exam_type", examType)
+-        .eq("question_id", questionId)
+-        .eq("source_type", "daily_10")
+-        .gte("created_at", start)
+-        .lt("created_at", end)
+-        .limit(1)
+-        .maybeSingle(),
+-    ]);
+-
+-    const { data: question, error: questionError } = questionResult;
+-    const {
+-      data: existingPerformance,
+-      error: existingError,
+-    } = existingPerformanceResult;
+-
+-    if (questionError || !question) {
+-      return NextResponse.json(
+-        {
+-          success: false,
+-          error: "Soru bulunamadı.",
+-        },
+-        { status: 404 }
+-      );
+-    }
++    const { data, error } = await supabase.rpc("daily_10_verify_answer", {
++      p_question_id: questionId,
++      p_selected_option: answer,
++    });
+ 
+-    if (existingError) {
+-      console.error(
+-        "Günlük cevap geçmişi kontrol hatası:",
+-        existingError
+-      );
++    if (error) {
++      console.error("Günlük 10 verify RPC hatası:", error);
++      const message = error.message || "Cevap doğrulanamadı.";
+ 
+       return NextResponse.json(
+-        {
+-          success: false,
+-          error: "Cevap geçmişi kontrol edilemedi.",
+-        },
+-        { status: 500 }
+-      );
+-    }
+-
+-    const correctAnswer =
+-      normalizeAnswer(
+-        question.correct_answer
++        { success: false, error: message },
++        { status: statusForRpcError(message) }
+       );
+-
+-    if (existingPerformance) {
+-      return NextResponse.json({
+-        success: true,
+-        alreadyAnswered: true,
+-        correct:
+-          existingPerformance.is_correct ===
+-          true,
+-        correctAnswer,
+-        explanation:
+-          question.explanation || null,
+-      });
+     }
+ 
+-    // =========================================================
+-    // CEVAP DOĞRULAMA
+-    // =========================================================
+-
+-    const isCorrect =
+-      answer === correctAnswer;
+-
+-    // =========================================================
+-    // USER PERFORMANCE
+-    // =========================================================
+-
+-    const {
+-      error: performanceInsertError,
+-    } = await admin
+-      .from("user_performance")
+-      .insert({
+-        user_id: user.id,
+-        exam_type: examType,
+-        question_id: questionId,
+-        is_correct: isCorrect,
+-        topic_name:
+-          question.subject || null,
+-        source_type: "daily_10",
+-        client_answer_id:
+-          crypto.randomUUID(),
+-      });
+-
+-    if (performanceInsertError) {
+-      console.error(
+-        "Günlük 10 performans kayıt hatası:",
+-        performanceInsertError
+-      );
+-
++    if (!data || typeof data !== "object") {
+       return NextResponse.json(
+-        {
+-          success: false,
+-          error:
+-            "Cevap kaydedilemedi.",
+-        },
++        { success: false, error: "Cevap doğrulama sonucu alınamadı." },
+         { status: 500 }
+       );
+     }
+ 
+-    // =========================================================
+-    // HATA DEFTERİ + GÜNLÜK TAMAMLAMA
+-    //
+-    // Performans kaydı tamamlandıktan sonra birbirinden bağımsız okuma
+-    // sorgularını paralel çalıştırıyoruz. Sonraki notebook güncellemesi ile
+-    // streak işlemi de paralel yürür. Yetki/otorite modeli değişmez; yalnız
+-    // gereksiz seri beklemeler kaldırılır.
+-    // =========================================================
+-
+-    const [notebookReadResult, completionCountResult] = await Promise.all([
+-      admin
+-        .from("error_notebook")
+-        .select("id, stage, consecutive_correct")
+-        .eq("user_id", user.id)
+-        .eq("exam_type", examType)
+-        .eq("question_id", questionId)
+-        .maybeSingle(),
+-      admin
+-        .from("user_performance")
+-        .select("question_id", {
+-          count: "exact",
+-          head: true,
+-        })
+-        .eq("user_id", user.id)
+-        .eq("exam_type", examType)
+-        .eq("source_type", "daily_10")
+-        .gte("created_at", start)
+-        .lt("created_at", end)
+-        .in("question_id", selectedIds),
+-    ]);
+-
+-    const {
+-      data: notebookEntry,
+-      error: notebookReadError,
+-    } = notebookReadResult;
+-
+-    if (notebookReadError) {
+-      console.error(
+-        "Hata defteri kontrol hatası:",
+-        notebookReadError
+-      );
+-    }
++    return NextResponse.json(data);
++  } catch (error: unknown) {
++    console.error("Günlük 10 verify hatası:", error);
+ 
+-    const notebookTask = (async () => {
+-      if (!isCorrect) {
+-        const { error: notebookUpsertError } = await admin
+-          .from("error_notebook")
+-          .upsert(
+-            {
+-              user_id: user.id,
+-              exam_type: examType,
+-              question_id: questionId,
+-              stage: 1,
+-              next_review_at: new Date(
+-                Date.now() + 24 * 60 * 60 * 1000
+-              ).toISOString(),
+-              is_resolved: false,
+-              consecutive_correct: 0,
+-              updated_at: new Date().toISOString(),
+-            },
+-            {
+-              onConflict: "user_id,exam_type,question_id",
+-            }
+-          );
+-
+-        if (notebookUpsertError) {
+-          console.error(
+-            "Hata defteri kayıt hatası:",
+-            notebookUpsertError
+-          );
+-        }
+-
+-        return;
+-      }
+-
+-      if (!notebookEntry) {
+-        return;
+-      }
+-
+-      const currentStage = Number(notebookEntry.stage || 1);
+-      const nextConsecutive = Number(notebookEntry.consecutive_correct || 0) + 1;
+-
+-      if (currentStage >= 3) {
+-        const { error: notebookUpdateError } = await admin
+-          .from("error_notebook")
+-          .update({
+-            is_resolved: true,
+-            consecutive_correct: nextConsecutive,
+-            updated_at: new Date().toISOString(),
+-          })
+-          .eq("id", notebookEntry.id);
+-
+-        if (notebookUpdateError) {
+-          console.error(
+-            "Hata defteri çözüm güncelleme hatası:",
+-            notebookUpdateError
+-          );
+-        }
+-
+-        return;
+-      }
+-
+-      const nextStage = currentStage + 1;
+-      const delayDays = nextStage === 2 ? 3 : 7;
+-      const { error: notebookUpdateError } = await admin
+-        .from("error_notebook")
+-        .update({
+-          stage: nextStage,
+-          next_review_at: new Date(
+-            Date.now() + delayDays * 24 * 60 * 60 * 1000
+-          ).toISOString(),
+-          is_resolved: false,
+-          consecutive_correct: nextConsecutive,
+-          updated_at: new Date().toISOString(),
+-        })
+-        .eq("id", notebookEntry.id);
+-
+-      if (notebookUpdateError) {
+-        console.error(
+-          "Hata defteri aşama güncelleme hatası:",
+-          notebookUpdateError
+-        );
+-      }
+-    })();
+-
+-    const streakTask = (async (): Promise<Record<string, unknown> | null> => {
+-      const {
+-        count: completedQuestionCount,
+-        error: completionCountError,
+-      } = completionCountResult;
+-
+-      if (completionCountError) {
+-        console.error(
+-          "Günlük 10 tamamlama kontrol hatası:",
+-          completionCountError
+-        );
+-        return null;
+-      }
+-
+-      if ((completedQuestionCount || 0) < 10) {
+-        return null;
+-      }
+-
+-      const { data: streakResult, error: streakError } = await admin.rpc(
+-        "complete_daily_10_streak",
+-        {
+-          p_user_id: user.id,
+-        }
+-      );
+-
+-      if (streakError) {
+-        console.error(
+-          "Günlük 10 streak RPC hatası:",
+-          streakError
+-        );
+-        return null;
+-      }
+-
+-      return streakResult && typeof streakResult === "object"
+-        ? (streakResult as Record<string, unknown>)
+-        : null;
+-    })();
+-
+-    const [, streak] = await Promise.all([notebookTask, streakTask]);
+-
+-    return NextResponse.json({
+-      success: true,
+-      alreadyAnswered: false,
+-      correct: isCorrect,
+-      correctAnswer,
+-      explanation:
+-        question.explanation ||
+-        null,
+-      streak,
+-    });
+-  } catch (error: any) {
+-    console.error(
+-      "Günlük 10 verify hatası:",
+-      error
+-    );
++    const message =
++      error instanceof Error ? error.message : "Sunucu hatası oluştu.";
+ 
+     return NextResponse.json(
+-      {
+-        success: false,
+-        error:
+-          error?.message ||
+-          "Sunucu hatası oluştu.",
+-      },
++      { success: false, error: message },
+       { status: 500 }
+     );
+   }
+-}
+\ No newline at end of file
++}

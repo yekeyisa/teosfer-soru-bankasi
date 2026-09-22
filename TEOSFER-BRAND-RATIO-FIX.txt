@@ -1,0 +1,12 @@
+TEOSFER — wordmark / slogan proportion fix
+
+This patch intentionally changes only the brand typography lockup.
+
+Locked rules:
+- TEOSFER remains the primary visual element.
+- The slogan is secondary and smaller.
+- In the sidebar, the slogan is constrained to the exact visual width of the TEOSFER wordmark.
+- The slogan can no longer extend beyond TEOSFER on the right.
+- Logo size, sidebar layout and exam selector are not changed by this patch.
+
+Apply from the project root by extracting the ZIP and allowing overwrite.

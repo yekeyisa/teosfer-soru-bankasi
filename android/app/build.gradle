@@ -1,0 +1,147 @@
+apply plugin: 'com.android.application'
+
+def envValue = { String name ->
+    def value = System.getenv(name)
+    return value == null ? null : value.trim()
+}
+
+def teosferVersionCode = (envValue('TEOSFER_VERSION_CODE') ?: '1').toInteger()
+def teosferVersionName = envValue('TEOSFER_VERSION_NAME') ?: '1.0.0'
+
+def uploadStoreFile = envValue('TEOSFER_UPLOAD_STORE_FILE')
+def uploadStorePassword = envValue('TEOSFER_UPLOAD_STORE_PASSWORD')
+def uploadKeyAlias = envValue('TEOSFER_UPLOAD_KEY_ALIAS')
+def uploadKeyPassword = envValue('TEOSFER_UPLOAD_KEY_PASSWORD')
+def hasReleaseSigning = [
+    uploadStoreFile,
+    uploadStorePassword,
+    uploadKeyAlias,
+    uploadKeyPassword,
+].every { it != null && !it.isEmpty() }
+
+def debugAdMobAppId = 'ca-app-pub-3940256099942544~3347511713'
+def releaseAdMobAppId = envValue('TEOSFER_ADMOB_ANDROID_APP_ID')
+def releaseCompileOnly = project.findProperty('teosferReleaseCompileOnly') == 'true'
+
+android {
+    namespace = "com.teosfer.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+
+    defaultConfig {
+        applicationId "com.teosfer.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode teosferVersionCode
+        versionName teosferVersionName
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(uploadStoreFile)
+                storePassword uploadStorePassword
+                keyAlias uploadKeyAlias
+                keyPassword uploadKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            manifestPlaceholders = [usesCleartextTraffic: "true"]
+            resValue "string", "admob_app_id", debugAdMobAppId
+        }
+
+        release {
+            manifestPlaceholders = [usesCleartextTraffic: "false"]
+            resValue "string", "admob_app_id", (releaseAdMobAppId ?: debugAdMobAppId)
+
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+tasks.register('verifyTeosferReleaseConfig') {
+    group = 'verification'
+    description = 'Validates upload signing, version metadata and production AdMob configuration before a release build.'
+
+    doLast {
+        if (releaseCompileOnly) {
+            logger.lifecycle('TEOSFER release compile-only mode: signing and production AdMob checks intentionally skipped. Output must not be uploaded to Play Console.')
+            return
+        }
+
+        def failures = []
+
+        if (envValue('TEOSFER_VERSION_CODE') == null || envValue('TEOSFER_VERSION_CODE').isEmpty() || teosferVersionCode <= 0) {
+            failures << 'TEOSFER_VERSION_CODE must be explicitly set to a positive integer.'
+        }
+
+        if (envValue('TEOSFER_VERSION_NAME') == null || envValue('TEOSFER_VERSION_NAME').isEmpty() || teosferVersionName.isEmpty()) {
+            failures << 'TEOSFER_VERSION_NAME must be explicitly set.'
+        }
+
+        if (!hasReleaseSigning) {
+            failures << 'Release signing is incomplete. Set TEOSFER_UPLOAD_STORE_FILE, TEOSFER_UPLOAD_STORE_PASSWORD, TEOSFER_UPLOAD_KEY_ALIAS and TEOSFER_UPLOAD_KEY_PASSWORD.'
+        }
+
+        if (releaseAdMobAppId == null || releaseAdMobAppId.isEmpty()) {
+            failures << 'TEOSFER_ADMOB_ANDROID_APP_ID is missing.'
+        } else if (releaseAdMobAppId == debugAdMobAppId) {
+            failures << 'TEOSFER_ADMOB_ANDROID_APP_ID still uses the Google test application ID.'
+        }
+
+        if (!failures.isEmpty()) {
+            throw new GradleException('TEOSFER release configuration is incomplete:\n- ' + failures.join('\n- '))
+        }
+    }
+}
+
+// Release builds are fail-closed unless explicitly invoked in compile-only mode.
+afterEvaluate {
+    tasks.matching { task ->
+        task.name == 'preReleaseBuild'
+    }.configureEach {
+        dependsOn tasks.named('verifyTeosferReleaseConfig')
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

@@ -1,0 +1,8 @@
+TEOSFER'in ilk Google Play sürümü.
+• DKAB, DHBT ve MBSTS çalışma akışları
+• Branş testleri ve denemeler
+• Günlük çalışma ve gelişim takibi
+• Hata defteri ve notlar
+• 1v1 Düello
+• Premium ve kredi sistemi
+• Hesap ve veri silme kontrolleri

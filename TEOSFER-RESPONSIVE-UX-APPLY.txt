@@ -1,0 +1,21 @@
+TEOSFER RESPONSIVE UX FINAL PATCH
+
+Bu paket mevcut TEOSFER repository'sinin köküne overlay edilmek içindir.
+Reset / checkout / rebase gerektirmez.
+
+Uygulama sonrası önerilen kontroller:
+
+npm run question:ux:verify
+npm run typecheck
+npm run lint
+npm run build
+npm run android:release:check
+
+Ardından mobil kontrol:
+- <768px: sidebar görünmemeli, bottom nav görünmeli.
+- Mobile header: TEO + kitap/küre + SFER ve kompakt sınav seçici.
+- 768–1023px: 68px icon rail + 2 kolon görev grid.
+- >=1024px: tam sidebar + 3 kolon görev grid.
+- Soru ekranı: gerçek I/II/III öncüller ayrı kart; soru kökü ayrı yüzey.
+
+NOT: Bu patch DB migration, kredi, Premium/commerce veya günlük ücretsiz kota SQL'ini değiştirmez.

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Teosfer</string>
+    <string name="title_activity_main">Teosfer</string>
+    <string name="package_name">com.teosfer.app</string>
+    <string name="custom_url_scheme">com.teosfer.app</string>
+</resources>

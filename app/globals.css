@@ -1,0 +1,311 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =========================================================
+   TEOSFER DESIGN SYSTEM V1
+   Premium EdTech · Akademik güven · Kontrollü oyunlaştırma
+   ========================================================= */
+
+:root {
+  --ts-bg: #f4f7fb;
+  --ts-bg-elevated: #ffffff;
+  --ts-surface: #ffffff;
+  --ts-surface-soft: #f7f9fc;
+  --ts-surface-muted: #eef3f8;
+  --ts-border: rgba(100, 116, 139, 0.18);
+  --ts-border-strong: rgba(71, 85, 105, 0.28);
+  --ts-text: #0b1730;
+  --ts-text-secondary: #52627a;
+  --ts-muted: #718096;
+  --ts-brand: #1657c8;
+  --ts-brand-pressed: #1048aa;
+  --ts-brand-strong: #123e82;
+  --ts-brand-soft: rgba(22, 87, 200, 0.08);
+  --ts-logo-primary: #063a70;
+  --ts-logo-accent: #3d97c2;
+  --ts-teal: #0f8f91;
+  --ts-teal-soft: rgba(15, 143, 145, 0.10);
+  --ts-success: #14845c;
+  --ts-warning: #b7791f;
+  --ts-danger: #c2415b;
+  --ts-duel-accent: #d48a16;
+  --ts-shadow: 0 18px 50px -38px rgba(20, 39, 74, 0.34);
+}
+
+html.dark {
+  --ts-bg: #08101d;
+  --ts-bg-elevated: #0c1524;
+  --ts-surface: #0e1828;
+  --ts-surface-soft: #121e30;
+  --ts-surface-muted: #172439;
+  --ts-border: rgba(148, 163, 184, 0.13);
+  --ts-border-strong: rgba(148, 163, 184, 0.22);
+  --ts-text: #f4f7fb;
+  --ts-text-secondary: #a7b4c8;
+  --ts-muted: #8391a8;
+  --ts-brand: #4c83e6;
+  --ts-brand-pressed: #3a70d2;
+  --ts-brand-strong: #8eb4ff;
+  --ts-brand-soft: rgba(76, 131, 230, 0.12);
+  --ts-logo-primary: #f4f7fb;
+  --ts-logo-accent: #3d97c2;
+  --ts-teal: #42b7b7;
+  --ts-teal-soft: rgba(66, 183, 183, 0.12);
+  --ts-success: #42b883;
+  --ts-warning: #e2aa47;
+  --ts-danger: #ef6b7f;
+  --ts-duel-accent: #efa93e;
+  --ts-shadow: 0 20px 58px -40px rgba(0, 0, 0, 0.72);
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: light;
+  background: var(--ts-bg);
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+body {
+  min-height: 100%;
+  background:
+    radial-gradient(circle at 92% -10%, rgba(22, 87, 200, 0.045), transparent 24rem),
+    var(--ts-bg);
+  color: var(--ts-text);
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-variant-numeric: proportional-nums;
+}
+
+.tabular-nums,
+[data-numeric="tabular"] {
+  font-variant-numeric: tabular-nums;
+}
+
+.dark body {
+  background:
+    radial-gradient(circle at 90% -8%, rgba(76, 131, 230, 0.055), transparent 28rem),
+    var(--ts-bg);
+}
+
+::selection {
+  background: rgba(22, 87, 200, 0.18);
+  color: inherit;
+}
+
+/* =========================================================
+   TEOSFER SHARED UI PRIMITIVES
+   ========================================================= */
+
+.ts-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 80rem;
+}
+
+.ts-surface {
+  border: 1px solid var(--ts-border);
+  background: color-mix(in srgb, var(--ts-surface) 96%, transparent);
+  box-shadow: var(--ts-shadow);
+}
+
+.ts-surface-soft {
+  border: 1px solid var(--ts-border);
+  background: color-mix(in srgb, var(--ts-surface-soft) 96%, transparent);
+}
+
+.ts-kicker {
+  color: var(--ts-brand-strong);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.dark .ts-kicker {
+  color: var(--ts-brand-strong);
+}
+
+.ts-title {
+  color: var(--ts-text);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.ts-muted {
+  color: var(--ts-muted);
+}
+
+.ts-interactive {
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
+}
+
+.ts-interactive:hover {
+  transform: translateY(-1px);
+}
+
+.ts-interactive:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* =========================================================
+   FORM ELEMANLARI
+   ========================================================= */
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* =========================================================
+   ERİŞİLEBİLİRLİK
+   ========================================================= */
+
+:focus-visible {
+  outline: 2px solid var(--ts-brand);
+  outline-offset: 2px;
+}
+
+/* =========================================================
+   SINAV İÇERİĞİ KORUMA ALANI
+   ========================================================= */
+
+.exam-protected-content,
+.exam-protected-content * {
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-drag: none;
+}
+
+.exam-protected-content input,
+.exam-protected-content textarea,
+.exam-protected-content [contenteditable="true"],
+.exam-protected-content [contenteditable=""] {
+  -webkit-user-select: text !important;
+  -moz-user-select: text !important;
+  -ms-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
+
+.exam-protected-content img,
+.exam-protected-content svg {
+  -webkit-user-drag: none;
+}
+
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* =========================================================
+   RESPONSIVE APP SHELL
+   Tablet portrait = icon rail, tablet landscape = full sidebar
+   ========================================================= */
+
+.teosfer-sidebar-shell {
+  width: 68px;
+}
+
+@media (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) {
+  .teosfer-sidebar-shell {
+    width: 256px;
+  }
+}
+
+@media (min-width: 1025px) {
+  .teosfer-sidebar-shell {
+    width: 256px;
+  }
+}
+
+.teosfer-sidebar {
+  width: 68px;
+}
+
+.teosfer-sidebar-expanded {
+  display: none;
+}
+
+.teosfer-sidebar-compact {
+  display: block;
+}
+
+@media (min-width: 768px) and (max-width: 1024px) and (orientation: landscape), (min-width: 1025px) {
+  .teosfer-sidebar {
+    width: 256px;
+  }
+
+  .teosfer-sidebar-expanded {
+    display: block;
+  }
+
+  .teosfer-sidebar-compact {
+    display: none;
+  }
+
+  .teosfer-sidebar-header {
+    justify-content: space-between;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  .teosfer-sidebar-nav {
+    padding-left: 0.875rem;
+    padding-right: 0.875rem;
+  }
+
+  .teosfer-sidebar-link {
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .teosfer-sidebar-footer {
+    padding: 0.875rem;
+  }
+
+  .teosfer-sidebar-profile {
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding: 0.625rem;
+  }
+}

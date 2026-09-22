@@ -1,0 +1,16 @@
+PATCH-FILES.txt
+TEOSFER-RESPONSIVE-UX-APPLY.txt
+app/panel/layout.tsx
+app/panel/page.tsx
+components/brand/BrandLogo.tsx
+components/brand/BrandMark.tsx
+components/dashboard/DashboardHero.tsx
+components/dashboard/TaskGrid.tsx
+components/exams/ExamSelector.tsx
+components/panel/MobileBottomNav.tsx
+components/panel/MobileTopBar.tsx
+components/panel/PanelSidebar.tsx
+components/tests/QuestionTextContent.tsx
+docs/TEOSFER-RESPONSIVE-UX-FINAL.md
+lib/questions/presentation.ts
+public/brand/teosfer-book-mark.svg
