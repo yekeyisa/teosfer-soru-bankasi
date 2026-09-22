@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import OfficialBrandLogo from "@/components/brand/OfficialBrandLogo";
 import { supabase } from "@/lib/supabaseClient";
 import {
@@ -46,6 +47,7 @@ function getPasswordValidationMessage(password: string) {
 }
 
 export default function UpdatePasswordPage() {
+  const router = useRouter();
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -128,7 +130,8 @@ export default function UpdatePasswordPage() {
         scope: "local",
       });
 
-      window.location.href = "/sign-in";
+      router.replace("/sign-in");
+      router.refresh();
     } catch (error: unknown) {
       const message =
         error instanceof Error

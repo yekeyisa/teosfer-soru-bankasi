@@ -288,7 +288,35 @@ export function AuthProvider({
   }, [loadProfile, user?.id]);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    setLoading(true);
+
+    try {
+      const { error } = await supabase.auth.signOut({
+        scope: "local",
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      /*
+       * Logout tamamlanmadan /sign-in'e gitmek,
+       * proxy'nin eski auth cookie'sini görüp kullanıcıyı
+       * tekrar /panel'e göndermesine yol açabilir.
+       *
+       * Önce client auth state kesin olarak temizlenir,
+       * sonra tam sayfa navigasyonu yapılır.
+       */
+      setSession(null);
+      setUser(null);
+      setProfile(null);
+
+      window.location.replace("/sign-in");
+    } catch (error) {
+      console.error("Çıkış yapılamadı:", error);
+      setLoading(false);
+      throw error;
+    }
   };
 
   return (

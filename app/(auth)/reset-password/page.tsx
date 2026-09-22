@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import Link from "next/link";
 import OfficialBrandLogo from "@/components/brand/OfficialBrandLogo";
 import TurnstileChallenge, {
   type TurnstileChallengeHandle,
@@ -155,13 +154,34 @@ export default function ResetPasswordPage() {
           </form>
 
           <div className="text-center pt-2 border-t border-slate-100 dark:border-slate-800">
-            <Link
-              href="/sign-in"
+            <button
+              type="button"
+              onClick={async () => {
+                const {
+                  data: { session },
+                } = await supabase.auth.getSession();
+
+                if (session) {
+                  const { error } = await supabase.auth.signOut({
+                    scope: "local",
+                  });
+
+                  if (error) {
+                    console.error(
+                      "Giriş ekranına dönmeden önce çıkış yapılamadı:",
+                      error
+                    );
+                    return;
+                  }
+                }
+
+                window.location.replace("/sign-in");
+              }}
               className="inline-flex items-center gap-1.5 text-xs font-black text-[var(--ts-brand-strong)] dark:text-[var(--ts-brand-strong)] hover:underline"
             >
               <ArrowLeft size={14} />
               Giriş ekranına dön
-            </Link>
+            </button>
           </div>
         </div>
       </div>

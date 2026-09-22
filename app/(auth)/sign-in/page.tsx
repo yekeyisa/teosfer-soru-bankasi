@@ -2,11 +2,11 @@
 
 import React, { useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import OfficialBrandLogo from "@/components/brand/OfficialBrandLogo";
 import TurnstileChallenge, {
   type TurnstileChallengeHandle,
 } from "@/components/auth/TurnstileChallenge";
-// @ts-ignore
 import { supabase } from "@/lib/supabaseClient";
 import {
   Mail,
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 export default function SignInPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -53,7 +54,8 @@ export default function SignInPage() {
       }
 
       if (data?.user) {
-        window.location.href = "/panel";
+        router.replace("/panel");
+        router.refresh();
         return;
       }
     } catch (error: unknown) {

@@ -2,11 +2,11 @@
 
 import React, { useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import OfficialBrandLogo from "@/components/brand/OfficialBrandLogo";
 import TurnstileChallenge, {
   type TurnstileChallengeHandle,
 } from "@/components/auth/TurnstileChallenge";
-// @ts-ignore
 import { supabase } from "@/lib/supabaseClient";
 import {
   User,
@@ -43,6 +43,7 @@ function getPasswordValidationMessage(password: string) {
 }
 
 export default function SignUpPage() {
+  const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -110,7 +111,8 @@ export default function SignUpPage() {
         }
 
         if (authData.session) {
-          window.location.href = "/panel";
+          router.replace("/panel");
+          router.refresh();
           return;
         }
 
