@@ -67,6 +67,13 @@ function activeSection(pathname: string | null) {
     return "profil";
   }
 
+  if (
+    pathname === "/panel/premium" ||
+    pathname.startsWith("/panel/premium/")
+  ) {
+    return "";
+  }
+
   if (pathname.startsWith("/panel/")) {
     return "kesfet";
   }
@@ -115,7 +122,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobil ana menü"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-[#E7ECF2] bg-[var(--ts-surface)] pb-[env(safe-area-inset-bottom)] md:hidden dark:border-white/[0.08]"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--ts-border)] bg-[color:var(--ts-surface)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
     >
       <div className="grid h-[68px] grid-cols-4">
         {ITEMS.map((item) => {
@@ -135,8 +142,8 @@ export default function MobileBottomNav() {
                 className={[
                   "shrink-0 transition-colors duration-150",
                   active
-                    ? "text-[#063A70]"
-                    : "text-[#8C99AA] dark:text-slate-500",
+                    ? "text-[var(--ts-brand)]"
+                    : "text-[var(--ts-muted)]",
                 ].join(" ")}
               />
 
@@ -144,8 +151,8 @@ export default function MobileBottomNav() {
                 className={[
                   "text-[11px] leading-none",
                   active
-                    ? "font-bold text-[#063A70]"
-                    : "font-medium text-[#78879A] dark:text-slate-400",
+                    ? "font-bold text-[var(--ts-brand)]"
+                    : "font-medium text-[var(--ts-muted)]",
                 ].join(" ")}
               >
                 {item.label}
