@@ -62,16 +62,10 @@ function activeSection(pathname: string | null) {
     pathname === "/panel/profil" ||
     pathname.startsWith("/panel/profil/") ||
     pathname.startsWith("/panel/ayarlar") ||
-    pathname.startsWith("/panel/market")
+    pathname.startsWith("/panel/market") ||
+    pathname === "/panel/premium"
   ) {
     return "profil";
-  }
-
-  if (
-    pathname === "/panel/premium" ||
-    pathname.startsWith("/panel/premium/")
-  ) {
-    return "";
   }
 
   if (pathname.startsWith("/panel/")) {
@@ -114,6 +108,10 @@ export default function MobileBottomNav() {
     pathname === "/panel/gunluk-10" ||
     pathname.startsWith("/panel/calisma/bugun")
   ) {
+    return null;
+  }
+
+  if (pathname.startsWith("/panel/premium/odeme")) {
     return null;
   }
 

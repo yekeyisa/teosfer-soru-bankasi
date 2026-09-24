@@ -73,6 +73,7 @@ export default function PanelLayout({
 
   const focusMode = isFocusRoute(pathname);
   const homeMode = pathname === "/panel";
+  const premiumCheckoutMode = pathname.startsWith("/panel/premium/odeme");
 
   const hideMobileTopBar =
     homeMode ||
@@ -80,6 +81,7 @@ export default function PanelLayout({
     pathname === "/panel/profil" ||
     pathname === "/panel/ayarlar" ||
     pathname.startsWith("/panel/ayarlar/") ||
+    pathname === "/panel/market" ||
     pathname === "/panel/premium" ||
     pathname.startsWith("/panel/premium/");
 
@@ -151,7 +153,9 @@ export default function PanelLayout({
 
         <main
           className={[
-            "flex-1 overflow-x-hidden pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-8",
+            premiumCheckoutMode
+              ? "flex-1 overflow-x-hidden pb-[calc(2rem+env(safe-area-inset-bottom))] md:pb-8"
+              : "flex-1 overflow-x-hidden pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-8",
             homeMode
               ? "px-0 pt-0 md:px-6 md:pt-6 xl:px-8"
               : "px-4 pt-5 sm:px-5 md:px-6 md:pt-6 xl:px-8",

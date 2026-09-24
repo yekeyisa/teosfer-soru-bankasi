@@ -69,6 +69,7 @@ export default function PremiumPage() {
     monthly: null,
     annual: null,
   });
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
 
   const hasActivePremium = profile?.is_premium === true;
 
@@ -107,6 +108,29 @@ export default function PremiumPage() {
       mounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (loading || plans.length === 0) {
+      return;
+    }
+
+    const planId = new URLSearchParams(window.location.search).get("plan");
+
+    if (!planId || !plans.some((plan) => plan.id === planId)) {
+      setSelectedPlanId(null);
+      return;
+    }
+
+    setSelectedPlanId(planId);
+
+    window.requestAnimationFrame(() => {
+      document
+        .getElementById(`premium-plan-${planId}`)
+        ?.scrollIntoView({
+          block: "center",
+        });
+    });
+  }, [loading, plans]);
 
   useEffect(() => {
     let mounted = true;
@@ -310,12 +334,7 @@ export default function PremiumPage() {
             </div>
           )}
 
-          {authLoading || loading ? (
-            <div className="flex min-h-64 items-center justify-center gap-2 rounded-[28px] border border-slate-200 bg-white/80 text-[#C1A15D] shadow-xl dark:border-white/10 dark:bg-white/[0.03] dark:text-[#C1A15D]">
-              <Loader2 size={20} className="animate-spin" />
-              <span className="text-sm font-bold">Premium planları yükleniyor...</span>
-            </div>
-          ) : loadError ? (
+          {authLoading || loading ? null : loadError ? (
             <div className="rounded-[28px] border border-rose-500/20 bg-rose-500/10 p-6 text-center text-sm font-bold text-rose-700 dark:text-rose-400">
               {loadError}
             </div>
@@ -359,11 +378,15 @@ export default function PremiumPage() {
 
                 return (
                   <article
+                    id={`premium-plan-${plan.id}`}
                     key={plan.id}
-                    className={`relative flex flex-col rounded-[28px] border bg-white p-6 shadow-xl dark:bg-[#11131d] ${
-                      highlighted
-                        ? "border-[#C1A15D]/35 ring-1 ring-[#C1A15D]/20 dark:border-[#C1A15D]/50"
-                        : "border-slate-200 dark:border-white/10"
+                    aria-current={selectedPlanId === plan.id ? "true" : undefined}
+                    className={`relative flex scroll-mt-6 flex-col rounded-[28px] border bg-white p-6 shadow-xl dark:bg-[#11131d] ${
+                      selectedPlanId === plan.id
+                        ? "border-[#C1A15D]/70 ring-2 ring-[#C1A15D]/25 dark:border-[#C1A15D]/70"
+                        : highlighted
+                          ? "border-[#C1A15D]/35 ring-1 ring-[#C1A15D]/20 dark:border-[#C1A15D]/50"
+                          : "border-slate-200 dark:border-white/10"
                     }`}
                   >
                     {highlighted && (

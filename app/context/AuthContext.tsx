@@ -32,6 +32,7 @@ interface Profile {
   daily_study_hours?: number | null;
   weekly_study_days?: number | null;
   streak_days?: number | null;
+  last_study_date?: string | null;
   avatar_url?: string | null;
 }
 

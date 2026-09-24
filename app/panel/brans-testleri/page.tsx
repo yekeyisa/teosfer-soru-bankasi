@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   BookOpenCheck,
+  BookText,
   Brain,
   ChevronRight,
   Compass,
@@ -14,7 +15,6 @@ import {
   GraduationCap,
   HeartHandshake,
   Landmark,
-  Layers3,
   Lightbulb,
   MessageSquareQuote,
   Search,
@@ -33,7 +33,15 @@ type Branch = {
   name: string;
   description: string;
   icon: React.ElementType;
+  tone: "blue" | "teal" | "amber" | "violet";
 };
+
+const ICON_TONES = {
+  blue: "bg-[#E8F1FF] text-[#1765C1] dark:bg-[#19395B] dark:text-[#8CC5FF]",
+  teal: "bg-[#E4F6F3] text-[#087E80] dark:bg-[#123A43] dark:text-[#64D4D0]",
+  amber: "bg-[#FFF2DD] text-[#A66516] dark:bg-[#3C3023] dark:text-[#F3C179]",
+  violet: "bg-[#F0ECFF] text-[#7051B2] dark:bg-[#302B4B] dark:text-[#B9ACFF]",
+} as const;
 
 const BRANCHES: Branch[] = [
   {
@@ -41,90 +49,126 @@ const BRANCHES: Branch[] = [
     name: "Kur'an Bilgisi & Tecvid",
     description: "Kur'an bilgisi, tecvid ve temel Kur'an ilimleri.",
     icon: ScrollText,
+    tone: "blue",
   },
   {
     slug: "tefsir",
     name: "Tefsir & Kur'an İlimleri",
     description: "Tefsir bilgisi, usulü ve Kur'an ilimleri.",
     icon: BookOpenCheck,
+    tone: "blue",
   },
   {
     slug: "hadis",
     name: "Hadis & Usulü",
     description: "Hadis bilgisi, kavramları ve hadis usulü.",
-    icon: Layers3,
+    icon: BookText,
+    tone: "teal",
   },
   {
     slug: "fikih-ilmihal",
     name: "Fıkıh / İslam Hukuku",
     description: "Fıkıh, İslam hukuku, ibadetler ve günlük dinî hayat.",
     icon: Scale,
+    tone: "teal",
+  },
+  {
+    slug: "islam-ibadet-esaslari",
+    name: "İslam İbadet Esasları",
+    description: "İbadet esasları ve temel uygulamalar.",
+    icon: BookOpenCheck,
+    tone: "teal",
   },
   {
     slug: "kelam-akaid",
     name: "Akaid / Kelam",
     description: "İnanç esasları, akaid ve kelam konuları.",
     icon: ShieldCheck,
+    tone: "blue",
+  },
+  {
+    slug: "islam-inanc-esaslari",
+    name: "İslam İnanç Esasları",
+    description: "İman ve inanç esaslarına ilişkin konular.",
+    icon: ShieldCheck,
+    tone: "blue",
+  },
+  {
+    slug: "islam-ahlaki",
+    name: "İslam Ahlakı",
+    description: "Ahlak ilkeleri ve dinî yaşantı.",
+    icon: HeartHandshake,
+    tone: "violet",
   },
   {
     slug: "mezhepler-tarihi",
     name: "Mezhepler Tarihi",
     description: "İslam mezhepleri ve tarihî gelişimleri.",
     icon: GitBranch,
+    tone: "amber",
   },
   {
     slug: "siyer",
     name: "Siyer",
     description: "Hz. Muhammed'in hayatı ve siyer bilgisi.",
     icon: Compass,
+    tone: "teal",
   },
   {
     slug: "islam-tarihi",
     name: "İslam Tarihi",
     description: "İslam tarihi, medeniyet ve önemli dönemler.",
     icon: Landmark,
+    tone: "amber",
   },
   {
     slug: "dinler-tarihi",
     name: "Dinler Tarihi",
     description: "Dinler, inanç sistemleri ve tarihî gelişimleri.",
     icon: Globe2,
+    tone: "amber",
   },
   {
     slug: "din-felsefesi",
     name: "Din Felsefesi",
     description: "Din felsefesinin temel problemleri ve yaklaşımları.",
     icon: Lightbulb,
+    tone: "violet",
   },
   {
     slug: "islam-felsefesi",
     name: "İslam Felsefesi",
     description: "İslam düşüncesi ve temel felsefî yaklaşımlar.",
     icon: Brain,
+    tone: "violet",
   },
   {
     slug: "din-sosyolojisi",
     name: "Din Sosyolojisi",
     description: "Din, toplum ve sosyal yapı ilişkileri.",
     icon: Users2,
+    tone: "teal",
   },
   {
     slug: "din-psikolojisi",
     name: "Din Psikolojisi",
     description: "Dinî yaşantı, davranış ve psikolojik süreçler.",
     icon: HeartHandshake,
+    tone: "violet",
   },
   {
     slug: "din-egitimi",
     name: "Din Eğitimi",
     description: "Din eğitimi ve temel eğitim yaklaşımları.",
     icon: GraduationCap,
+    tone: "blue",
   },
   {
     slug: "dini-hitabet",
     name: "Dini Hitabet",
     description: "Hitabet, iletişim ve dinî anlatım becerileri.",
     icon: MessageSquareQuote,
+    tone: "teal",
   },
 ];
 
@@ -136,7 +180,6 @@ const EXAM_BRANCHES: Record<ExamType, string[]> = {
     "fikih-ilmihal",
     "kelam-akaid",
     "mezhepler-tarihi",
-    "siyer",
     "islam-tarihi",
     "dinler-tarihi",
     "din-felsefesi",
@@ -150,7 +193,10 @@ const EXAM_BRANCHES: Record<ExamType, string[]> = {
     "tefsir",
     "hadis",
     "fikih-ilmihal",
+    "islam-ibadet-esaslari",
     "kelam-akaid",
+    "islam-inanc-esaslari",
+    "islam-ahlaki",
     "mezhepler-tarihi",
     "siyer",
     "islam-tarihi",
@@ -164,7 +210,6 @@ const EXAM_BRANCHES: Record<ExamType, string[]> = {
     "fikih-ilmihal",
     "kelam-akaid",
     "mezhepler-tarihi",
-    "siyer",
     "islam-tarihi",
     "dinler-tarihi",
   ],
@@ -324,8 +369,8 @@ export default function BranchTestsPage() {
                   href={`/panel/brans-testleri/${branch.slug}`}
                   className="group flex min-h-[72px] items-center gap-3 rounded-[16px] border border-slate-100/90 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 dark:border-white/[0.07] dark:bg-[var(--ts-surface)] dark:hover:bg-[var(--ts-surface-soft)]"
                 >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EDF4FC] text-[#2464D8] dark:bg-[#2464D8]/15 dark:text-[#74A2F2]">
-                    <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
+                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${ICON_TONES[branch.tone]}`}>
+                    <Icon size={20} strokeWidth={1.9} aria-hidden="true" />
                   </div>
 
                   <div className="min-w-0 flex-1">

@@ -152,6 +152,16 @@ function getPageMeta(pathname: string | null) {
    * focus mode'a alındığı için bu header orada render edilmez.
    */
   if (
+    pathname === "/duello/oduller" ||
+    pathname.startsWith("/duello/oduller/")
+  ) {
+    return {
+      eyebrow: "Düello",
+      title: "Ödüller",
+    };
+  }
+
+  if (
     pathname === "/duello/siralama" ||
     pathname.startsWith("/duello/siralama/")
   ) {

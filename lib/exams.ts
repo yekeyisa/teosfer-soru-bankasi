@@ -20,7 +20,7 @@ export const EXAM_BRANCHES: Record<ExamType, readonly ExamBranch[]> = {
     branch("fikih-ilmihal", "Fıkıh / İslam Hukuku"), branch("hadis", "Hadis"),
     branch("islam-tarihi", "İslam Tarihi ve Kültür Medeniyeti"), branch("kelam-akaid", "Kelam / Akaid"),
     branch("tefsir", "Tefsir"), branch("kuran-bilgisi", "Kur'an / Tecvid"),
-    branch("mezhepler-tarihi", "Mezhepler Tarihi"), branch("siyer", "Siyer"),
+    branch("mezhepler-tarihi", "Mezhepler Tarihi"),
     branch("din-egitimi", "Din Eğitimi"), branch("din-felsefesi", "Din Felsefesi"),
     branch("din-psikolojisi", "Din Psikolojisi"), branch("din-sosyolojisi", "Din Sosyolojisi"),
     branch("dinler-tarihi", "Dinler Tarihi"), branch("islam-felsefesi", "İslam Felsefesi"),
@@ -31,9 +31,12 @@ export const EXAM_BRANCHES: Record<ExamType, readonly ExamBranch[]> = {
       if (item.slug === "tefsir") return branch(item.slug, "Tefsir & Usulü");
       return item;
     }),
+    branch("islam-ibadet-esaslari", "İslam İbadet Esasları"),
+    branch("islam-inanc-esaslari", "İslam İnanç Esasları"),
+    branch("islam-ahlaki", "İslam Ahlakı"),
     branch("dini-hitabet", "Dini Hitabet"),
   ],
-  MBSTS: commonBranches,
+  MBSTS: commonBranches.filter((item) => item.slug !== "siyer"),
 };
 export const EXAM_BRANCH_NAMES = {
   DKAB: EXAM_BRANCHES.DKAB.map(b => b.name),

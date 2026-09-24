@@ -338,7 +338,7 @@ export default function HatalarPage() {
           href="/panel/calisma/yanlis-havuzu"
           className="group mt-4 flex min-h-[66px] items-center gap-3 rounded-2xl border border-slate-100/90 bg-white px-3.5 py-3 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:border-[var(--ts-brand)]/20 hover:bg-[var(--ts-brand-soft)]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/20 dark:border-white/[0.07] dark:bg-[var(--ts-surface)]"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E9F7F4] text-[#159A9C] dark:bg-[#159A9C]/15 dark:text-[#52C2C0]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E4F6F3] text-[#087E80] dark:bg-[#123A43] dark:text-[#64D4D0]">
             <CheckCircle2
               size={18}
               strokeWidth={1.8}
@@ -417,7 +417,7 @@ export default function HatalarPage() {
                   className={[
                     "inline-flex h-8 items-center justify-center whitespace-nowrap rounded-full border px-3 text-[11px] font-semibold transition-colors",
                     selected
-                      ? "border-[var(--ts-brand)] bg-[var(--ts-brand)] text-white"
+                      ? "border-[#24699B] bg-[#24699B] text-white dark:border-[#397FA8] dark:bg-[#175A7E]"
                       : "border-slate-200/80 bg-white text-slate-600 hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)] dark:border-white/[0.08] dark:bg-[var(--ts-surface)] dark:text-slate-300",
                   ].join(" ")}
                 >
@@ -442,7 +442,7 @@ export default function HatalarPage() {
         <section className="mt-4">
           {filteredQuestions.length === 0 ? (
             <div className="rounded-2xl border border-slate-100/90 bg-white px-5 py-10 text-center shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] dark:border-white/[0.07] dark:bg-[var(--ts-surface)]">
-              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#E9F7F4] text-[#159A9C] dark:bg-[#159A9C]/15 dark:text-[#52C2C0]">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#E4F6F3] text-[#087E80] dark:bg-[#123A43] dark:text-[#64D4D0]">
                 <CheckCircle2
                   size={21}
                   strokeWidth={1.8}
@@ -477,13 +477,13 @@ export default function HatalarPage() {
                   ? {
                       label: "Tamamlandı",
                       className:
-                        "border-emerald-200/70 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300",
+                        "border-emerald-200/70 bg-emerald-50 text-emerald-700 dark:border-[#246354] dark:bg-[#153A36] dark:text-[#7AD8B8]",
                     }
                   : isDue
                   ? {
                       label: "Bugün tekrar",
                       className:
-                        "border-amber-200/70 bg-amber-50 text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300",
+                        "border-amber-200/70 bg-amber-50 text-amber-800 dark:border-[#654B29] dark:bg-[#362B1F] dark:text-[#F3C179]",
                     }
                   : {
                       label: "Yaklaşan",
@@ -504,7 +504,7 @@ export default function HatalarPage() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex min-w-0 items-center">
-                          <span className="truncate text-[12px] font-bold text-[var(--ts-brand)]">
+                          <span className="truncate text-[12px] font-bold text-[#2565B5] dark:text-[#79BAF1]">
                             {getSubjectDisplayName(
                               question.subject
                             )}
@@ -546,7 +546,7 @@ export default function HatalarPage() {
                 15,
                 hiddenQuestionCount
               )} soru daha göster`}
-              className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-[12.5px] font-black text-[var(--ts-brand)] transition hover:border-[var(--ts-brand)]/25 hover:bg-[var(--ts-brand-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/20"
+              className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-[12.5px] font-black text-[#2565B5] transition-colors hover:border-[#7FB0E8] hover:bg-[#F2F7FC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7FB0E8]/40 dark:border-white/[0.08] dark:bg-[var(--ts-surface)] dark:text-[#79BAF1] dark:hover:border-[#397FA8] dark:hover:bg-[var(--ts-surface-soft)]"
             >
               {Math.min(15, hiddenQuestionCount)} soru daha göster
 

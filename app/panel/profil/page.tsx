@@ -3,25 +3,22 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
+  AlertCircle,
   BarChart3,
-  Bell,
   CalendarDays,
   Camera,
   CheckCircle2,
+  ChevronRight,
   Clock3,
   Coins,
   Crown,
   Edit2,
-  Eye,
   Flame,
-  HelpCircle,
   LogOut,
   Mail,
   Save,
   Settings,
   Target,
-  Trash2,
   X,
 } from "lucide-react";
 
@@ -39,8 +36,11 @@ type ProfileExtras = {
 };
 
 function normalizeExamType(value: string | null | undefined): ExamType {
-  const normalized = String(value ?? "").trim().toUpperCase();
-  if (normalized === "DKAB" || normalized === "DHBT" || normalized === "MBSTS") return normalized;
+  const normalized = String(value ?? "")
+    .trim()
+    .toUpperCase();
+  if (normalized === "DKAB" || normalized === "DHBT" || normalized === "MBSTS")
+    return normalized;
   return "DHBT";
 }
 
@@ -55,32 +55,37 @@ function ProfileLoadingSkeleton() {
       aria-busy="true"
       aria-label="Profil yükleniyor"
     >
-      <header className="mb-7">
-        <div className="h-4 w-48 rounded bg-[var(--ts-surface-muted)]" />
-        <div className="mt-2 h-8 w-24 rounded-lg bg-[var(--ts-surface-muted)]" />
-      </header>
-
-      <section className="border-b border-[var(--ts-border)] pb-6">
-        <div className="flex items-start gap-4">
-          <div className="h-16 w-16 shrink-0 rounded-2xl bg-[var(--ts-surface-muted)]" />
-          <div className="min-w-0 flex-1">
-            <div className="h-6 w-40 max-w-full rounded bg-[var(--ts-surface-muted)]" />
-            <div className="mt-2 h-4 w-52 max-w-full rounded bg-[var(--ts-surface-muted)]" />
-            <div className="mt-4 h-9 w-36 rounded-xl bg-[var(--ts-surface-muted)]" />
-          </div>
+      <section className="relative overflow-hidden rounded-3xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-4 pb-4 pt-5">
+        <div className="absolute inset-x-0 top-0 h-[72px] bg-[var(--ts-brand-soft)] opacity-70" />
+        <div className="absolute right-3 top-3 h-8 w-8 rounded-lg bg-[var(--ts-surface-muted)]" />
+        <div className="relative flex flex-col items-center">
+          <div className="h-[72px] w-[72px] rounded-full border-4 border-[var(--ts-surface)] bg-[var(--ts-surface-muted)]" />
+          <div className="mt-3 h-5 w-32 max-w-full rounded bg-[var(--ts-surface-muted)]" />
         </div>
       </section>
 
+      <div className="mt-3 grid min-h-[64px] grid-cols-3 divide-x divide-[var(--ts-border)] rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-1 py-3">
+        {[0, 1, 2].map((item) => (
+          <div
+            key={item}
+            className="flex flex-col items-center justify-center px-2"
+          >
+            <div className="h-3 w-14 rounded bg-[var(--ts-surface-muted)]" />
+            <div className="mt-1.5 h-4 w-12 rounded bg-[var(--ts-surface-muted)]" />
+          </div>
+        ))}
+      </div>
+
       {[0, 1, 2, 3].map((item) => (
-        <section key={item} className="mt-8">
-          <div className="mb-2 h-4 w-24 rounded bg-[var(--ts-surface-muted)]" />
-          <div className="overflow-hidden border-y border-[var(--ts-border)] bg-[var(--ts-surface)] sm:rounded-2xl sm:border">
-            <div className="flex min-h-[64px] items-center gap-3 px-1 sm:px-4">
-              <div className="h-10 w-10 rounded-xl bg-[var(--ts-surface-muted)]" />
+        <section key={item} className="mt-7">
+          <div className="mb-2.5 h-4 w-24 rounded bg-[var(--ts-surface-muted)]" />
+          <div className="space-y-2.5">
+            <div className="flex min-h-[68px] items-center gap-3 rounded-[16px] border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3.5 py-2.5">
+              <div className="h-10 w-10 rounded-full bg-[var(--ts-surface-muted)]" />
               <div className="h-4 w-36 rounded bg-[var(--ts-surface-muted)]" />
             </div>
-            <div className="flex min-h-[64px] items-center gap-3 border-t border-[var(--ts-border)] px-1 sm:px-4">
-              <div className="h-10 w-10 rounded-xl bg-[var(--ts-surface-muted)]" />
+            <div className="flex min-h-[68px] items-center gap-3 rounded-[16px] border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3.5 py-2.5">
+              <div className="h-10 w-10 rounded-full bg-[var(--ts-surface-muted)]" />
               <div className="h-4 w-44 rounded bg-[var(--ts-surface-muted)]" />
             </div>
           </div>
@@ -91,7 +96,13 @@ function ProfileLoadingSkeleton() {
 }
 
 export default function ProfilPage() {
-  const { user, profile: authProfile, loading: authLoading, refreshProfile, signOut } = useAuth();
+  const {
+    user,
+    profile: authProfile,
+    loading: authLoading,
+    refreshProfile,
+    signOut,
+  } = useAuth();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [credits, setCredits] = useState(0);
@@ -101,7 +112,7 @@ export default function ProfilPage() {
   const [weeklyStudyDays, setWeeklyStudyDays] = useState(6);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [nameError, setNameError] = useState("");
   const [saveError, setSaveError] = useState("");
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarError, setAvatarError] = useState("");
@@ -109,19 +120,36 @@ export default function ProfilPage() {
   const [avatarFailed, setAvatarFailed] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
-  const profileData = authProfile as (typeof authProfile & ProfileExtras) | null;
+  const profileData = authProfile as
+    (typeof authProfile & ProfileExtras) | null;
 
   useEffect(() => {
     if (authLoading || !user) return;
-    const profileExam = normalizeExamType(authProfile?.exam_type);
-    setEmail(user.email || "");
-    setFullName(authProfile?.full_name || user.user_metadata?.full_name || "");
-    setCredits(Math.max(0, Number(authProfile?.credits ?? 0)));
-    setExamType(profileExam);
-    setOriginalExamType(profileExam);
-    setDailyStudyHours(Number(profileData?.daily_study_hours ?? 2.5));
-    setWeeklyStudyDays(Number(profileData?.weekly_study_days ?? 6));
-  }, [user, authProfile, authLoading, profileData?.daily_study_hours, profileData?.weekly_study_days]);
+
+    const timeoutId = window.setTimeout(() => {
+      const profileExam = normalizeExamType(authProfile?.exam_type);
+
+      setEmail(user.email || "");
+      setFullName(
+        authProfile?.full_name || user.user_metadata?.full_name || "",
+      );
+      setCredits(Math.max(0, Number(authProfile?.credits ?? 0)));
+      setExamType(profileExam);
+      setOriginalExamType(profileExam);
+      setDailyStudyHours(Number(profileData?.daily_study_hours ?? 2.5));
+      setWeeklyStudyDays(Number(profileData?.weekly_study_days ?? 6));
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [
+    user,
+    authProfile,
+    authLoading,
+    profileData?.daily_study_hours,
+    profileData?.weekly_study_days,
+  ]);
 
   const isPremium = profileData?.is_premium === true;
   const streakDays = Math.max(0, Number(profileData?.streak_days ?? 0));
@@ -134,11 +162,17 @@ export default function ProfilPage() {
       : null;
 
   useEffect(() => {
-    setAvatarFailed(false);
+    const timeoutId = window.setTimeout(() => {
+      setAvatarFailed(false);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [avatarUrl]);
 
   const handleAvatarFile = async (
-    event: React.ChangeEvent<HTMLInputElement>
+    event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const file = event.target.files?.[0] ?? null;
     event.target.value = "";
@@ -168,7 +202,7 @@ export default function ProfilPage() {
         throw new Error(
           typeof payload?.error === "string"
             ? payload.error
-            : "Profil fotoğrafı kaydedilemedi."
+            : "Profil fotoğrafı kaydedilemedi.",
         );
       }
 
@@ -179,7 +213,7 @@ export default function ProfilPage() {
       setAvatarError(
         error instanceof Error
           ? error.message
-          : "Profil fotoğrafı güncellenemedi."
+          : "Profil fotoğrafı güncellenemedi.",
       );
     } finally {
       setAvatarBusy(false);
@@ -190,7 +224,7 @@ export default function ProfilPage() {
     if (!avatarUrl || avatarBusy) return;
 
     const confirmed = window.confirm(
-      "Profil fotoğrafını kaldırmak istediğine emin misin?"
+      "Profil fotoğrafını kaldırmak istediğine emin misin?",
     );
 
     if (!confirmed) return;
@@ -210,7 +244,7 @@ export default function ProfilPage() {
         throw new Error(
           typeof payload?.error === "string"
             ? payload.error
-            : "Profil fotoğrafı kaldırılamadı."
+            : "Profil fotoğrafı kaldırılamadı.",
         );
       }
 
@@ -221,7 +255,7 @@ export default function ProfilPage() {
       setAvatarError(
         error instanceof Error
           ? error.message
-          : "Profil fotoğrafı kaldırılamadı."
+          : "Profil fotoğrafı kaldırılamadı.",
       );
     } finally {
       setAvatarBusy(false);
@@ -232,14 +266,14 @@ export default function ProfilPage() {
     if (!user?.id) return;
     const normalizedName = fullName.trim();
     if (!normalizedName) {
-      setSaveError("Ad soyad alanı boş bırakılamaz.");
+      setNameError("Ad soyad alanı boş bırakılamaz.");
       return;
     }
 
     try {
       setIsSaving(true);
+      setNameError("");
       setSaveError("");
-      setSaveSuccess(false);
       const { error } = await supabase
         .from("profiles")
         .update({
@@ -255,13 +289,11 @@ export default function ProfilPage() {
       const examChanged = examType !== originalExamType;
       setFullName(normalizedName);
       setOriginalExamType(examType);
-      setSaveSuccess(true);
       setIsEditing(false);
       if (examChanged) {
         window.setTimeout(() => window.location.reload(), 500);
         return;
       }
-      window.setTimeout(() => setSaveSuccess(false), 3000);
     } catch (error) {
       console.error("Profil güncellenemedi:", error);
       setSaveError("Profil güncellenirken bir hata oluştu.");
@@ -276,8 +308,8 @@ export default function ProfilPage() {
     setExamType(profileExam);
     setDailyStudyHours(Number(profileData?.daily_study_hours ?? 2.5));
     setWeeklyStudyDays(Number(profileData?.weekly_study_days ?? 6));
+    setNameError("");
     setSaveError("");
-    setSaveSuccess(false);
     setIsEditing(false);
   };
 
@@ -288,8 +320,13 @@ export default function ProfilPage() {
   if (!user) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
-        <p className="text-sm font-medium text-[var(--ts-text-secondary)]">Lütfen giriş yapın.</p>
-        <Link href="/sign-in" className="inline-flex h-12 items-center justify-center rounded-xl bg-[var(--ts-brand)] px-5 text-sm font-bold text-white transition hover:bg-[var(--ts-brand-pressed)]">
+        <p className="text-sm font-medium text-[var(--ts-text-secondary)]">
+          Lütfen giriş yapın.
+        </p>
+        <Link
+          href="/sign-in"
+          className="inline-flex h-12 items-center justify-center rounded-xl bg-[var(--ts-brand)] px-5 text-sm font-bold text-white transition hover:bg-[var(--ts-brand-pressed)]"
+        >
           Giriş Yap
         </Link>
       </div>
@@ -297,15 +334,43 @@ export default function ProfilPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl pb-8">
-      <header className="mb-7">
-        <p className="text-sm font-semibold text-[var(--ts-text-secondary)]">Hesabın ve çalışma tercihlerin</p>
-        <h1 className="mt-1 text-2xl font-extrabold tracking-[-0.03em] text-[var(--ts-text)]">Profil</h1>
-      </header>
+    <div
+      className={[
+        "mx-auto max-w-3xl",
+        isEditing ? "pb-[calc(7rem+env(safe-area-inset-bottom))]" : "pb-8",
+      ].join(" ")}
+    >
+      <section className="relative overflow-hidden rounded-3xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-4 pb-4 pt-5 shadow-sm">
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-[72px] bg-[var(--ts-brand-soft)] opacity-70"
+          aria-hidden="true"
+        />
 
-      <section className="border-b border-[var(--ts-border)] pb-6">
-        <div className="flex items-start gap-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[var(--ts-brand-soft)] text-xl font-extrabold text-[var(--ts-brand)]">
+        <button
+          type="button"
+          aria-label={
+            isEditing ? "Profil düzenlemeyi iptal et" : "Profili düzenle"
+          }
+          title={isEditing ? "İptal" : "Düzenle"}
+          onClick={() => {
+            if (isEditing) {
+              handleCancelEdit();
+              return;
+            }
+
+            setIsEditing(true);
+          }}
+          className="absolute right-3 top-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-[var(--ts-text-secondary)] transition hover:bg-[var(--ts-brand-soft)] hover:text-[var(--ts-brand-strong)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/25"
+        >
+          {isEditing ? (
+            <X size={15} aria-hidden="true" />
+          ) : (
+            <Edit2 size={15} aria-hidden="true" />
+          )}
+        </button>
+
+        <div className="relative flex flex-col items-center text-center">
+          <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-[var(--ts-surface)] bg-[var(--ts-brand-soft)] text-xl font-extrabold text-[var(--ts-brand-strong)] shadow-sm">
             {avatarUrl && !avatarFailed ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -318,25 +383,32 @@ export default function ProfilPage() {
               initial
             )}
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="truncate text-xl font-extrabold text-[var(--ts-text)]">{displayName}</h2>
-                <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-[var(--ts-text-secondary)]">
-                  <Mail size={15} className="shrink-0" /> <span className="truncate">{email}</span>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => (isEditing ? handleCancelEdit() : setIsEditing(true))}
-                className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3.5 text-sm font-bold text-[var(--ts-text-secondary)] transition hover:bg-[var(--ts-surface-soft)] hover:text-[var(--ts-text)]"
-              >
-                {isEditing ? <X size={16} /> : <Edit2 size={16} />}
-                {isEditing ? "İptal" : "Düzenle"}
-              </button>
-            </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+          <h2 className="mt-3 max-w-full truncate text-[18px] font-extrabold tracking-[-0.025em] text-[var(--ts-text)]">
+            {displayName}
+          </h2>
+        </div>
+      </section>
+
+      {!isEditing ? (
+        <ProfileSummary
+          dailyStudyHours={dailyStudyHours}
+          weeklyStudyDays={weeklyStudyDays}
+          streakDays={streakDays}
+        />
+      ) : null}
+
+      {isEditing ? (
+        <section
+          aria-label="Profil düzenleme formu"
+          className="mt-3 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-4 shadow-[0_8px_24px_-22px_rgba(15,23,42,0.28)] sm:p-5"
+        >
+          <div className="space-y-4">
+            <div>
+              <p className="mb-2 text-sm font-semibold text-[var(--ts-text-secondary)]">
+                Profil fotoğrafı
+              </p>
+
               <input
                 ref={avatarInputRef}
                 id="profile-avatar-upload"
@@ -347,140 +419,402 @@ export default function ProfilPage() {
                 disabled={avatarBusy}
               />
 
-              <button
-                type="button"
-                onClick={() => avatarInputRef.current?.click()}
-                disabled={avatarBusy}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3 text-xs font-bold text-[var(--ts-text-secondary)] transition hover:bg-[var(--ts-surface-soft)] hover:text-[var(--ts-text)] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/25"
-              >
-                <Camera size={15} aria-hidden="true" />
-                {avatarBusy
-                  ? "Yükleniyor..."
-                  : avatarUrl
-                    ? "Fotoğrafı değiştir"
-                    : "Fotoğraf ekle"}
-              </button>
-
-              {avatarUrl ? (
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={handleRemoveAvatar}
+                  onClick={() => avatarInputRef.current?.click()}
                   disabled={avatarBusy}
-                  className="inline-flex min-h-10 items-center justify-center rounded-xl px-2.5 text-xs font-bold text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/25 dark:hover:bg-rose-500/[0.08]"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-3 text-xs font-bold text-[var(--ts-text-secondary)] transition hover:bg-[var(--ts-brand-soft)] hover:text-[var(--ts-text)] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/25"
                 >
-                  Fotoğrafı kaldır
+                  <Camera size={15} aria-hidden="true" />
+                  {avatarBusy
+                    ? "Yükleniyor..."
+                    : avatarUrl
+                      ? "Fotoğrafı değiştir"
+                      : "Fotoğraf ekle"}
                 </button>
-              ) : null}
+
+                {avatarUrl ? (
+                  <button
+                    type="button"
+                    onClick={handleRemoveAvatar}
+                    disabled={avatarBusy}
+                    className="inline-flex min-h-10 items-center justify-center rounded-xl px-2.5 text-xs font-bold text-[var(--ts-text-secondary)] transition hover:bg-[var(--ts-surface-soft)] hover:text-[var(--ts-text)] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/25"
+                  >
+                    Fotoğrafı kaldır
+                  </button>
+                ) : null}
+              </div>
+
+              <div aria-live="polite">
+                {avatarError ? (
+                  <StatusMessage icon={AlertCircle} tone="error">
+                    {avatarError}
+                  </StatusMessage>
+                ) : null}
+
+                {avatarMessage ? (
+                  <StatusMessage icon={CheckCircle2} tone="success">
+                    {avatarMessage}
+                  </StatusMessage>
+                ) : null}
+              </div>
+            </div>
+
+            <FieldLabel label="Ad Soyad">
+              <input
+                value={fullName}
+                aria-invalid={Boolean(nameError)}
+                aria-describedby={nameError ? "profile-name-error" : undefined}
+                onChange={(event) => {
+                  setFullName(event.target.value);
+                  if (nameError) setNameError("");
+                }}
+                className="h-12 w-full rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-4 text-[15px] font-semibold text-[var(--ts-text)] outline-none transition focus:border-[var(--ts-brand)] focus:ring-4 focus:ring-[var(--ts-brand-soft)]"
+              />
+            </FieldLabel>
+
+            {nameError ? (
+              <p
+                id="profile-name-error"
+                className="-mt-3 flex items-center gap-1.5 text-xs font-semibold text-[var(--ts-text-secondary)]"
+              >
+                <AlertCircle
+                  size={14}
+                  className="shrink-0 text-rose-500"
+                  aria-hidden="true"
+                />
+                {nameError}
+              </p>
+            ) : null}
+
+            <FieldLabel
+              label="E-posta"
+              icon={<Mail size={14} aria-hidden="true" />}
+            >
+              <input
+                type="email"
+                value={email}
+                readOnly
+                className="h-12 w-full cursor-default rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-muted)] px-4 text-[15px] font-medium text-[var(--ts-muted)] outline-none"
+              />
+            </FieldLabel>
+
+            <FieldLabel label="Hazırlandığın sınav">
+              <select
+                id="profile-exam-select"
+                value={examType}
+                onChange={(event) =>
+                  setExamType(event.target.value as ExamType)
+                }
+                className="h-12 w-full rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-4 text-[15px] font-semibold text-[var(--ts-text)] outline-none transition focus:border-[var(--ts-brand)] focus:ring-4 focus:ring-[var(--ts-brand-soft)]"
+              >
+                <option value="DKAB">DKAB ÖABT</option>
+                <option value="DHBT">DHBT</option>
+                <option value="MBSTS">MBSTS</option>
+              </select>
+            </FieldLabel>
+
+            <div className="grid grid-cols-2 gap-3">
+              <FieldLabel
+                label="Günlük çalışma"
+                icon={<Clock3 size={14} aria-hidden="true" />}
+              >
+                <select
+                  value={dailyStudyHours}
+                  onChange={(event) =>
+                    setDailyStudyHours(Number(event.target.value))
+                  }
+                  className="h-12 w-full rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-3 text-sm font-semibold text-[var(--ts-text)] outline-none transition focus:border-[var(--ts-brand)] focus:ring-4 focus:ring-[var(--ts-brand-soft)]"
+                >
+                  {[1, 1.5, 2, 2.5, 3, 3.5, 4].map((value) => (
+                    <option key={value} value={value}>
+                      {value} saat
+                    </option>
+                  ))}
+                </select>
+              </FieldLabel>
+
+              <FieldLabel
+                label="Haftalık gün"
+                icon={<CalendarDays size={14} aria-hidden="true" />}
+              >
+                <select
+                  value={weeklyStudyDays}
+                  onChange={(event) =>
+                    setWeeklyStudyDays(Number(event.target.value))
+                  }
+                  className="h-12 w-full rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-3 text-sm font-semibold text-[var(--ts-text)] outline-none transition focus:border-[var(--ts-brand)] focus:ring-4 focus:ring-[var(--ts-brand-soft)]"
+                >
+                  {[3, 4, 5, 6, 7].map((value) => (
+                    <option key={value} value={value}>
+                      {value} gün
+                    </option>
+                  ))}
+                </select>
+              </FieldLabel>
             </div>
 
             <div aria-live="polite">
-              {avatarError ? (
-                <p className="mt-2 text-xs font-semibold text-rose-600">
-                  {avatarError}
-                </p>
-              ) : null}
-
-              {avatarMessage ? (
-                <p className="mt-2 text-xs font-semibold text-emerald-600">
-                  {avatarMessage}
-                </p>
+              {saveError ? (
+                <StatusMessage icon={AlertCircle} tone="error">
+                  {saveError}
+                </StatusMessage>
               ) : null}
             </div>
 
-            {!isEditing ? (
-              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ts-text-secondary)]"><Target size={16} className="text-[var(--ts-brand)]" />{displayExam(examType)}</span>
-                <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ts-text-secondary)]"><Flame size={16} className="text-amber-500" />{streakDays > 0 ? `${streakDays} gün seri` : "Seri başlamadı"}</span>
-                <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ts-text-secondary)]"><Crown size={16} className={isPremium ? "text-[var(--ts-brand)]" : "text-[var(--ts-muted)]"} />{isPremium ? "Premium" : "Standart"}</span>
-              </div>
-            ) : null}
-          </div>
-        </div>
-
-        {isEditing ? (
-          <div className="mt-6 space-y-5 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] p-4 sm:p-5">
-            <FieldLabel label="Ad Soyad">
-              <input value={fullName} onChange={(event) => setFullName(event.target.value)} className="h-12 w-full rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-4 text-[15px] font-semibold text-[var(--ts-text)] outline-none focus:border-[var(--ts-brand)] focus:ring-4 focus:ring-[var(--ts-brand-soft)]" />
-            </FieldLabel>
-            <FieldLabel label="Hazırlandığın sınav">
-              <select value={examType} onChange={(event) => setExamType(event.target.value as ExamType)} className="h-12 w-full rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-4 text-[15px] font-semibold text-[var(--ts-text)] outline-none focus:border-[var(--ts-brand)] focus:ring-4 focus:ring-[var(--ts-brand-soft)]">
-                <option value="DKAB">DKAB ÖABT</option><option value="DHBT">DHBT</option><option value="MBSTS">MBSTS</option>
-              </select>
-            </FieldLabel>
-            <div className="grid grid-cols-2 gap-3">
-              <FieldLabel label="Günlük çalışma" icon={<Clock3 size={14} />}>
-                <select value={dailyStudyHours} onChange={(event) => setDailyStudyHours(Number(event.target.value))} className="h-12 w-full rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3 text-sm font-semibold text-[var(--ts-text)] outline-none">
-                  {[1,1.5,2,2.5,3,3.5,4].map((v) => <option key={v} value={v}>{v} saat</option>)}
-                </select>
-              </FieldLabel>
-              <FieldLabel label="Haftalık gün" icon={<CalendarDays size={14} />}>
-                <select value={weeklyStudyDays} onChange={(event) => setWeeklyStudyDays(Number(event.target.value))} className="h-12 w-full rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3 text-sm font-semibold text-[var(--ts-text)] outline-none">
-                  {[3,4,5,6,7].map((v) => <option key={v} value={v}>{v} gün</option>)}
-                </select>
-              </FieldLabel>
-            </div>
-            {saveError ? <p className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm font-semibold text-rose-600">{saveError}</p> : null}
-            {saveSuccess ? <p className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-600"><CheckCircle2 size={16} />Profil güncellendi.</p> : null}
-            <button type="button" onClick={handleSave} disabled={isSaving} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-5 text-sm font-bold text-white transition hover:bg-[var(--ts-brand-pressed)] disabled:opacity-50">
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={isSaving}
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[linear-gradient(180deg,#2EA9E4,#168BC7)] px-5 text-sm font-bold text-white shadow-[0_9px_22px_-17px_rgba(0,0,0,0.55)] ring-1 ring-inset ring-white/[0.12] transition-[filter,transform] hover:brightness-105 active:scale-[0.995] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            >
               {!isSaving ? <Save size={17} aria-hidden="true" /> : null}
               {isSaving ? "Kaydediliyor..." : "Değişiklikleri Kaydet"}
             </button>
           </div>
-        ) : null}
-      </section>
+        </section>
+      ) : (
+        <>
+          <ProfileSection title="Çalışma">
+            <ProfileRow
+              href="/panel/gelisim"
+              icon={BarChart3}
+              title="İstatistikler"
+              subtitle="Gelişim ve performansını incele"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setIsEditing(true);
+                window.setTimeout(() => {
+                  const examSelect = document.getElementById(
+                    "profile-exam-select",
+                  );
+                  examSelect?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center",
+                  });
+                  examSelect?.focus();
+                }, 0);
+              }}
+              className="group flex min-h-[68px] w-full items-center gap-3 rounded-[16px] border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3.5 py-2.5 text-left shadow-[0_8px_24px_-22px_rgba(15,23,42,0.28)] transition-colors hover:bg-[var(--ts-surface-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EAF3FF] text-[#2464D8] dark:bg-[#2464D8]/15 dark:text-[#74A2F2]">
+                <Target size={19} strokeWidth={1.8} aria-hidden="true" />
+              </span>
 
-      <ProfileSection title="Çalışma">
-        <ProfileRow href="/panel/gelisim" icon={BarChart3} title="İstatistikler" subtitle="Gelişim ve performansını incele" />
-        <ProfileRow href="/panel/ayarlar" icon={Target} title="Sınav tercihi" trailing={displayExam(examType)} divided />
-      </ProfileSection>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
+                  Sınav tercihi
+                </span>
+              </span>
 
-      <ProfileSection title="Üyelik">
-        <ProfileRow href="/panel/premium" icon={Crown} title="Premium" trailing={isPremium ? "Aktif" : "Standart"} accent />
-        <ProfileRow href="/panel/market" icon={Coins} title="Krediler" trailing={credits.toLocaleString("tr-TR")} divided />
-      </ProfileSection>
+              <span className="max-w-[38%] truncate text-[13px] font-semibold text-[var(--ts-brand-strong)]">
+                {displayExam(examType)}
+              </span>
 
-      <ProfileSection title="Uygulama">
-        <ProfileRow href="/panel/ayarlar" icon={Bell} title="Bildirimler" />
-        <ProfileRow href="/panel/ayarlar" icon={Eye} title="Görünüm" divided />
-        <ProfileRow href="/marketing/iletisim" icon={HelpCircle} title="Yardım" divided />
-        <ProfileRow href="/panel/ayarlar" icon={Settings} title="Tüm ayarlar" divided />
-      </ProfileSection>
+              <ChevronRight
+                size={17}
+                strokeWidth={1.9}
+                aria-hidden="true"
+                className="shrink-0 text-[var(--ts-muted)] transition-transform group-hover:translate-x-0.5"
+              />
+            </button>
+          </ProfileSection>
 
-      <ProfileSection title="Hesap">
-        <ProfileRow href="/panel/ayarlar#hesap-silme" icon={Trash2} title="Hesabı Sil" danger />
-        {signOut ? (
-          <button type="button" onClick={() => signOut()} className="flex min-h-[60px] w-full items-center gap-3 border-t border-[var(--ts-border)] px-1 text-left text-[15px] font-semibold text-rose-600 transition hover:bg-rose-50/60 dark:hover:bg-rose-500/[0.06]">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/10"><LogOut size={19} /></span>
-            Çıkış Yap
-          </button>
-        ) : null}
-      </ProfileSection>
+          <ProfileSection title="Üyelik">
+            <ProfileRow
+              href="/panel/premium"
+              icon={Crown}
+              title="Premium"
+              trailing={isPremium ? "Aktif" : "Standart"}
+            />
+            <ProfileRow
+              href="/panel/market"
+              icon={Coins}
+              title="Krediler"
+              trailing={credits.toLocaleString("tr-TR")}
+            />
+          </ProfileSection>
+
+          <ProfileSection title="Uygulama">
+            <ProfileRow href="/panel/ayarlar" icon={Settings} title="Ayarlar" />
+          </ProfileSection>
+
+          <ProfileSection title="Hesap">
+            {signOut ? (
+              <button
+                type="button"
+                onClick={() => signOut()}
+                className="flex min-h-[68px] w-full items-center gap-3 rounded-[16px] border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3.5 py-2.5 text-left shadow-[0_8px_24px_-22px_rgba(15,23,42,0.28)] transition-colors hover:bg-[var(--ts-surface-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--ts-surface-muted)] text-[var(--ts-text-secondary)]">
+                  <LogOut size={19} aria-hidden="true" />
+                </span>
+                <span className="text-[15px] font-bold tracking-[-0.015em] text-[var(--ts-text)]">
+                  Çıkış Yap
+                </span>
+              </button>
+            ) : null}
+          </ProfileSection>
+        </>
+      )}
     </div>
   );
 }
 
-function FieldLabel({ label, icon, children }: { label: string; icon?: React.ReactNode; children: React.ReactNode }) {
-  return <label className="block"><span className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[var(--ts-text-secondary)]">{icon}{label}</span>{children}</label>;
+function FieldLabel({
+  label,
+  icon,
+  children,
+}: {
+  label: string;
+  icon?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[var(--ts-text-secondary)]">
+        {icon}
+        {label}
+      </span>
+      {children}
+    </label>
+  );
 }
 
-function ProfileSection({ title, children }: { title: string; children: React.ReactNode }) {
+function StatusMessage({
+  icon: Icon,
+  tone,
+  children,
+}: {
+  icon: React.ElementType;
+  tone: "error" | "success";
+  children: React.ReactNode;
+}) {
   return (
-    <section className="mt-8">
-      <h2 className="mb-2 px-1 text-sm font-extrabold uppercase tracking-[0.08em] text-[var(--ts-muted)]">{title}</h2>
-      <div className="overflow-hidden border-y border-[var(--ts-border)] bg-[var(--ts-surface)] sm:rounded-2xl sm:border">{children}</div>
+    <p className="mt-2 flex items-start gap-2 text-xs font-semibold text-[var(--ts-text-secondary)]">
+      <Icon
+        size={15}
+        className={
+          tone === "error"
+            ? "mt-px shrink-0 text-rose-500"
+            : "mt-px shrink-0 text-emerald-500"
+        }
+        aria-hidden="true"
+      />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+function ProfileSummary({
+  dailyStudyHours,
+  weeklyStudyDays,
+  streakDays,
+}: {
+  dailyStudyHours: number;
+  weeklyStudyDays: number;
+  streakDays: number;
+}) {
+  const items = [
+    {
+      label: "Günlük",
+      value: `${dailyStudyHours.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} saat`,
+      icon: Clock3,
+    },
+    {
+      label: "Haftalık",
+      value: `${weeklyStudyDays} gün`,
+      icon: CalendarDays,
+    },
+    {
+      label: "Seri",
+      value: `${streakDays} gün`,
+      icon: Flame,
+    },
+  ];
+
+  return (
+    <section
+      aria-label="Çalışma özeti"
+      className="mt-3 grid min-h-[64px] grid-cols-3 divide-x divide-[var(--ts-border)] rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-1 py-3 shadow-sm"
+    >
+      {items.map(({ label, value, icon: Icon }) => (
+        <div key={label} className="min-w-0 px-2 text-center">
+          <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-[var(--ts-muted)]">
+            <Icon size={13} strokeWidth={1.8} aria-hidden="true" />
+            <span>{label}</span>
+          </div>
+          <p className="mt-1 truncate text-[13px] font-bold text-[var(--ts-text)]">
+            {value}
+          </p>
+        </div>
+      ))}
     </section>
   );
 }
 
-function ProfileRow({ href, icon: Icon, title, subtitle, trailing, divided = false, accent = false, danger = false }: {
-  href: string; icon: React.ElementType; title: string; subtitle?: string; trailing?: string; divided?: boolean; accent?: boolean; danger?: boolean;
+function ProfileSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
 }) {
   return (
-    <Link href={href} className={`group flex min-h-[64px] items-center gap-3 px-1 transition hover:bg-[var(--ts-surface-soft)] sm:px-4 ${divided ? "border-t border-[var(--ts-border)]" : ""}`}>
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${danger ? "bg-rose-500/10 text-rose-600" : "bg-[var(--ts-brand-soft)] text-[var(--ts-brand)]"}`}><Icon size={19} /></span>
-      <span className="min-w-0 flex-1"><span className={`block text-[15px] font-semibold ${danger ? "text-rose-600" : "text-[var(--ts-text)]"}`}>{title}</span>{subtitle ? <span className="mt-0.5 block text-sm text-[var(--ts-text-secondary)]">{subtitle}</span> : null}</span>
-      {trailing ? <span className="max-w-[40%] truncate text-sm font-semibold text-[var(--ts-text-secondary)]">{trailing}</span> : null}
-      <ArrowRight size={17} className="shrink-0 text-[var(--ts-muted)] transition group-hover:translate-x-0.5" />
+    <section className="mt-7">
+      <h2 className="mb-2.5 px-1 text-[14px] font-bold tracking-[-0.01em] text-[var(--ts-text-secondary)]">
+        {title}
+      </h2>
+      <div className="space-y-2.5">{children}</div>
+    </section>
+  );
+}
+
+function ProfileRow({
+  href,
+  icon: Icon,
+  title,
+  subtitle,
+  trailing,
+}: {
+  href: string;
+  icon: React.ElementType;
+  title: string;
+  subtitle?: string;
+  trailing?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group flex min-h-[68px] items-center gap-3 rounded-[16px] border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3.5 py-2.5 shadow-[0_8px_24px_-22px_rgba(15,23,42,0.28)] transition-colors hover:bg-[var(--ts-surface-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30"
+    >
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EAF3FF] text-[#2464D8] dark:bg-[#2464D8]/15 dark:text-[#74A2F2]">
+        <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
+          {title}
+        </span>
+        {subtitle ? (
+          <span className="mt-1 block truncate text-[12px] leading-[1.35] text-[var(--ts-text-secondary)]">
+            {subtitle}
+          </span>
+        ) : null}
+      </span>
+      {trailing ? (
+        <span className="max-w-[38%] truncate text-[13px] font-semibold text-[var(--ts-brand-strong)]">
+          {trailing}
+        </span>
+      ) : null}
+      <ChevronRight
+        size={17}
+        strokeWidth={1.9}
+        aria-hidden="true"
+        className="shrink-0 text-[var(--ts-muted)] transition-transform group-hover:translate-x-0.5"
+      />
     </Link>
   );
 }

@@ -1,97 +1,218 @@
 "use client";
-import React from "react";
+
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, RefreshCw, ShieldAlert, CheckCircle2, HelpCircle } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  ChevronDown,
+  CreditCard,
+  ExternalLink,
+  Mail,
+  RefreshCw,
+  ShieldCheck,
+} from "lucide-react";
+
+const sections = [
+  {
+    icon: ShieldCheck,
+    title: "Dijital içerik ve cayma hakkı",
+    body: (
+      <>
+        <p>
+          Kredi, deneme ve diğer dijital içerikler elektronik ortamda teslim
+          edilir. Cayma hakkı istisnası; satın alma öncesinde gerekli
+          bilgilendirmenin yapılması, içeriğin hemen sunulmasına açıkça onay
+          verilmesi ve bu durumda cayma hakkının kaybedilebileceğinin kabul
+          edilmesi hâlinde uygulanır.
+        </p>
+        <p>
+          Bu şartlar oluşmadan teslim edilen, hiç teslim edilmeyen, ayıplı
+          sunulan veya mükerrer ücretlendirilen işlemlerde tüketicinin emredici
+          mevzuattan doğan hakları saklıdır.
+        </p>
+      </>
+    ),
+  },
+  {
+    icon: CreditCard,
+    title: "Tek seferlik kredi alımları",
+    body: (
+      <p>
+        Kredi paketleri tek seferlik satın alımdır ve kendiliğinden yenilenmez.
+        Teslim edilmiş ve kullanılmaya başlanmış dijital kredilere ilişkin
+        talepler; satın alma anındaki onaylar, kullanım durumu ve yürürlükteki
+        mevzuat birlikte değerlendirilerek sonuçlandırılır.
+      </p>
+    ),
+  },
+  {
+    icon: RefreshCw,
+    title: "Premium abonelik, yenileme ve iptal",
+    body: (
+      <>
+        <p>
+          Bu bölüm yalnızca Google Play üzerinden satın alınan Premium planlar
+          için geçerlidir. Plan, Google Play satın alma ekranında otomatik
+          yenilenen abonelik olarak belirtilmişse dönem sonunda yenilenebilir;
+          yenileme tarihi ve bedeli ödeme onayından önce Google Play tarafından
+          gösterilir.
+        </p>
+        <p>
+          İptal, sonraki yenilemeyi durdurur; mevcut erişim süresi ve olası
+          iade, ilgili mağaza koşulları ile emredici tüketici mevzuatına göre
+          belirlenir. Uygulamayı silmek aboneliği iptal etmez.
+        </p>
+        <a
+          href="https://play.google.com/store/account/subscriptions"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3 py-2 font-bold text-[var(--ts-brand)] hover:border-[var(--ts-brand)]"
+        >
+          Google Play aboneliklerini aç
+          <ExternalLink size={15} aria-hidden="true" />
+        </a>
+      </>
+    ),
+  },
+  {
+    icon: CheckCircle2,
+    title: "Teknik sorunlar ve hatalı işlemler",
+    body: (
+      <p>
+        Teosfer altyapısından kaynaklanan erişim sorunu, eksik teslim, hatalı
+        kredi düşümü veya mükerrer tahsilat bildirimi işlem kayıtlarıyla
+        incelenir. Doğrulanan durumda uygun kredi düzeltmesi, yeniden erişim
+        veya mevzuata ve ödeme kanalının kurallarına uygun iade uygulanır.
+      </p>
+    ),
+  },
+];
 
 export default function IadeKosullariPage() {
+  const [openSection, setOpenSection] = useState<number | null>(0);
+
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0a0d14] text-slate-800 dark:text-slate-300 py-16 px-4 sm:px-8 transition-colors duration-300">
-      <div className="max-w-4xl mx-auto bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-10 shadow-sm">
-        
-        {/* Üst Başlık & Geri Dön Butonu */}
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 pb-6 mb-8">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-[#C1A15D]/10 border border-[#C1A15D]/20 text-[#C1A15D]">
-              <RefreshCw size={26} />
+    <main className="bg-[var(--ts-page)] px-4 py-5 text-[var(--ts-text)] sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-3xl">
+        <Link
+          href="/panel/ayarlar"
+          aria-label="Ayarlara geri dön"
+          className="mb-4 inline-flex size-10 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] text-[var(--ts-text)] md:hidden"
+        >
+          <ArrowLeft size={19} aria-hidden="true" />
+        </Link>
+
+        <article className="rounded-3xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-5 shadow-sm sm:p-8">
+          <header className="flex items-start justify-between gap-4 border-b border-[var(--ts-border)] pb-5">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-[var(--ts-brand)]">
+                <RefreshCw size={23} aria-hidden="true" />
+              </div>
+              <div>
+                <p className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[var(--ts-brand)]">
+                  Ödeme güvencesi
+                </p>
+                <h1 className="text-xl font-black leading-tight sm:text-2xl">
+                  İptal ve İade Koşulları
+                </h1>
+                <p className="mt-1 text-xs text-[var(--ts-text-muted)]">
+                  Son güncelleme: 23 Eylül 2026
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white">
-                İPTAL VE İADE KOŞULLARI
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Son Güncelleme: 2026
-              </p>
-            </div>
+            <Link
+              href="/"
+              className="hidden shrink-0 items-center gap-1.5 text-xs font-bold text-[var(--ts-text-muted)] hover:text-[var(--ts-brand)] md:inline-flex"
+            >
+              <ArrowLeft size={15} aria-hidden="true" /> Ana Sayfa
+            </Link>
+          </header>
+
+          <div className="mt-5 space-y-3">
+            {sections.map(({ icon: Icon, title, body }, index) => {
+              const isOpen = openSection === index;
+              const contentId = `iade-kosulu-${index}`;
+
+              return (
+                <section
+                  key={title}
+                  className={`overflow-hidden rounded-2xl border ${
+                    isOpen
+                      ? "border-[var(--ts-brand)]/45 bg-[var(--ts-brand-soft)]"
+                      : "border-[var(--ts-border)] bg-[var(--ts-surface-soft)]"
+                  }`}
+                >
+                  <h2>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={contentId}
+                      onClick={() => setOpenSection(isOpen ? null : index)}
+                      className="flex w-full items-center gap-3 p-4 text-left sm:p-5"
+                    >
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] text-[var(--ts-brand)]">
+                        <Icon size={18} aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1 font-extrabold text-[var(--ts-text)]">
+                        {title}
+                      </span>
+                      <ChevronDown
+                        size={19}
+                        aria-hidden="true"
+                        className={`shrink-0 text-[var(--ts-text-muted)] ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                  </h2>
+
+                  {isOpen && (
+                    <div
+                      id={contentId}
+                      className="border-t border-[var(--ts-border)] px-4 pb-4 pt-3 sm:px-5 sm:pb-5"
+                    >
+                      <div className="space-y-2 pl-12 text-sm leading-6 text-[var(--ts-text-muted)]">
+                        {body}
+                      </div>
+                    </div>
+                  )}
+                </section>
+              );
+            })}
           </div>
 
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-[#C1A15D] transition"
-          >
-            <ArrowLeft size={16} />
-            <span>Ana Sayfa</span>
-          </Link>
-        </div>
-
-        {/* İçerik Maddeleri */}
-        <div className="space-y-8 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-          
-          {/* 1. Cayma Hakkı İstisnası */}
-          <section className="space-y-2">
-            <div className="flex items-center gap-2 text-[#C1A15D] dark:text-[#C1A15D] font-bold text-base">
-              <ShieldAlert size={18} />
-              <h2>1. DİJİTAL İÇERİK VE CAYMA HAKKI İSTİSNASI</h2>
+          <aside className="mt-4 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] p-4">
+            <div className="flex items-start gap-3">
+              <AlertCircle
+                className="mt-0.5 shrink-0 text-[var(--ts-brand)]"
+                size={19}
+                aria-hidden="true"
+              />
+              <div>
+                <h2 className="font-extrabold">Talep oluşturma</h2>
+                <p className="mt-1 text-sm leading-6 text-[var(--ts-text-muted)]">
+                  Kayıtlı e-posta adresinizden sipariş numarası ve sorun
+                  açıklamasıyla bize ulaşın. Kart numarası, şifre veya CVV
+                  göndermeyin.
+                </p>
+                <a
+                  href="mailto:7teosfer@gmail.com"
+                  className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3 py-2 text-sm font-bold text-[var(--ts-text)] hover:border-[var(--ts-brand)] hover:text-[var(--ts-brand)]"
+                >
+                  <Mail size={16} aria-hidden="true" /> 7teosfer@gmail.com
+                </a>
+              </div>
             </div>
-            <p>
-              Teosfer platformunda sunulan online karma denemeler, branş testleri, 1v1 düellolar ve kredi paketleri <strong>6502 sayılı Tüketicinin Korunması Hakkında Kanun</strong> ve <strong>Mesafeli Sözleşmeler Yönetmeliği&apos;nin 15. maddesinin 1. fıkrasının (ğ) bendi</strong> uyarınca:
-            </p>
-            <blockquote className="border-l-2 border-[#C1A15D]/40 pl-4 py-2 text-xs italic text-slate-700 dark:text-slate-300 bg-[#C1A15D]/5 rounded-r-lg">
-              &quot;Elektronik ortamda anında ifa edilen hizmetler veya tüketiciye anında teslim edilen gayrimaddi mallara ilişkin sözleşmelerde cayma hakkı kullanılamaz.&quot;
-            </blockquote>
-            <p>
-              Bu yasal hüküm gereği, satın alınan kredi ve deneme paketleri kullanıcının hesabına tanımlandığı andan itibaren iade ve iptal işlemi gerçekleştirilemez.
-            </p>
-          </section>
+          </aside>
 
-          {/* 2. Teknik Hata ve Bakiye Telafisi */}
-          <section className="space-y-2">
-            <div className="flex items-center gap-2 text-[#C1A15D] dark:text-[#C1A15D] font-bold text-base">
-              <CheckCircle2 size={18} />
-              <h2>2. TEKNİK ARIZA, ERİŞİM SORUNU VE TELAFİ</h2>
-            </div>
-            <p>
-              Platform sunucularından veya yazılımsal altyapıdan kaynaklanan kesintiler nedeniyle başlatılamayan, donan veya eksik yüklenen deneme sınavlarında harcanan krediler zayi sayılmaz.
-            </p>
-            <ul className="list-disc list-inside space-y-1 text-xs pl-2">
-              <li>Teknik inceleme neticesinde kullanıcı haklı bulunduğu takdirde düşen kredi miktarı 24 saat içerisinde hesaba iade edilir.</li>
-              <li>Kullanıcının kendi internet bağlantısı, cihaz donanımı veya tarayıcı eklentilerinden kaynaklanan kesintiler telafi kapsamı dışındadır.</li>
-            </ul>
-          </section>
-
-          {/* 3. Abonelik ve Otomatik Çekim Olmaması */}
-          <section className="space-y-2">
-            <div className="flex items-center gap-2 text-[#C1A15D] dark:text-[#C1A15D] font-bold text-base">
-              <HelpCircle size={18} />
-              <h2>3. ABONELİK VE OTOMATİK ÇEKİM POLİTİKASI</h2>
-            </div>
-            <p>
-              Teosfer üzerinde yapılan tüm kredi ve paket alımları <strong>tek seferliktir</strong>. Platformumuzda kullanıcının izni olmadan periyodik olarak kartından para çeken yinelenen abonelik (recurring payment) sistemi uygulanmaz. Kullanıcı yalnızca onayladığı bakiye kadar ödeme yapar.
-            </p>
-          </section>
-
-          {/* 4. İletişim ve Talep Bildirimi */}
-          <section className="space-y-2 border-t border-slate-100 dark:border-slate-800/80 pt-6">
-            <h2 className="text-base font-bold text-[#C1A15D] dark:text-[#C1A15D]">
-              4. İLETİŞİM VE İADE/HATA TALEPLERİ
-            </h2>
-            <p>
-              Ödeme ve bakiye tanımlamalarıyla ilgili her türlü hata bildiriminiz için hesap e-posta adresiniz ve ödeme dekontunuzla birlikte{" "}
-              <span className="font-semibold text-slate-900 dark:text-white">7teosfer@gmail.com</span> adresine e-posta gönderebilir veya WhatsApp destek hattımız üzerinden doğrudan destek alabilirsiniz.
-            </p>
-          </section>
-
-        </div>
+          <p className="mt-4 text-xs leading-5 text-[var(--ts-text-muted)]">
+            Bu koşullar, 6502 sayılı Kanun ve ilgili ikincil mevzuattan doğan
+            zorunlu tüketici haklarını sınırlamaz.
+          </p>
+        </article>
       </div>
-    </div>
+    </main>
   );
 }

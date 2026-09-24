@@ -138,7 +138,11 @@ expect(rootGitignore.includes("*.jks") && androidGitignore.includes("*.jks"), "U
 expect(accountDeleteRoute.includes("deleteRevenueCatCustomer"), "RevenueCat customer deletion precedes app-account deletion");
 expect(accountDeleteRoute.includes("auth.admin.deleteUser"), "Server-authoritative account deletion route is present");
 expect(settingsPage.includes('/api/account/delete'), "In-app account deletion path is present");
-expect(accountDeletePage.includes("TEOSFER hesabını silme"), "Public account deletion web resource is present");
+expect(
+  accountDeletePage.includes("Hesap silme") &&
+    accountDeletePage.includes("mailto:${SUPPORT_EMAIL}"),
+  "Public account deletion web resource is present"
+);
 expect(privacyPage.includes('/marketing/hesap-silme'), "Privacy policy links to account deletion resource");
 expect(playIconDimensions?.width === 512 && playIconDimensions?.height === 512, "Google Play app icon is 512x512 PNG");
 expect(featureGraphicDimensions?.width === 1024 && featureGraphicDimensions?.height === 500, "Google Play feature graphic is 1024x500 PNG");

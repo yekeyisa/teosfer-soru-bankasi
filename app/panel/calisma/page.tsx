@@ -50,8 +50,8 @@ function StudyRow({
 }: StudyRowProps) {
   const iconTone =
     tone === "teal"
-      ? "bg-[#E7F7F6] text-[#159A9C] dark:bg-[#159A9C]/15 dark:text-[#52C2C0]"
-      : "bg-[#EDF4FC] text-[#2464D8] dark:bg-[#2464D8]/15 dark:text-[#74A2F2]";
+      ? "bg-[#E4F6F3] text-[#087E80] dark:bg-[#123A43] dark:text-[#64D4D0]"
+      : "bg-[#E8F1FF] text-[#1765C1] dark:bg-[#19395B] dark:text-[#8CC5FF]";
 
   return (
     <Link
@@ -252,11 +252,11 @@ export default function CalismaPage() {
       >
         <Link
           href="/panel/calisma/bugun"
-          className="group block overflow-hidden rounded-[20px] bg-[#063A70] shadow-[0_14px_34px_-22px_rgba(6,58,112,0.9)] transition-transform duration-200 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3D97C2]/50 focus-visible:ring-offset-2 dark:ring-offset-slate-950"
+          className="group block overflow-hidden rounded-[20px] bg-[linear-gradient(112deg,#194978_0%,#175C80_56%,#14798A_100%)] shadow-[0_14px_34px_-22px_rgba(14,88,122,0.7)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D4D0]/60 focus-visible:ring-offset-2 dark:ring-offset-slate-950"
         >
           <div className="px-4 py-4">
             <div className="flex items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/12 text-white ring-1 ring-white/15">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25">
                 <CheckCircle2
                   size={22}
                   strokeWidth={1.8}
@@ -265,7 +265,7 @@ export default function CalismaPage() {
               </div>
 
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8FD1E8]">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#BEE6F4]">
                   Bugün
                 </p>
 
@@ -276,14 +276,14 @@ export default function CalismaPage() {
                   AI Koç · Bugünün Görevi
                 </h2>
 
-                <p className="mt-1 text-[12.5px] leading-[1.45] text-white/75">
+                <p className="mt-1 text-[12.5px] leading-[1.45] text-[#E3F1F7]">
                   Günlük 10 soruluk çalışmanı AI Koç ile tamamla.
                 </p>
               </div>
             </div>
 
             <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/12 pt-3">
-              <span className="min-w-0 truncate text-[11px] font-medium tabular-nums text-white/70">
+              <span className="min-w-0 truncate text-[11px] font-medium tabular-nums text-[#D0E7F0]">
                 {progressText}
               </span>
 

@@ -460,6 +460,7 @@ export default function GelisimPage() {
       href:
         "/panel/gelisim/analiz/branslar",
       icon: BarChart3,
+      iconColors: "bg-[#E3F3FA] text-[#207AA5] dark:bg-[#1C4059] dark:text-[#75D4F3]",
     },
     {
       title:
@@ -469,6 +470,7 @@ export default function GelisimPage() {
       href:
         "/panel/gelisim/performans",
       icon: TrendingUp,
+      iconColors: "bg-[#E2F6F1] text-[#16877E] dark:bg-[#173D40] dark:text-[#69DED2]",
     },
     {
       title:
@@ -478,6 +480,7 @@ export default function GelisimPage() {
       href:
         "/panel/gelisim/sonuclar",
       icon: ClipboardCheck,
+      iconColors: "bg-[#E9F0FF] text-[#3673C5] dark:bg-[#203B61] dark:text-[#8FB9FF]",
     },
   ];
 
@@ -490,6 +493,7 @@ export default function GelisimPage() {
       href:
         "/panel/gelisim/zayif-branslar",
       icon: Target,
+      iconColors: "bg-[#E2F6F1] text-[#16877E] dark:bg-[#164047] dark:text-[#66DDD3]",
     },
     {
       title:
@@ -499,6 +503,7 @@ export default function GelisimPage() {
       href:
         "/panel/gelisim/hedef",
       icon: Compass,
+      iconColors: "bg-[#E4EFFA] text-[#2775A8] dark:bg-[#224368] dark:text-[#91C5FF]",
     },
   ];
 
@@ -578,23 +583,23 @@ export default function GelisimPage() {
                       : stat.direction ===
                           "down"
                         ? "text-amber-700 dark:text-amber-400"
-                        : "text-slate-400 dark:text-slate-500";
+                        : "text-slate-600 dark:text-[#ADBED1]";
 
                   return (
                     <div
                       key={
                         stat.label
                       }
-                      className="min-h-[72px] rounded-2xl border border-slate-100/90 bg-white p-3 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] dark:border-white/[0.07] dark:bg-[var(--ts-surface)]"
+                      className="min-h-[72px] rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] dark:border-[#304157] dark:bg-[#152131]"
                     >
-                      <div className="text-[11px] font-medium leading-4 text-slate-400 dark:text-slate-500">
+                      <div className="text-[11px] font-medium leading-4 text-slate-600 dark:text-[#ADBED1]">
                         {
                           stat.label
                         }
                       </div>
 
                       <div className="mt-2 flex items-end justify-between gap-2">
-                        <span className="min-w-0 text-[20px] font-extrabold leading-none tracking-[-0.03em] text-[var(--ts-brand)]">
+                        <span className="min-w-0 text-[20px] font-extrabold leading-none tracking-[-0.03em] text-[#2464D8] dark:text-[#91BDFF]">
                           {
                             stat.value
                           }
@@ -653,9 +658,9 @@ export default function GelisimPage() {
                   href={
                     section.href
                   }
-                  className="group flex min-h-[68px] items-center gap-3 rounded-2xl border border-slate-100/90 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:border-[var(--ts-brand)]/15 dark:border-white/[0.07] dark:bg-[var(--ts-surface)]"
+                  className="group flex min-h-[68px] items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:border-[var(--ts-brand)]/15 dark:border-[#304157] dark:bg-[#152131] dark:hover:bg-[#1B2B40]"
                 >
-                  <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-[#EBF3FA] text-[var(--ts-brand)] dark:bg-[var(--ts-brand)]/12">
+                  <span className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full ${section.iconColors}`}>
                     <Icon
                       size={
                         20
@@ -668,13 +673,13 @@ export default function GelisimPage() {
                   </span>
 
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-bold leading-tight text-[var(--ts-text)]">
+                    <span className="block truncate text-[15px] font-bold leading-tight text-slate-900 dark:text-[#F3F7FD]">
                       {
                         section.title
                       }
                     </span>
 
-                    <span className="mt-1 block truncate text-[12px] leading-4 text-[var(--ts-text-secondary)]">
+                    <span className="mt-1 block truncate text-[12px] leading-4 text-slate-600 dark:text-[#B6C6D8]">
                       {
                         section.desc
                       }
@@ -688,7 +693,7 @@ export default function GelisimPage() {
                     strokeWidth={
                       1.8
                     }
-                    className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--ts-brand)]"
+                    className="shrink-0 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--ts-brand)] dark:text-[#86A9C9]"
                     aria-hidden="true"
                   />
                 </Link>
@@ -718,9 +723,9 @@ export default function GelisimPage() {
                   href={
                     section.href
                   }
-                  className="group flex min-h-[68px] items-center gap-3 rounded-2xl border border-slate-100/90 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:border-[var(--ts-brand)]/15 dark:border-white/[0.07] dark:bg-[var(--ts-surface)]"
+                  className="group flex min-h-[68px] items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:border-[var(--ts-brand)]/15 dark:border-[#304157] dark:bg-[#152131] dark:hover:bg-[#1B2B40]"
                 >
-                  <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-[#EBF3FA] text-[var(--ts-brand)] dark:bg-[var(--ts-brand)]/12">
+                  <span className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full ${section.iconColors}`}>
                     <Icon
                       size={
                         20
@@ -733,13 +738,13 @@ export default function GelisimPage() {
                   </span>
 
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-bold leading-tight text-[var(--ts-text)]">
+                    <span className="block truncate text-[15px] font-bold leading-tight text-slate-900 dark:text-[#F3F7FD]">
                       {
                         section.title
                       }
                     </span>
 
-                    <span className="mt-1 block truncate text-[12px] leading-4 text-[var(--ts-text-secondary)]">
+                    <span className="mt-1 block truncate text-[12px] leading-4 text-slate-600 dark:text-[#B6C6D8]">
                       {
                         section.desc
                       }
@@ -753,7 +758,7 @@ export default function GelisimPage() {
                     strokeWidth={
                       1.8
                     }
-                    className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--ts-brand)]"
+                    className="shrink-0 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--ts-brand)] dark:text-[#86A9C9]"
                     aria-hidden="true"
                   />
                 </Link>

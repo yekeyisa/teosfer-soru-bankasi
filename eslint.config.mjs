@@ -2,13 +2,44 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
-const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
+const WARNING_RULES = new Set([
+  "@typescript-eslint/no-explicit-any",
+  "@typescript-eslint/ban-ts-comment",
+  "@typescript-eslint/no-require-imports",
+  "react/no-unescaped-entities",
+  "react-hooks/set-state-in-effect",
+  "react-hooks/preserve-manual-memoization",
+  "react-hooks/immutability",
+  "react-hooks/purity",
+  "react-hooks/refs",
+]);
 
-  // Generated Android/Next output and local snapshot files are not source code.
+function relaxExistingRules(configs) {
+  return configs.map((config) => {
+    if (!config.rules) return config;
+
+    const rules = { ...config.rules };
+
+    for (const ruleName of WARNING_RULES) {
+      if (Object.prototype.hasOwnProperty.call(rules, ruleName)) {
+        rules[ruleName] = "warn";
+      }
+    }
+
+    return {
+      ...config,
+      rules,
+    };
+  });
+}
+
+const eslintConfig = defineConfig([
+  ...relaxExistingRules(nextVitals),
+  ...relaxExistingRules(nextTs),
+
   globalIgnores([
     ".next/**",
+    ".vercel/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
@@ -21,20 +52,8 @@ const eslintConfig = defineConfig([
     "lint-*.txt",
   ]),
 
-  // The repository predates the stricter React 19 / Next 16 lint defaults.
-  // Keep these findings visible as warnings while existing flows are migrated
-  // incrementally; TypeScript strict mode and production build remain hard gates.
   {
     rules: {
-      "@typescript-eslint/no-explicit-any": "warn",
-      "@typescript-eslint/ban-ts-comment": "warn",
-      "@typescript-eslint/no-require-imports": "warn",
-      "react/no-unescaped-entities": "warn",
-      "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/preserve-manual-memoization": "warn",
-      "react-hooks/immutability": "warn",
-      "react-hooks/purity": "warn",
-      "react-hooks/refs": "warn",
       "prefer-const": "warn",
     },
   },

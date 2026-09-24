@@ -13,9 +13,13 @@ import {
 } from "next/navigation";
 import {
   ArrowLeft,
+  BookOpen,
+  BrainCircuit,
   ChevronRight,
   CircleAlert,
+  ClipboardList,
   FileText,
+  GraduationCap,
 } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
@@ -183,11 +187,20 @@ function CategoryCard({
 }) {
   const hasTests =
     item.testCount > 0;
+  const categoryName = item.name.toLocaleLowerCase("tr-TR");
+  const style = categoryName.includes("kolay")
+    ? { Icon: BookOpen, colors: "bg-[#E2F6F1] text-[#16877E] dark:bg-[#173740] dark:text-[#66D8D1]" }
+    : categoryName.includes("orta")
+      ? { Icon: ClipboardList, colors: "bg-[#E9F0FF] text-[#3673C5] dark:bg-[#1B3154] dark:text-[#88B5FF]" }
+      : categoryName.includes("zor")
+        ? { Icon: BrainCircuit, colors: "bg-[#E3F3FA] text-[#207AA5] dark:bg-[#20405B] dark:text-[#90D6F2]" }
+        : { Icon: GraduationCap, colors: "bg-[#E4EFFA] text-[#2775A8] dark:bg-[#1B3955] dark:text-[#80C7F1]" };
+  const { Icon, colors } = style;
 
   const content = (
     <>
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EDF4FC] text-[#2464D8] dark:bg-[#2464D8]/15 dark:text-[#74A2F2]">
-        <FileText
+      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${colors}`}>
+        <Icon
           size={19}
           strokeWidth={1.75}
           aria-hidden="true"
@@ -195,11 +208,11 @@ function CategoryCard({
       </div>
 
       <div className="min-w-0 flex-1">
-        <h2 className="truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
+        <h2 className="truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-slate-900 dark:text-[#F3F7FD]">
           {item.name}
         </h2>
 
-        <p className="mt-1 text-[12px] leading-[1.4] text-[var(--ts-text-secondary)]">
+        <p className="mt-1 text-[12px] leading-[1.4] text-slate-600 dark:text-[#B6C6D8]">
           {hasTests
             ? `${item.testCount} deneme · ${item.groupCount} grup`
             : "Henüz deneme eklenmedi"}
@@ -211,10 +224,10 @@ function CategoryCard({
           size={17}
           strokeWidth={1.9}
           aria-hidden="true"
-          className="shrink-0 text-[#8090A3] transition-transform group-hover:translate-x-0.5 dark:text-slate-500"
+          className="shrink-0 text-[#8090A3] transition-transform group-hover:translate-x-0.5 dark:text-[#86A9C9]"
         />
       ) : (
-        <span className="shrink-0 rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-[10px] font-semibold text-slate-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-400">
+        <span className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-semibold text-slate-600 dark:border-[#355270] dark:bg-[#20354B] dark:text-[#B5D5F0]">
           Yakında
         </span>
       )}
@@ -228,7 +241,7 @@ function CategoryCard({
     return (
       <div
         aria-disabled="true"
-        className="flex min-h-[76px] items-center gap-3 rounded-[16px] border border-slate-100/90 bg-white px-3.5 py-3 opacity-70 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] dark:border-white/[0.07] dark:bg-[var(--ts-surface)]"
+        className="flex min-h-[76px] items-center gap-3 rounded-[16px] border border-slate-200 bg-white px-3.5 py-3 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] dark:border-[#2D3D51] dark:bg-[#152131]"
       >
         {content}
       </div>
@@ -238,7 +251,7 @@ function CategoryCard({
   return (
     <Link
       href={item.href}
-      className="group flex min-h-[76px] items-center gap-3 rounded-[16px] border border-slate-100/90 bg-white px-3.5 py-3 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 dark:border-white/[0.07] dark:bg-[var(--ts-surface)] dark:hover:bg-[var(--ts-surface-soft)]"
+      className="group flex min-h-[76px] items-center gap-3 rounded-[16px] border border-slate-200 bg-white px-3.5 py-3 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 dark:border-[#2D3D51] dark:bg-[#152131] dark:hover:bg-[#1B2B40]"
     >
       {content}
     </Link>

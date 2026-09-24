@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
-import MobileTopBar from "@/components/panel/MobileTopBar";
 import PanelHeader from "@/components/panel/PanelHeader";
 import PanelSidebar from "@/components/panel/PanelSidebar";
 
@@ -51,7 +50,6 @@ export default function DuelloLayout({
   /*
    * Aktif maç:
    * - global sidebar yok
-   * - MobileTopBar yok
    * - PanelHeader yok
    *
    * Soru çözme deneyimi tam ekran kalır.
@@ -80,10 +78,6 @@ export default function DuelloLayout({
       </div>
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <div className="md:hidden">
-          <MobileTopBar />
-        </div>
-
         <div className="hidden md:block">
           <PanelHeader />
         </div>

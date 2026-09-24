@@ -161,6 +161,12 @@ export default function YanlisHavuzuPage() {
     loading: authLoading,
   } = useAuth();
 
+  const userId = user?.id;
+  const profileReady = Boolean(profile);
+  const examType = String(profile?.exam_type ?? "")
+    .trim()
+    .toUpperCase();
+
   const [
     activeTab,
     setActiveTab,
@@ -246,23 +252,12 @@ export default function YanlisHavuzuPage() {
 
   const loadData =
     useCallback(async () => {
-      if (!user) {
+      if (!userId || !profileReady) {
         return;
       }
 
       try {
-        setLoading(true);
         setActionError(null);
-
-        const examType = String(
-          (
-            profile as {
-              exam_type?: string;
-            } | null
-          )?.exam_type || ""
-        )
-          .trim()
-          .toUpperCase();
 
         if (
           ![
@@ -290,7 +285,7 @@ export default function YanlisHavuzuPage() {
           )
           .eq(
             "user_id",
-            user.id
+            userId
           )
           .eq(
             "exam_type",
@@ -379,26 +374,43 @@ export default function YanlisHavuzuPage() {
       } finally {
         setLoading(false);
       }
-    }, [user, profile]);
+    }, [userId, profileReady, examType]);
 
   useEffect(() => {
-    if (
-      !authLoading &&
-      !user
-    ) {
-      router.push("/sign-in");
+    if (authLoading) {
       return;
     }
 
-    if (user) {
-      loadData();
+    if (!userId) {
+      router.replace("/sign-in");
+      return;
+    }
+
+    if (profileReady) {
+      void loadData();
     }
   }, [
-    user,
+    userId,
     authLoading,
+    profileReady,
     loadData,
     router,
   ]);
+
+  useEffect(() => {
+    if (authLoading || !userId || profileReady) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setActionError(
+        "Profil yüklenemedi. Lütfen sayfayı yeniden açın."
+      );
+      setLoading(false);
+    }, 8000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [authLoading, userId, profileReady]);
 
   useEffect(() => {
     const timeoutId =
@@ -779,9 +791,7 @@ export default function YanlisHavuzuPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--ts-bg)] flex items-center justify-center text-sm font-semibold text-[var(--ts-muted)]">
-        Yükleniyor...
-      </div>
+      <div className="min-h-screen bg-[var(--ts-bg)]" aria-hidden="true" />
     );
   }
 
@@ -909,7 +919,7 @@ export default function YanlisHavuzuPage() {
                     }
                   />
                 ) : (
-                  <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 dark:border-[#654B29] dark:bg-[#362B1F] dark:text-[#F3C179] px-4 py-3 text-sm font-semibold text-amber-800">
                     Bu soru için
                     seçenekler
                     yüklenemedi.
@@ -918,7 +928,7 @@ export default function YanlisHavuzuPage() {
               </div>
 
               {actionError && (
-                <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+                <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 dark:border-red-500/25 dark:bg-red-500/10 dark:text-red-300 px-4 py-3 text-sm font-semibold text-red-700">
                   {actionError}
                 </div>
               )}
@@ -928,16 +938,16 @@ export default function YanlisHavuzuPage() {
                   <div
                     className={`rounded-2xl border px-4 py-4 ${
                       feedback.is_correct
-                        ? "border-emerald-200 bg-emerald-50"
-                        : "border-red-200 bg-red-50"
+                        ? "border-emerald-200 bg-emerald-50 dark:border-[#246354] dark:bg-[#153A36]"
+                        : "border-red-200 bg-red-50 dark:border-red-500/25 dark:bg-red-500/10"
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div
                         className={`flex items-center gap-2 text-sm font-black ${
                           feedback.is_correct
-                            ? "text-emerald-800"
-                            : "text-red-800"
+                            ? "text-emerald-800 dark:text-[#7AD8B8]"
+                            : "text-red-800 dark:text-red-300"
                         }`}
                       >
                         {feedback.is_correct ? (
@@ -962,8 +972,8 @@ export default function YanlisHavuzuPage() {
                       <span
                         className={`rounded-full px-2.5 py-1 text-[11px] font-black ${
                           feedback.is_correct
-                            ? "bg-emerald-600 text-white"
-                            : "bg-red-600 text-white"
+                            ? "bg-emerald-600 text-white dark:bg-[#246354]"
+                            : "bg-red-600 text-white dark:bg-red-800"
                         }`}
                       >
                         Doğru
@@ -1114,7 +1124,7 @@ export default function YanlisHavuzuPage() {
                 ? "Tüm branşlara dön"
                 : "Çalışma sayfasına dön"
             }
-            className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-sm transition hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/25"
+            className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-sm transition hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/25 dark:border-white/[0.08] dark:bg-[var(--ts-surface)] dark:text-slate-300"
           >
             <ArrowLeft
               size={17}
@@ -1144,7 +1154,7 @@ export default function YanlisHavuzuPage() {
         </header>
 
         {actionError ? (
-          <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
+          <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-semibold text-red-700 dark:border-red-500/25 dark:bg-red-500/10 dark:text-red-300">
             <XCircle className="h-4 w-4 shrink-0" />
             <span>
               {actionError}
@@ -1154,7 +1164,7 @@ export default function YanlisHavuzuPage() {
 
         {selectedBranch ? (
           <>
-            <section className="mb-4 rounded-2xl border border-slate-100/90 bg-white p-4 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
+            <section className="mb-4 rounded-2xl border border-slate-100/90 bg-white dark:border-white/[0.08] dark:bg-[var(--ts-surface)] p-4 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
               <div>
                 <h2 className="text-[15px] font-black text-[var(--ts-text)]">
                   Tekrar Durumu
@@ -1184,7 +1194,7 @@ export default function YanlisHavuzuPage() {
                     activeTab ===
                     "due"
                       ? "border-[var(--ts-brand)] bg-[var(--ts-brand-soft)]"
-                      : "border-slate-100 bg-slate-50",
+                      : "border-slate-100 bg-slate-50 dark:border-white/[0.08] dark:bg-[var(--ts-surface-soft)]",
                   ].join(" ")}
                 >
                   <span className="block text-[18px] font-black text-[var(--ts-text)]">
@@ -1217,11 +1227,11 @@ export default function YanlisHavuzuPage() {
                     "min-h-[70px] rounded-xl border px-2 py-2.5 text-center transition",
                     branchUpcoming.length ===
                     0
-                      ? "cursor-not-allowed border-slate-100 bg-slate-50 opacity-45"
+                      ? "cursor-not-allowed border-slate-100 bg-slate-50 dark:border-white/[0.08] dark:bg-[var(--ts-surface-soft)] opacity-45"
                       : activeTab ===
                           "upcoming"
                         ? "border-[var(--ts-brand)] bg-[var(--ts-brand-soft)]"
-                        : "border-slate-100 bg-slate-50",
+                        : "border-slate-100 bg-slate-50 dark:border-white/[0.08] dark:bg-[var(--ts-surface-soft)]",
                   ].join(" ")}
                 >
                   <span className="block text-[18px] font-black text-[var(--ts-text)]">
@@ -1254,11 +1264,11 @@ export default function YanlisHavuzuPage() {
                     "min-h-[70px] rounded-xl border px-2 py-2.5 text-center transition",
                     branchResolved.length ===
                     0
-                      ? "cursor-not-allowed border-slate-100 bg-slate-50 opacity-45"
+                      ? "cursor-not-allowed border-slate-100 bg-slate-50 dark:border-white/[0.08] dark:bg-[var(--ts-surface-soft)] opacity-45"
                       : activeTab ===
                           "resolved"
                         ? "border-[var(--ts-brand)] bg-[var(--ts-brand-soft)]"
-                        : "border-slate-100 bg-slate-50",
+                        : "border-slate-100 bg-slate-50 dark:border-white/[0.08] dark:bg-[var(--ts-surface-soft)]",
                   ].join(" ")}
                 >
                   <span className="block text-[18px] font-black text-[var(--ts-text)]">
@@ -1301,7 +1311,7 @@ export default function YanlisHavuzuPage() {
                   />
                 </button>
               ) : (
-                <p className="mt-3 rounded-xl bg-slate-50 px-3.5 py-3 text-[12px] font-semibold leading-5 text-[var(--ts-text-secondary)]">
+                <p className="mt-3 rounded-xl bg-slate-50 dark:bg-[var(--ts-surface-soft)] px-3.5 py-3 text-[12px] font-semibold leading-5 text-[var(--ts-text-secondary)]">
                   Bu branşta bugün
                   çözülmesi gereken
                   soru yok.
@@ -1309,7 +1319,7 @@ export default function YanlisHavuzuPage() {
               )}
             </section>
 
-            <section className="mb-4 rounded-2xl border border-slate-100/90 bg-white p-4 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
+            <section className="mb-4 rounded-2xl border border-slate-100/90 bg-white dark:border-white/[0.08] dark:bg-[var(--ts-surface)] p-4 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h2 className="text-[15px] font-black text-[var(--ts-text)]">
@@ -1333,7 +1343,7 @@ export default function YanlisHavuzuPage() {
               </div>
 
               <ul
-                className="mt-3 divide-y divide-slate-100"
+                className="mt-3 divide-y divide-slate-100 dark:divide-white/[0.08]"
                 aria-label="Tekrar aşamaları"
               >
                 {[
@@ -1379,7 +1389,7 @@ export default function YanlisHavuzuPage() {
               </ul>
             </section>
 
-            <section className="rounded-2xl border border-slate-100/90 bg-white p-4 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
+            <section className="rounded-2xl border border-slate-100/90 bg-white dark:border-white/[0.08] dark:bg-[var(--ts-surface)] p-4 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
               <button
                 type="button"
                 onClick={() => {
@@ -1400,7 +1410,7 @@ export default function YanlisHavuzuPage() {
                   showQuestionList
                 }
                 aria-controls="branch-question-preview-list"
-                className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-left text-[12.5px] font-black text-[var(--ts-brand)] transition hover:border-[var(--ts-brand)]/25 hover:bg-[var(--ts-brand-soft)]"
+                className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 dark:border-white/[0.08] dark:bg-[var(--ts-surface-soft)] px-3.5 text-left text-[12.5px] font-black text-[var(--ts-brand)] transition hover:border-[var(--ts-brand)]/25 hover:bg-[var(--ts-brand-soft)]"
               >
                 <span>
                   {activeTab ===
@@ -1431,7 +1441,7 @@ export default function YanlisHavuzuPage() {
               {showQuestionList ? (
                 <div
                   id="branch-question-preview-list"
-                  className="mt-3 overflow-hidden rounded-xl border border-slate-100"
+                  className="mt-3 overflow-hidden rounded-xl border border-slate-100 dark:border-white/[0.08]"
                 >
                   {visibleItems.map(
                     (
@@ -1442,7 +1452,7 @@ export default function YanlisHavuzuPage() {
                         key={
                           item.id
                         }
-                        className="flex min-h-[64px] items-start gap-3 border-b border-slate-100 px-3 py-2.5 last:border-b-0"
+                        className="flex min-h-[64px] items-start gap-3 border-b border-slate-100 dark:border-white/[0.08] px-3 py-2.5 last:border-b-0"
                       >
                         <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--ts-brand-soft)] text-[10px] font-black text-[var(--ts-brand-strong)]">
                           {String(
@@ -1477,7 +1487,7 @@ export default function YanlisHavuzuPage() {
 
                         {item.is_resolved ? (
                           <span
-                            className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"
+                            className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-[#153A36] dark:text-[#7AD8B8]"
                             aria-label="Tamamlandı"
                           >
                             <CheckCircle2
@@ -1507,7 +1517,7 @@ export default function YanlisHavuzuPage() {
                             )
                         )
                       }
-                      className="flex min-h-11 w-full items-center justify-center gap-2 border-t border-slate-100 bg-white px-4 text-[12px] font-black text-[var(--ts-brand)] transition hover:bg-[var(--ts-brand-soft)]"
+                      className="flex min-h-11 w-full items-center justify-center gap-2 border-t border-slate-100 bg-white px-4 text-[12px] font-black text-[var(--ts-brand)] transition hover:bg-[var(--ts-brand-soft)] dark:border-white/[0.08] dark:bg-[var(--ts-surface)]"
                     >
                       {Math.min(
                         10,
@@ -1532,7 +1542,7 @@ export default function YanlisHavuzuPage() {
             {activeTab ===
             "due" ? (
               due.length > 0 ? (
-                <section className="mb-4 rounded-2xl border border-slate-100/90 bg-white p-4 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
+                <section className="mb-4 rounded-2xl border border-slate-100/90 bg-white p-4 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] dark:border-white/[0.08] dark:bg-[linear-gradient(112deg,#194978_0%,#175C80_56%,#14798A_100%)]">
                   <div>
                     <p className="text-[17px] font-black tracking-[-0.02em] text-[var(--ts-text)]">
                       Bugünkü
@@ -1540,7 +1550,7 @@ export default function YanlisHavuzuPage() {
                       Hazır
                     </p>
 
-                    <p className="mt-1 text-[12.5px] font-medium leading-5 text-[var(--ts-text-secondary)]">
+                    <p className="mt-1 text-[12.5px] font-medium leading-5 text-[var(--ts-text-secondary)] dark:text-[#E3F1F7]">
                       Aralıklı tekrar
                       planına göre
                       bugün
@@ -1549,7 +1559,7 @@ export default function YanlisHavuzuPage() {
                       sorular.
                     </p>
 
-                    <p className="mt-2 text-[12px] font-black text-[var(--ts-brand-strong)]">
+                    <p className="mt-2 text-[12px] font-black text-[var(--ts-brand-strong)] dark:text-[#BEE6F4]">
                       {due.length}{" "}
                       soru · Ücretsiz
                     </p>
@@ -1560,7 +1570,7 @@ export default function YanlisHavuzuPage() {
                     onClick={
                       startSession
                     }
-                    className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-4 text-sm font-black text-white transition hover:bg-[var(--ts-brand-pressed)] active:scale-[0.99]"
+                    className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-4 text-sm font-black text-white transition hover:bg-[var(--ts-brand-pressed)] dark:bg-[#1D79B3] dark:hover:bg-[#176C9F]"
                   >
                     Bugünkü
                     Tekrarı Başlat
@@ -1573,7 +1583,7 @@ export default function YanlisHavuzuPage() {
                   </button>
                 </section>
               ) : (
-                <section className="mb-4 rounded-2xl border border-slate-100/90 bg-white p-5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
+                <section className="mb-4 rounded-2xl border border-slate-100/90 bg-white dark:border-white/[0.08] dark:bg-[var(--ts-surface)] p-5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
                   <div className="flex items-start gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--ts-brand-soft)] text-[var(--ts-brand)]">
                       <CheckCircle2
@@ -1606,7 +1616,7 @@ export default function YanlisHavuzuPage() {
                               "upcoming"
                             )
                           }
-                          className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-black text-[var(--ts-brand)] transition hover:border-[var(--ts-brand)]/25 hover:bg-[var(--ts-brand-soft)]"
+                          className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[var(--ts-surface)] px-3.5 text-xs font-black text-[var(--ts-brand)] transition hover:border-[var(--ts-brand)]/25 hover:bg-[var(--ts-brand-soft)]"
                         >
                           Yaklaşan
                           Tekrarları
@@ -1649,8 +1659,8 @@ export default function YanlisHavuzuPage() {
                   "rounded-full border px-3 py-2 text-[12px] font-black transition",
                   activeTab ===
                   "due"
-                    ? "border-[var(--ts-brand)] bg-[var(--ts-brand)] text-white"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)]",
+                    ? "border-[var(--ts-brand)] bg-[var(--ts-brand)] text-white dark:border-[#397FA8] dark:bg-[#175A7E]"
+                    : "border-slate-200 bg-white text-slate-600 dark:border-white/[0.08] dark:bg-[var(--ts-surface)] dark:text-slate-200 hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)]",
                 ].join(" ")}
               >
                 Bugün (
@@ -1676,11 +1686,11 @@ export default function YanlisHavuzuPage() {
                   "rounded-full border px-3 py-2 text-[12px] font-black transition",
                   upcoming.length ===
                   0
-                    ? "cursor-not-allowed border-slate-100 bg-slate-50 text-slate-300"
+                    ? "cursor-not-allowed border-slate-100 bg-slate-50 text-slate-300 dark:border-white/[0.08] dark:bg-[var(--ts-surface-soft)] dark:text-slate-500"
                     : activeTab ===
                         "upcoming"
-                      ? "border-[var(--ts-brand)] bg-[var(--ts-brand)] text-white"
-                      : "border-slate-200 bg-white text-slate-600 hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)]",
+                      ? "border-[var(--ts-brand)] bg-[var(--ts-brand)] text-white dark:border-[#397FA8] dark:bg-[#175A7E]"
+                      : "border-slate-200 bg-white text-slate-600 dark:border-white/[0.08] dark:bg-[var(--ts-surface)] dark:text-slate-200 hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)]",
                 ].join(" ")}
               >
                 Yaklaşan (
@@ -1709,11 +1719,11 @@ export default function YanlisHavuzuPage() {
                   "rounded-full border px-3 py-2 text-[12px] font-black transition",
                   resolved.length ===
                   0
-                    ? "cursor-not-allowed border-slate-100 bg-slate-50 text-slate-300"
+                    ? "cursor-not-allowed border-slate-100 bg-slate-50 text-slate-300 dark:border-white/[0.08] dark:bg-[var(--ts-surface-soft)] dark:text-slate-500"
                     : activeTab ===
                         "resolved"
-                      ? "border-[var(--ts-brand)] bg-[var(--ts-brand)] text-white"
-                      : "border-slate-200 bg-white text-slate-600 hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)]",
+                      ? "border-[var(--ts-brand)] bg-[var(--ts-brand)] text-white dark:border-[#397FA8] dark:bg-[#175A7E]"
+                      : "border-slate-200 bg-white text-slate-600 dark:border-white/[0.08] dark:bg-[var(--ts-surface)] dark:text-slate-200 hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)]",
                 ].join(" ")}
               >
                 Tamamlanan (
@@ -1726,7 +1736,7 @@ export default function YanlisHavuzuPage() {
 
             {currentList.length >
             0 ? (
-              <section className="rounded-2xl border border-slate-100/90 bg-white p-4 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
+              <section className="rounded-2xl border border-slate-100/90 bg-white dark:border-white/[0.08] dark:bg-[var(--ts-surface)] p-4 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <h2 className="text-[15px] font-black text-[var(--ts-text)]">
@@ -1755,7 +1765,7 @@ export default function YanlisHavuzuPage() {
                   </span>
                 </div>
 
-                <div className="mt-3 divide-y divide-slate-100">
+                <div className="mt-3 divide-y divide-slate-100 dark:divide-white/[0.08]">
                   {branchSummary.map(
                     ([
                       subject,
@@ -1820,7 +1830,7 @@ export default function YanlisHavuzuPage() {
                     showQuestionList
                   }
                   aria-controls="question-preview-list"
-                  className="mt-3 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-left text-[12.5px] font-black text-[var(--ts-brand)] transition hover:border-[var(--ts-brand)]/25 hover:bg-[var(--ts-brand-soft)]"
+                  className="mt-3 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 dark:border-white/[0.08] dark:bg-[var(--ts-surface-soft)] px-3.5 text-left text-[12.5px] font-black text-[var(--ts-brand)] transition hover:border-[var(--ts-brand)]/25 hover:bg-[var(--ts-brand-soft)]"
                 >
                   <span>
                     {activeTab ===
@@ -1851,7 +1861,7 @@ export default function YanlisHavuzuPage() {
                 {showQuestionList ? (
                   <div
                     id="question-preview-list"
-                    className="mt-3 overflow-hidden rounded-xl border border-slate-100"
+                    className="mt-3 overflow-hidden rounded-xl border border-slate-100 dark:border-white/[0.08]"
                   >
                     {visibleItems.map(
                       (
@@ -1862,7 +1872,7 @@ export default function YanlisHavuzuPage() {
                           key={
                             item.id
                           }
-                          className="flex min-h-[64px] items-start gap-3 border-b border-slate-100 px-3 py-2.5 last:border-b-0"
+                          className="flex min-h-[64px] items-start gap-3 border-b border-slate-100 dark:border-white/[0.08] px-3 py-2.5 last:border-b-0"
                         >
                           <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--ts-brand-soft)] text-[10px] font-black text-[var(--ts-brand-strong)]">
                             {String(
@@ -1909,7 +1919,7 @@ export default function YanlisHavuzuPage() {
 
                           {item.is_resolved ? (
                             <span
-                              className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"
+                              className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-[#153A36] dark:text-[#7AD8B8]"
                               aria-label="Tamamlandı"
                             >
                               <CheckCircle2
@@ -1939,7 +1949,7 @@ export default function YanlisHavuzuPage() {
                               )
                           )
                         }
-                        className="flex min-h-11 w-full items-center justify-center gap-2 border-t border-slate-100 bg-white px-4 text-[12px] font-black text-[var(--ts-brand)] transition hover:bg-[var(--ts-brand-soft)]"
+                        className="flex min-h-11 w-full items-center justify-center gap-2 border-t border-slate-100 bg-white px-4 text-[12px] font-black text-[var(--ts-brand)] transition hover:bg-[var(--ts-brand-soft)] dark:border-white/[0.08] dark:bg-[var(--ts-surface)]"
                       >
                         {Math.min(
                           10,

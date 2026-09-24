@@ -113,7 +113,7 @@ async function handleCallback(token: string | null) {
     }
 
     return NextResponse.redirect(
-      `${appUrl}/marketing/premium?payment=success&plan=${encodeURIComponent(
+      `${appUrl}/panel/premium?payment=success&plan=${encodeURIComponent(
         settlement.product_id || ""
       )}`,
       303

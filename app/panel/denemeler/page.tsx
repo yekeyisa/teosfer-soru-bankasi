@@ -17,7 +17,7 @@ import {
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/app/context/AuthContext";
 import { useCatalogAccessRefresh } from "@/lib/useCatalogAccessRefresh";
-import { canonicalSubjectDisplayName } from "@/lib/exams";
+import { canonicalSubjectDisplayName, examBranches } from "@/lib/exams";
 
 type ExamType = "dkab" | "dhbt" | "mbsts";
 
@@ -55,6 +55,7 @@ type ExamTest = {
 
 type TestSession = {
   id: string;
+  exam_test_id: string | null;
   blueprint_id: string | null;
   exam_type: ExamType;
   session_type: string;
@@ -71,6 +72,33 @@ type TestSession = {
   time_spent_seconds: number | null;
 };
 
+function normalizeHistoryRows(rows: TestSession[]): TestSession[] {
+  return rows
+    .map((item) => {
+      const examType = normalizeExamType(item.exam_type);
+      if (!examType) return null;
+      return {
+        id: item.id,
+        exam_test_id: item.exam_test_id ?? null,
+        blueprint_id: item.blueprint_id ?? null,
+        exam_type: examType,
+        session_type: item.session_type,
+        subject_id: item.subject_id ?? null,
+        session_date: item.session_date,
+        status: item.status,
+        started_at: item.started_at ?? null,
+        completed_at: item.completed_at ?? null,
+        correct_count: item.correct_count ?? null,
+        wrong_count: item.wrong_count ?? null,
+        empty_count: item.empty_count ?? null,
+        net_score: item.net_score ?? null,
+        score: item.score ?? null,
+        time_spent_seconds: item.time_spent_seconds ?? null,
+      };
+    })
+    .filter((item): item is TestSession => item !== null);
+}
+
 type AccentStyle = {
   icon: string;
   badge: string;
@@ -78,6 +106,7 @@ type AccentStyle = {
 };
 
 const EXAM_ORDER: ExamType[] = ["dkab", "dhbt", "mbsts"];
+const HISTORY_PAGE_SIZE = 8;
 
 const EXAM_META: Record<
   ExamType,
@@ -222,8 +251,21 @@ export default function DenemelerPage() {
     useState<TestCategory[]>([]);
   const [subjectNames, setSubjectNames] =
     useState<Record<string, string>>({});
+  const [subjectSlugs, setSubjectSlugs] =
+    useState<Record<string, string>>({});
   const [history, setHistory] =
     useState<TestSession[]>([]);
+  const [historyTotal, setHistoryTotal] = useState(0);
+  const [historyOffset, setHistoryOffset] = useState(0);
+  const [historyLoadingMore, setHistoryLoadingMore] = useState(false);
+  const [historyLoadError, setHistoryLoadError] = useState("");
+  const [completedTestIds, setCompletedTestIds] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [sessionCounts, setSessionCounts] = useState({
+    completed: 0,
+    inProgress: 0,
+  });
   const [loading, setLoading] = useState(true);
   const accessRevision = useCatalogAccessRefresh(user?.id);
   const [startingTestId, setStartingTestId] =
@@ -247,7 +289,10 @@ export default function DenemelerPage() {
       const [
         testsResult,
         categoriesResult,
+        sharedBranchResult,
         historyResult,
+        completedCountResult,
+        inProgressCountResult,
       ] = await Promise.all([
           supabase
             .from("exam_tests")
@@ -284,12 +329,18 @@ export default function DenemelerPage() {
               ascending: true,
             }),
 
+          supabase.rpc("shared_branch_test_ids", {
+            p_exam_type: activeExam,
+          }),
+
           supabase
             .from("test_sessions")
             .select(
-              "id, blueprint_id, exam_type, session_type, subject_id, session_date, status, started_at, completed_at, correct_count, wrong_count, empty_count, net_score, score, time_spent_seconds"
+              "id, exam_test_id, blueprint_id, exam_type, session_type, subject_id, session_date, status, started_at, completed_at, correct_count, wrong_count, empty_count, net_score, score, time_spent_seconds",
+              { count: "exact" }
             )
             .eq("user_id", userId)
+            .ilike("exam_type", activeExam)
             .in("session_type", [
               "exam",
               "branch_exam",
@@ -297,7 +348,23 @@ export default function DenemelerPage() {
             .order("created_at", {
               ascending: false,
             })
-            .limit(8),
+            .range(0, HISTORY_PAGE_SIZE - 1),
+
+          supabase
+            .from("test_sessions")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", userId)
+            .ilike("exam_type", activeExam)
+            .in("session_type", ["exam", "branch_exam"])
+            .eq("status", "completed"),
+
+          supabase
+            .from("test_sessions")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", userId)
+            .ilike("exam_type", activeExam)
+            .in("session_type", ["exam", "branch_exam"])
+            .eq("status", "in_progress"),
         ]);
 
       if (testsResult.error) {
@@ -308,8 +375,20 @@ export default function DenemelerPage() {
         throw categoriesResult.error;
       }
 
+      if (sharedBranchResult.error) {
+        throw sharedBranchResult.error;
+      }
+
       if (historyResult.error) {
         throw historyResult.error;
+      }
+
+      if (completedCountResult.error) {
+        throw completedCountResult.error;
+      }
+
+      if (inProgressCountResult.error) {
+        throw inProgressCountResult.error;
       }
 
       const normalizedCategories: TestCategory[] =
@@ -347,6 +426,9 @@ export default function DenemelerPage() {
               item !== null
           );
 
+      const availableBranchIds = new Set(
+        (sharedBranchResult.data ?? []).map((row: { exam_test_id: string }) => String(row.exam_test_id))
+      );
       const normalizedTests: ExamTest[] = (
         testsResult.data ?? []
       )
@@ -360,6 +442,12 @@ export default function DenemelerPage() {
           );
 
           if (!examType || !testType) {
+            return null;
+          }
+          if (testType === "branch" && !availableBranchIds.has(item.id)) {
+            return null;
+          }
+          if (testType === "blueprint" && examType !== activeExam) {
             return null;
           }
 
@@ -382,7 +470,7 @@ export default function DenemelerPage() {
               ),
             is_unlocked: false,
             test_type: testType,
-            exam_type: examType,
+            exam_type: testType === "branch" ? activeExam : examType,
             subject_id:
               item.subject_id ?? null,
             category_id:
@@ -420,55 +508,33 @@ export default function DenemelerPage() {
         is_unlocked: unlockedIds.has(test.id),
       }));
 
-      const normalizedHistory: TestSession[] =
-        (historyResult.data ?? [])
-          .map((item) => {
-            const examType =
-              normalizeExamType(
-                item.exam_type
-              );
+      const completedIds = new Set<string>();
+      // Sayfalama, Supabase'in satır sınırından eski çözümlerin düşmesini önler.
+      for (let offset = 0; ; offset += 500) {
+        const { data, error: completedIdsError } = await supabase
+          .from("test_sessions")
+          .select("exam_test_id")
+          .eq("user_id", userId)
+          .ilike("exam_type", activeExam)
+          .in("session_type", ["exam", "branch_exam"])
+          .eq("status", "completed")
+          .order("created_at", { ascending: false })
+          .range(offset, offset + 499);
 
-            if (!examType) {
-              return null;
-            }
+        if (completedIdsError) {
+          throw completedIdsError;
+        }
 
-            return {
-              id: item.id,
-              blueprint_id:
-                item.blueprint_id ?? null,
-              exam_type: examType,
-              session_type:
-                item.session_type,
-              subject_id:
-                item.subject_id ?? null,
-              session_date:
-                item.session_date,
-              status: item.status,
-              started_at:
-                item.started_at ?? null,
-              completed_at:
-                item.completed_at ?? null,
-              correct_count:
-                item.correct_count ?? null,
-              wrong_count:
-                item.wrong_count ?? null,
-              empty_count:
-                item.empty_count ?? null,
-              net_score:
-                item.net_score ?? null,
-              score:
-                item.score ?? null,
-              time_spent_seconds:
-                item.time_spent_seconds ??
-                null,
-            };
-          })
-          .filter(
-            (
-              item
-            ): item is TestSession =>
-              item !== null
-          );
+        for (const row of data ?? []) {
+          if (row.exam_test_id) completedIds.add(String(row.exam_test_id));
+        }
+
+        if (!data || data.length < 500) break;
+      }
+
+      const normalizedHistory = normalizeHistoryRows(
+        (historyResult.data ?? []) as unknown as TestSession[]
+      );
 
       const subjectIds = Array.from(
         new Set([
@@ -486,6 +552,7 @@ export default function DenemelerPage() {
 
       const names: Record<string, string> =
         {};
+      const slugs: Record<string, string> = {};
 
       if (subjectIds.length > 0) {
         const {
@@ -493,7 +560,7 @@ export default function DenemelerPage() {
           error: subjectsError,
         } = await supabase
           .from("subjects")
-          .select("id, name")
+          .select("id, name, slug")
           .in("id", subjectIds);
 
         if (subjectsError) {
@@ -503,13 +570,23 @@ export default function DenemelerPage() {
         for (const subject of subjects ?? []) {
           names[subject.id] =
             subject.name;
+          slugs[subject.id] = typeof subject.slug === "string" ? subject.slug : "";
         }
       }
 
       setSubjectNames(names);
+      setSubjectSlugs(slugs);
       setCategories(normalizedCategories);
       setExamTests(testsWithAccess);
       setHistory(normalizedHistory);
+      setHistoryTotal(historyResult.count ?? 0);
+      setHistoryOffset(historyResult.data?.length ?? 0);
+      setHistoryLoadError("");
+      setCompletedTestIds(completedIds);
+      setSessionCounts({
+        completed: completedCountResult.count ?? 0,
+        inProgress: inProgressCountResult.count ?? 0,
+      });
     } catch (err) {
       console.error(
         "Denemeler yüklenemedi:",
@@ -517,6 +594,12 @@ export default function DenemelerPage() {
       );
 
       setExamTests([]); // Hatalı yüklemede eski erişim kartlarını kullanma.
+      setHistory([]);
+      setHistoryTotal(0);
+      setHistoryOffset(0);
+      setHistoryLoadError("");
+      setCompletedTestIds(new Set());
+      setSessionCounts({ completed: 0, inProgress: 0 });
       setError(
         err instanceof Error
           ? err.message
@@ -525,7 +608,67 @@ export default function DenemelerPage() {
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, [userId, activeExam]);
+
+  const loadMoreHistory = async () => {
+    if (!userId || historyLoadingMore || historyOffset >= historyTotal) {
+      return;
+    }
+
+    setHistoryLoadingMore(true);
+    setHistoryLoadError("");
+    try {
+      const { data, error: historyError } = await supabase
+        .from("test_sessions")
+        .select(
+          "id, exam_test_id, blueprint_id, exam_type, session_type, subject_id, session_date, status, started_at, completed_at, correct_count, wrong_count, empty_count, net_score, score, time_spent_seconds"
+        )
+        .eq("user_id", userId)
+        .ilike("exam_type", activeExam)
+        .in("session_type", ["exam", "branch_exam"])
+        .order("created_at", { ascending: false })
+        .range(historyOffset, historyOffset + HISTORY_PAGE_SIZE - 1);
+
+      if (historyError) throw historyError;
+
+      const older = normalizeHistoryRows(
+        (data ?? []) as unknown as TestSession[]
+      );
+
+      const missingSubjectIds = Array.from(
+        new Set(
+          older
+            .map((item) => item.subject_id)
+            .filter((id): id is string => id !== null && !subjectNames[id])
+        )
+      );
+      if (missingSubjectIds.length > 0) {
+        const { data: subjects, error: subjectsError } = await supabase
+          .from("subjects")
+          .select("id, name")
+          .in("id", missingSubjectIds);
+        if (subjectsError) throw subjectsError;
+        setSubjectNames((current) => ({
+          ...current,
+          ...Object.fromEntries(
+            (subjects ?? []).map((subject) => [subject.id, subject.name])
+          ),
+        }));
+      }
+
+      setHistory((current) => {
+        const known = new Set(current.map((item) => item.id));
+        return [...current, ...older.filter((item) => !known.has(item.id))];
+      });
+      setHistoryOffset((current) => current + (data?.length ?? 0));
+    } catch (error: unknown) {
+      setHistoryLoadError(
+        error instanceof Error ? error.message : "Eski sonuçlar yüklenemedi."
+      );
+    } finally {
+      setHistoryLoadingMore(false);
+    }
+  };
 
   useEffect(() => {
     if (authLoading) return;
@@ -700,6 +843,9 @@ export default function DenemelerPage() {
     };
 
     for (const exam of EXAM_ORDER) {
+      const allowedBranchSlugs = new Set(
+        examBranches(exam).map((branch) => branch.slug)
+      );
       const testsForExam =
         examTests.filter(
           (test) =>
@@ -798,6 +944,13 @@ export default function DenemelerPage() {
             if (
               test.test_type !==
               "branch"
+            ) {
+              return false;
+            }
+
+            if (
+              !test.subject_id ||
+              !allowedBranchSlugs.has(subjectSlugs[test.subject_id])
             ) {
               return false;
             }
@@ -936,33 +1089,8 @@ export default function DenemelerPage() {
     examTests,
     categoryMap,
     subjectNames,
+    subjectSlugs,
   ]);
-
-  const completedHistory =
-    useMemo(() => {
-      return history.filter(
-        (item) =>
-          item.status ===
-          "completed"
-      );
-    }, [history]);
-
-  const metrics = useMemo(() => {
-    const completed =
-      completedHistory.length;
-    const completionRate =
-      history.length > 0
-        ? Math.round(
-            (completed / history.length) *
-              100
-          )
-        : 0;
-
-    return {
-      completed,
-      completionRate,
-    };
-  }, [completedHistory, history.length]);
 
   if (authLoading || loading) {
     return <DenemelerLoadingSkeleton />;
@@ -1034,11 +1162,11 @@ export default function DenemelerPage() {
 
           <div className="mt-3 flex flex-wrap gap-2">
             <span className="inline-flex h-8 items-center rounded-full bg-[#EBF3FA] px-3 text-[11px] font-semibold text-[#063A70] dark:bg-[#1657C8]/15 dark:text-[#8EB4FF]">
-              {metrics.completed} tamamlandı
+              {sessionCounts.completed} tamamlanan oturum
             </span>
 
             <span className="inline-flex h-8 items-center rounded-full bg-[#EBF3FA] px-3 text-[11px] font-semibold text-[#063A70] dark:bg-[#1657C8]/15 dark:text-[#8EB4FF]">
-              %{metrics.completionRate} tamamlanma
+              {sessionCounts.inProgress} devam eden oturum
             </span>
           </div>
 
@@ -1089,6 +1217,7 @@ export default function DenemelerPage() {
                           branch={false}
                           styles={activeStyles}
                           starting={startingTestId === test.id}
+                          previouslyCompleted={completedTestIds.has(test.id)}
                           subjectName=""
                           contextLabel={`Deneme ${test.test_no}`}
                           onStart={startExam}
@@ -1184,6 +1313,7 @@ export default function DenemelerPage() {
                                   branch
                                   styles={activeStyles}
                                   starting={startingTestId === test.id}
+                                  previouslyCompleted={completedTestIds.has(test.id)}
                                   subjectName={subjectDisplayName}
                                   contextLabel={categoryName}
                                   onStart={startExam}
@@ -1224,7 +1354,7 @@ export default function DenemelerPage() {
                     Son denemelerin
                   </h2>
                   <p className="mt-0.5 text-[11px] font-medium text-slate-400">
-                    Son {Math.min(history.length, 8)} deneme
+                    {history.length} / {historyTotal} sonuç gösteriliyor
                   </p>
                 </div>
 
@@ -1356,6 +1486,23 @@ export default function DenemelerPage() {
                       );
                     })}
                   </div>
+                  {historyOffset < historyTotal ? (
+                    <div className="border-t border-slate-100 px-4 py-3 dark:border-white/[0.06] sm:px-5">
+                      <button
+                        type="button"
+                        onClick={() => void loadMoreHistory()}
+                        disabled={historyLoadingMore}
+                        className="w-full rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 text-[11px] font-semibold text-[#063A70] transition-colors hover:border-[#1657C8]/35 hover:text-[#1657C8] disabled:opacity-50 dark:border-white/[0.08] dark:bg-slate-950 dark:text-[#8EB4FF]"
+                      >
+                        {historyLoadingMore ? "Yükleniyor…" : "Daha eski sonuçları göster"}
+                      </button>
+                    </div>
+                  ) : null}
+                  {historyLoadError ? (
+                    <p role="alert" className="px-4 py-2 text-[11px] text-rose-600 dark:text-rose-400">
+                      {historyLoadError}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
             </>
@@ -1466,6 +1613,7 @@ function TestCard({
   branch,
   styles,
   starting,
+  previouslyCompleted,
   subjectName,
   contextLabel,
   onStart,
@@ -1474,11 +1622,12 @@ function TestCard({
   branch: boolean;
   styles: AccentStyle;
   starting: boolean;
+  previouslyCompleted: boolean;
   subjectName: string;
   contextLabel: string;
   onStart: (test: ExamTest) => void;
 }) {
-  const buttonLabel = test.is_unlocked ? "Tekrar Çöz" : "Başla";
+  const buttonLabel = previouslyCompleted ? "Tekrar Çöz" : "Başla";
 
   return (
     <article className="rounded-2xl border border-slate-100/90 bg-white p-3 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.05)] dark:border-white/[0.07] dark:bg-[var(--ts-surface)]">

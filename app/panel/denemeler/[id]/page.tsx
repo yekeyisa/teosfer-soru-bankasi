@@ -226,6 +226,7 @@ export default function DenemeDetailPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { session: authSession, loading: authLoading } = useAuth();
+  const accessToken = authSession?.access_token ?? null;
 
   const [testSession, setTestSession] = useState<TestSession | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -251,7 +252,7 @@ export default function DenemeDetailPage() {
   const [reportSubmitting, setReportSubmitting] = useState(false);
   const [reportMessage, setReportMessage] = useState("");
   const [markedQuestions, setMarkedQuestions] = useState<Record<string, boolean>>({});
-  const [markedQuestionsHydrated, setMarkedQuestionsHydrated] = useState(false);
+  const markedQuestionsHydratedSessionRef = useRef<string | null>(null);
   const [navigatorOpen, setNavigatorOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
 
@@ -581,20 +582,44 @@ export default function DenemeDetailPage() {
 
   useEffect(() => {
     if (!sessionId) return;
-    setMarkedQuestionsHydrated(false);
-    try {
-      const saved = window.localStorage.getItem(`teosfer:işaretli:${sessionId}`);
-      const parsed = saved ? JSON.parse(saved) : null;
-      setMarkedQuestions(parsed && typeof parsed === "object" ? parsed : {});
-    } catch {
-      setMarkedQuestions({});
-    } finally {
-      setMarkedQuestionsHydrated(true);
-    }
+
+    markedQuestionsHydratedSessionRef.current = null;
+
+    const hydrateTimer = window.setTimeout(() => {
+      let nextMarkedQuestions: Record<string, boolean> = {};
+
+      try {
+        const saved = window.localStorage.getItem(`teosfer:işaretli:${sessionId}`);
+        const parsed = saved ? JSON.parse(saved) : null;
+        nextMarkedQuestions =
+          parsed && typeof parsed === "object"
+            ? (parsed as Record<string, boolean>)
+            : {};
+      } catch {
+        nextMarkedQuestions = {};
+      }
+
+      markedQuestionsHydratedSessionRef.current = sessionId;
+      setMarkedQuestions(nextMarkedQuestions);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(hydrateTimer);
+
+      if (markedQuestionsHydratedSessionRef.current === sessionId) {
+        markedQuestionsHydratedSessionRef.current = null;
+      }
+    };
   }, [sessionId]);
 
   useEffect(() => {
-    if (!markedQuestionsHydrated || !sessionId) return;
+    if (
+      !sessionId ||
+      markedQuestionsHydratedSessionRef.current !== sessionId
+    ) {
+      return;
+    }
+
     try {
       window.localStorage.setItem(
         `teosfer:işaretli:${sessionId}`,
@@ -603,7 +628,7 @@ export default function DenemeDetailPage() {
     } catch {
       // İşaretler cihazda tutulamazsa sınav akışı devam eder.
     }
-  }, [markedQuestions, markedQuestionsHydrated, sessionId]);
+  }, [markedQuestions, sessionId]);
 
   const toggleMarked = useCallback((questionId: string) => {
     setMarkedQuestions((previous) => ({
@@ -630,7 +655,7 @@ export default function DenemeDetailPage() {
     (optionKey: string) => {
       if (
         !currentQuestion ||
-        !authSession?.access_token ||
+        !accessToken ||
         completingRef.current ||
         sessionStatus !== "in_progress" ||
         Boolean(solutions[currentQuestion.question_id])
@@ -674,7 +699,7 @@ export default function DenemeDetailPage() {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              Authorization: `Bearer ${authSession.access_token}`,
+              Authorization: `Bearer ${accessToken}`,
             },
             body: JSON.stringify({
               question_id: questionId,
@@ -741,7 +766,7 @@ export default function DenemeDetailPage() {
     },
     [
       answers,
-      authSession?.access_token,
+      accessToken,
       currentQuestion,
       sessionId,
       sessionStatus,
@@ -750,7 +775,7 @@ export default function DenemeDetailPage() {
   );
 
   const revealSolution = useCallback(async () => {
-    if (!isBranchTest || !currentQuestion || !currentAnswer || !authSession?.access_token || saving || solutionLoading) {
+    if (!isBranchTest || !currentQuestion || !currentAnswer || !accessToken || saving || solutionLoading) {
       return;
     }
 
@@ -764,7 +789,7 @@ export default function DenemeDetailPage() {
       const response = await fetch(
         `/api/test-sessions/${sessionId}/solution?question_id=${encodeURIComponent(questionId)}`,
         {
-          headers: { Authorization: `Bearer ${authSession.access_token}` },
+          headers: { Authorization: `Bearer ${accessToken}` },
           cache: "no-store",
         }
       );
@@ -785,16 +810,16 @@ export default function DenemeDetailPage() {
     } finally {
       setSolutionLoading(false);
     }
-  }, [authSession?.access_token, currentAnswer, currentQuestion, isBranchTest, saving, sessionId, solutionLoading, solutions]);
+  }, [accessToken, currentAnswer, currentQuestion, isBranchTest, saving, sessionId, solutionLoading, solutions]);
 
   const reportCurrentQuestion = useCallback(async () => {
-    if (!currentQuestion || !authSession?.access_token || reportSubmitting) return;
+    if (!currentQuestion || !accessToken || reportSubmitting) return;
     setReportSubmitting(true);
     setReportMessage("");
     try {
       const response = await fetch("/api/question-reports", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${authSession.access_token}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({ question_id: currentQuestion.question_id, reason: reportReason }),
         cache: "no-store",
       });
@@ -807,12 +832,12 @@ export default function DenemeDetailPage() {
     } finally {
       setReportSubmitting(false);
     }
-  }, [authSession?.access_token, currentQuestion, reportReason, reportSubmitting]);
+  }, [accessToken, currentQuestion, reportReason, reportSubmitting]);
 
   const completeTest = useCallback(
     async (reason: "manual" | "timeout" = "manual") => {
       if (
-        !authSession?.access_token ||
+        !accessToken ||
         !sessionId ||
         sessionStatus !== "in_progress"
       ) {
@@ -862,7 +887,7 @@ export default function DenemeDetailPage() {
           {
             method: "POST",
             headers: {
-              Authorization: `Bearer ${authSession.access_token}`,
+              Authorization: `Bearer ${accessToken}`,
               ...(reason === "timeout"
                 ? {
                     "X-Test-Complete-Reason": "timeout",
@@ -912,7 +937,7 @@ export default function DenemeDetailPage() {
       }
     },
     [
-      authSession?.access_token,
+      accessToken,
       sessionId,
       sessionStatus,
     ]
@@ -946,7 +971,7 @@ export default function DenemeDetailPage() {
       const task = timeActionChainRef.current
         .catch(() => undefined)
         .then(async () => {
-          if (!authSession?.access_token || !sessionId) {
+          if (!accessToken || !sessionId) {
             return null;
           }
 
@@ -956,7 +981,7 @@ export default function DenemeDetailPage() {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
-                Authorization: `Bearer ${authSession.access_token}`,
+                Authorization: `Bearer ${accessToken}`,
               },
               body: JSON.stringify({ action }),
               cache: "no-store",
@@ -980,13 +1005,13 @@ export default function DenemeDetailPage() {
 
       return task;
     },
-    [authSession?.access_token, sessionId]
+    [accessToken, sessionId]
   );
 
   const resumeActiveTime = useCallback(async () => {
     if (
       sessionStatus !== "in_progress" ||
-      !authSession?.access_token ||
+      !accessToken ||
       !sessionId ||
       completingRef.current ||
       document.visibilityState !== "visible"
@@ -1043,7 +1068,7 @@ export default function DenemeDetailPage() {
     activeTimeRunningRef.current = true;
     setElapsedSeconds(serverSeconds);
   }, [
-    authSession?.access_token,
+    accessToken,
     runTimeAction,
     sessionId,
     sessionStatus,
@@ -1130,7 +1155,7 @@ export default function DenemeDetailPage() {
   const pauseActiveTime = useCallback(async () => {
     if (
       sessionStatus !== "in_progress" ||
-      !authSession?.access_token ||
+      !accessToken ||
       !sessionId
     ) {
       return;
@@ -1167,7 +1192,7 @@ export default function DenemeDetailPage() {
         : previous
     );
   }, [
-    authSession?.access_token,
+    accessToken,
     getDisplayedActiveSeconds,
     runTimeAction,
     sessionId,
@@ -1176,7 +1201,7 @@ export default function DenemeDetailPage() {
 
   const sendPauseKeepalive = useCallback(() => {
     if (
-      !authSession?.access_token ||
+      !accessToken ||
       !sessionId ||
       completingRef.current
     ) {
@@ -1192,7 +1217,7 @@ export default function DenemeDetailPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${authSession.access_token}`,
+          Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({ action: "pause" }),
         cache: "no-store",
@@ -1204,7 +1229,7 @@ export default function DenemeDetailPage() {
        * Server stale-segment koruması ve checkpoint sistemi esas güvenlik ağıdır.
        */
     });
-  }, [authSession?.access_token, sessionId]);
+  }, [accessToken, sessionId]);
 
   const handleBack = useCallback(async () => {
     if (completingRef.current) {
@@ -1234,7 +1259,7 @@ export default function DenemeDetailPage() {
    * Testi yükle.
    */
   useEffect(() => {
-    if (!authSession?.access_token || !sessionId) {
+    if (!accessToken || !sessionId) {
       return;
     }
 
@@ -1250,7 +1275,7 @@ export default function DenemeDetailPage() {
           {
             method: "GET",
             headers: {
-              Authorization: `Bearer ${authSession.access_token}`,
+              Authorization: `Bearer ${accessToken}`,
             },
             cache: "no-store",
           }
@@ -1396,7 +1421,7 @@ export default function DenemeDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [authSession?.access_token, sessionId]);
+  }, [accessToken, sessionId]);
 
   /*
    * UI aktif süre göstergesi.
@@ -1434,8 +1459,13 @@ export default function DenemeDetailPage() {
     const expiresAt = safeTimestamp(sessionExpiresAt);
 
     if (!expiresAt) {
-      setRemainingSeconds(null);
-      return;
+      const clearRemainingTimer = window.setTimeout(() => {
+        setRemainingSeconds(null);
+      }, 0);
+
+      return () => {
+        window.clearTimeout(clearRemainingTimer);
+      };
     }
 
     const tick = () => {
@@ -1452,11 +1482,11 @@ export default function DenemeDetailPage() {
       }
     };
 
-    tick();
-
+    const initialTickTimer = window.setTimeout(tick, 0);
     const timer = window.setInterval(tick, 1000);
 
     return () => {
+      window.clearTimeout(initialTickTimer);
       window.clearInterval(timer);
     };
   }, [
@@ -1476,7 +1506,7 @@ export default function DenemeDetailPage() {
   useEffect(() => {
     if (
       sessionStatus !== "in_progress" ||
-      !authSession?.access_token ||
+      !accessToken ||
       !sessionId
     ) {
       return;
@@ -1570,7 +1600,7 @@ export default function DenemeDetailPage() {
       }
     };
   }, [
-    authSession?.access_token,
+    accessToken,
     checkpointActiveTime,
     pauseActiveTime,
     resumeActiveTime,

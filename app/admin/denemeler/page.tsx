@@ -21,7 +21,6 @@ import {
   RefreshCw,
 } from "lucide-react";
 import Link from "next/link";
-// @ts-ignore
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/app/context/AuthContext";
 
@@ -116,11 +115,29 @@ interface TestCategoryRow {
   hard_percentage: number | null;
 }
 
+interface BranchCapacityRow {
+  difficulty: string;
+  needed: number;
+  available: number;
+  missing: number;
+}
+
 interface GenerateExamTestsRow {
   exam_test_id: string;
   test_no: number;
   title: string;
   question_count: number;
+}
+
+interface GeneralExamCapacityRow {
+  section_name: string;
+  topic_name: string;
+  mapped_subjects: string;
+  percentage: number;
+  per_test: number;
+  needed: number;
+  available: number;
+  missing: number;
 }
 
 interface GenerateBranchTestsRow {
@@ -273,6 +290,15 @@ export default function AdminDenemelerPage() {
   const [autoTestCount, setAutoTestCount] =
     useState(1);
 
+  const [autoCapacity, setAutoCapacity] =
+    useState<GeneralExamCapacityRow[]>([]);
+  const [autoCapacityKey, setAutoCapacityKey] =
+    useState("");
+  const [autoCapacityLoading, setAutoCapacityLoading] =
+    useState(false);
+  const [autoCapacityError, setAutoCapacityError] =
+    useState<string | null>(null);
+
   const [autoIsFree, setAutoIsFree] =
     useState(false);
 
@@ -378,6 +404,10 @@ export default function AdminDenemelerPage() {
   const [branchError, setBranchError] =
     useState<string | null>(null);
 
+  const [branchCapacity, setBranchCapacity] = useState<BranchCapacityRow[]>([]);
+  const [branchCapacityKey, setBranchCapacityKey] = useState("");
+  const [branchCapacityLoading, setBranchCapacityLoading] = useState(false);
+
   const [
     branchQuestionCounts,
     setBranchQuestionCounts,
@@ -437,6 +467,10 @@ export default function AdminDenemelerPage() {
 
   const [branchTestError, setBranchTestError] =
     useState<string | null>(null);
+
+  const [branchTestCapacity, setBranchTestCapacity] = useState<BranchCapacityRow[]>([]);
+  const [branchTestCapacityKey, setBranchTestCapacityKey] = useState("");
+  const [branchTestCapacityLoading, setBranchTestCapacityLoading] = useState(false);
 
   const [
     branchTestQuestionCounts,
@@ -1660,13 +1694,19 @@ export default function AdminDenemelerPage() {
       return;
     }
 
-    void fetchTemplates();
-    void fetchBlueprints();
-    void fetchPoolSubjects();
-    void fetchTestCategories();
-    void fetchSelectedBlueprint(
-      autoExamType
-    );
+    const timeoutId = window.setTimeout(() => {
+      void fetchTemplates();
+      void fetchBlueprints();
+      void fetchPoolSubjects();
+      void fetchTestCategories();
+      void fetchSelectedBlueprint(
+        autoExamType
+      );
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [
     user,
     fetchTemplates,
@@ -1686,7 +1726,13 @@ export default function AdminDenemelerPage() {
       return;
     }
 
-    void fetchExamTests();
+    const timeoutId = window.setTimeout(() => {
+      void fetchExamTests();
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [
     user,
     fetchExamTests,
@@ -1701,11 +1747,17 @@ export default function AdminDenemelerPage() {
       return;
     }
 
-    setAutoError(null);
+    const timeoutId = window.setTimeout(() => {
+      setAutoError(null);
 
-    void fetchSelectedBlueprint(
-      autoExamType
-    );
+      void fetchSelectedBlueprint(
+        autoExamType
+      );
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [
     user,
     autoExamType,
@@ -1717,28 +1769,34 @@ export default function AdminDenemelerPage() {
   // ==================================================
 
   useEffect(() => {
-    if (
-      availableGeneralExamCategories.length ===
-      0
-    ) {
-      setAutoCategoryId(
-        ""
-      );
-      return;
-    }
+    const timeoutId = window.setTimeout(() => {
+      if (
+        availableGeneralExamCategories.length ===
+        0
+      ) {
+        setAutoCategoryId(
+          ""
+        );
+        return;
+      }
 
-    const selectedStillValid =
-      availableGeneralExamCategories.some(
-        (category) =>
-          category.id ===
-          autoCategoryId
-      );
+      const selectedStillValid =
+        availableGeneralExamCategories.some(
+          (category) =>
+            category.id ===
+            autoCategoryId
+        );
 
-    if (!selectedStillValid) {
-      setAutoCategoryId(
-        availableGeneralExamCategories[0].id
-      );
-    }
+      if (!selectedStillValid) {
+        setAutoCategoryId(
+          availableGeneralExamCategories[0].id
+        );
+      }
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [
     availableGeneralExamCategories,
     autoCategoryId,
@@ -1750,28 +1808,34 @@ export default function AdminDenemelerPage() {
   // ==================================================
 
   useEffect(() => {
-    if (
-      availableBranchExamCategories.length ===
-      0
-    ) {
-      setBranchExamCategoryId(
-        ""
-      );
-      return;
-    }
+    const timeoutId = window.setTimeout(() => {
+      if (
+        availableBranchExamCategories.length ===
+        0
+      ) {
+        setBranchExamCategoryId(
+          ""
+        );
+        return;
+      }
 
-    const selectedStillValid =
-      availableBranchExamCategories.some(
-        (category) =>
-          category.id ===
-          branchExamCategoryId
-      );
+      const selectedStillValid =
+        availableBranchExamCategories.some(
+          (category) =>
+            category.id ===
+            branchExamCategoryId
+        );
 
-    if (!selectedStillValid) {
-      setBranchExamCategoryId(
-        availableBranchExamCategories[0].id
-      );
-    }
+      if (!selectedStillValid) {
+        setBranchExamCategoryId(
+          availableBranchExamCategories[0].id
+        );
+      }
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [
     availableBranchExamCategories,
     branchExamCategoryId,
@@ -1782,22 +1846,28 @@ export default function AdminDenemelerPage() {
   // ==================================================
 
   useEffect(() => {
-    if (availableBranchTestCategories.length === 0) {
-      setBranchTestCategoryId("");
-      return;
-    }
+    const timeoutId = window.setTimeout(() => {
+      if (availableBranchTestCategories.length === 0) {
+        setBranchTestCategoryId("");
+        return;
+      }
 
-    const selectedStillValid =
-      availableBranchTestCategories.some(
-        (category) =>
-          category.id === branchTestCategoryId
-      );
+      const selectedStillValid =
+        availableBranchTestCategories.some(
+          (category) =>
+            category.id === branchTestCategoryId
+        );
 
-    if (!selectedStillValid) {
-      setBranchTestCategoryId(
-        availableBranchTestCategories[0].id
-      );
-    }
+      if (!selectedStillValid) {
+        setBranchTestCategoryId(
+          availableBranchTestCategories[0].id
+        );
+      }
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [
     availableBranchTestCategories,
     branchTestCategoryId,
@@ -1815,18 +1885,24 @@ export default function AdminDenemelerPage() {
       return;
     }
 
-    setStandalonePoolPage(
-      0
-    );
+    const timeoutId = window.setTimeout(() => {
+      setStandalonePoolPage(
+        0
+      );
 
-    setPoolInitialized(
-      false
-    );
+      setPoolInitialized(
+        false
+      );
 
-    void searchStandalonePoolRef.current(
-      0,
-      false
-    );
+      void searchStandalonePoolRef.current(
+        0,
+        false
+      );
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [
     user,
     standalonePoolVisible,
@@ -1954,6 +2030,42 @@ export default function AdminDenemelerPage() {
       );
     };
 
+  const currentAutoCapacityKey =
+    `${selectedBlueprint?.id ?? ""}:${autoCategoryId}:${autoTestCount}`;
+  const autoCapacityIsCurrent =
+    autoCapacityKey === currentAutoCapacityKey && autoCapacity.length > 0;
+  const autoCapacityHasShortage =
+    autoCapacity.some((row) => row.missing > 0);
+
+  const checkAutoCapacity = async () => {
+    setAutoCapacityError(null);
+    setAutoCapacityKey("");
+    setAutoCapacity([]);
+    if (!selectedBlueprint || !autoCategoryId || !Number.isInteger(autoTestCount) ||
+        autoTestCount < 1 || autoTestCount > 100) {
+      setAutoCapacityError("Önce sınav türü, kategori ve geçerli deneme sayısını seçin.");
+      return;
+    }
+    const key = `${selectedBlueprint.id}:${autoCategoryId}:${autoTestCount}`;
+    setAutoCapacityLoading(true);
+    try {
+      const { data, error } = await supabase.rpc("general_exam_question_capacity", {
+        p_blueprint_id: selectedBlueprint.id,
+        p_category_id: autoCategoryId,
+        p_test_count: autoTestCount,
+      });
+      if (error) throw error;
+      const rows = (data ?? []) as GeneralExamCapacityRow[];
+      if (!rows.length) throw new Error("Ders ve konu dağılımı bulunamadı.");
+      setAutoCapacity(rows);
+      setAutoCapacityKey(key);
+    } catch (error: unknown) {
+      setAutoCapacityError(getSupabaseErrorMessage(error, "Soru havuzu kontrol edilemedi."));
+    } finally {
+      setAutoCapacityLoading(false);
+    }
+  };
+
   // ==================================================
   // TÜRKİYE GENELİ DENEME OLUŞTUR
   // ==================================================
@@ -1971,6 +2083,11 @@ export default function AdminDenemelerPage() {
         setAutoError(
           "Lütfen bir deneme kategorisi seç."
         );
+        return;
+      }
+
+      if (!autoCapacityIsCurrent || autoCapacityHasShortage) {
+        setAutoError("Ders ve konu bazlı soru yeterliliğini kontrol edin; eksik soru varsa deneme oluşturulamaz.");
         return;
       }
 
@@ -2124,6 +2241,13 @@ export default function AdminDenemelerPage() {
             " otomatik deneme başarıyla oluşturuldu."
         );
 
+        setAutoCapacityKey("");
+        setAutoCapacity([]);
+        setBranchCapacityKey("");
+        setBranchCapacity([]);
+        setBranchTestCapacityKey("");
+        setBranchTestCapacity([]);
+
         setExamTestPage(0);
         await fetchExamTests();
 
@@ -2167,6 +2291,55 @@ export default function AdminDenemelerPage() {
   // BRANŞ DENEMESİ OLUŞTUR
   // ==================================================
 
+  const branchCurrentKey =
+    `${branchExamType}:${branchSubjectId}:${branchExamCategoryId}:${branchExamTestCount}`;
+  const branchTestCurrentKey =
+    `${branchTestExamType}:${branchTestSubjectId}:${branchTestCategoryId}:${branchTestCount}`;
+  const branchCapacityReady =
+    branchCapacityKey === branchCurrentKey && branchCapacity.length > 0 &&
+    branchCapacity.every((row) => row.missing === 0);
+  const branchTestCapacityReady =
+    branchTestCapacityKey === branchTestCurrentKey && branchTestCapacity.length > 0 &&
+    branchTestCapacity.every((row) => row.missing === 0);
+
+  const checkBranchCapacity = async (scope: "branch_exam" | "branch_test") => {
+    const isExam = scope === "branch_exam";
+    const subjectId = isExam ? branchSubjectId : branchTestSubjectId;
+    const categoryId = isExam ? branchExamCategoryId : branchTestCategoryId;
+    const examTypeValue = isExam ? branchExamType : branchTestExamType;
+    const testCount = isExam ? branchExamTestCount : branchTestCount;
+    const setError = isExam ? setBranchError : setBranchTestError;
+    const setLoading = isExam ? setBranchCapacityLoading : setBranchTestCapacityLoading;
+    const setCapacity = isExam ? setBranchCapacity : setBranchTestCapacity;
+    const setKey = isExam ? setBranchCapacityKey : setBranchTestCapacityKey;
+    setError(null);
+    setKey("");
+    setCapacity([]);
+    if (!subjectId || !categoryId || !Number.isInteger(testCount) || testCount < 1 || testCount > 100) {
+      setError("Sınav türünü, branşı, kategoriyi ve geçerli test sayısını seçin.");
+      return;
+    }
+    const key = `${examTypeValue}:${subjectId}:${categoryId}:${testCount}`;
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.rpc("branch_question_capacity", {
+        p_subject_id: subjectId,
+        p_exam_type: normalizeRpcExamType(examTypeValue),
+        p_category_id: categoryId,
+        p_test_count: testCount,
+      });
+      if (error) throw error;
+      const rows = (data ?? []) as BranchCapacityRow[];
+      if (!rows.length) throw new Error("Kategori için soru dağılımı bulunamadı.");
+      setCapacity(rows);
+      setKey(key);
+    } catch (error: unknown) {
+      setError(getSupabaseErrorMessage(error, "Soru havuzu kontrol edilemedi."));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleGenerateBranchTests =
     async (
       e: React.FormEvent
@@ -2187,6 +2360,11 @@ export default function AdminDenemelerPage() {
         setBranchError(
           "Lütfen bir branş denemesi kategorisi seç."
         );
+        return;
+      }
+
+      if (!branchCapacityReady) {
+        setBranchError("Seçilen kategori ve deneme sayısı için soru havuzunu kontrol edin; eksik soru varsa deneme oluşturulamaz.");
         return;
       }
 
@@ -2317,6 +2495,13 @@ export default function AdminDenemelerPage() {
             " branş denemesi başarıyla oluşturuldu. Her deneme 25 sorudur."
         );
 
+        setBranchCapacityKey("");
+        setBranchCapacity([]);
+        setBranchTestCapacityKey("");
+        setBranchTestCapacity([]);
+        setAutoCapacityKey("");
+        setAutoCapacity([]);
+
         setBranchExamTestPage(0);
         await fetchExamTests();
 
@@ -2378,6 +2563,11 @@ export default function AdminDenemelerPage() {
         setBranchTestError(
           "Lütfen bir branş testi kategorisi seç."
         );
+        return;
+      }
+
+      if (!branchTestCapacityReady) {
+        setBranchTestError("Seçilen kategori ve test sayısı için soru havuzunu kontrol edin; eksik soru varsa test oluşturulamaz.");
         return;
       }
 
@@ -2500,6 +2690,13 @@ export default function AdminDenemelerPage() {
             " branş testi başarıyla oluşturuldu. Her test 25 sorudur."
         );
 
+        setBranchCapacityKey("");
+        setBranchCapacity([]);
+        setBranchTestCapacityKey("");
+        setBranchTestCapacity([]);
+        setAutoCapacityKey("");
+        setAutoCapacity([]);
+
         setBranchTestPage(0);
         await fetchExamTests();
         setBranchTestCount(1);
@@ -2538,6 +2735,7 @@ export default function AdminDenemelerPage() {
 
       try {
         const {
+          data: savedTest,
           error,
         } =
           await supabase
@@ -2551,10 +2749,15 @@ export default function AdminDenemelerPage() {
             .eq(
               "id",
               test.id
-            );
+            )
+            .select("id, is_active")
+            .maybeSingle();
 
         if (error) {
           throw error;
+        }
+        if (!savedTest) {
+          throw new Error("Yayın durumu veritabanında güncellenmedi.");
         }
 
         setExamTests(
@@ -2566,7 +2769,7 @@ export default function AdminDenemelerPage() {
                   ? {
                       ...item,
                       is_active:
-                        !item.is_active,
+                        savedTest.is_active,
                     }
                   : item
             )
@@ -2594,6 +2797,7 @@ export default function AdminDenemelerPage() {
 
       try {
         const {
+          data: savedTest,
           error,
         } =
           await supabase
@@ -2607,10 +2811,15 @@ export default function AdminDenemelerPage() {
             .eq(
               "id",
               test.id
-            );
+            )
+            .select("id, is_active")
+            .maybeSingle();
 
         if (error) {
           throw error;
+        }
+        if (!savedTest) {
+          throw new Error("Yayın durumu veritabanında güncellenmedi.");
         }
 
         setBranchExamTests(
@@ -2622,7 +2831,7 @@ export default function AdminDenemelerPage() {
                   ? {
                       ...item,
                       is_active:
-                        !item.is_active,
+                        savedTest.is_active,
                     }
                   : item
             )
@@ -2647,16 +2856,21 @@ export default function AdminDenemelerPage() {
       setBranchTestError(null);
 
       try {
-        const { error } =
+        const { data: savedTest, error } =
           await supabase
             .from("exam_tests")
             .update({
               is_active: !test.is_active,
             })
-            .eq("id", test.id);
+            .eq("id", test.id)
+            .select("id, is_active")
+            .maybeSingle();
 
         if (error) {
           throw error;
+        }
+        if (!savedTest) {
+          throw new Error("Yayın durumu veritabanında güncellenmedi.");
         }
 
         setBranchTests((prev) =>
@@ -2664,7 +2878,7 @@ export default function AdminDenemelerPage() {
             item.id === test.id
               ? {
                   ...item,
-                  is_active: !item.is_active,
+                  is_active: savedTest.is_active,
                 }
               : item
           )
@@ -4282,12 +4496,55 @@ export default function AdminDenemelerPage() {
               )}
             </div>
 
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h4 className="font-bold text-slate-200">Ders ve konu bazlı soru yeterliliği</h4>
+                  <p className="mt-1 text-slate-400">Blueprint yüzdeleri korunur. İstenen denemelerin tamamı için kullanılmamış uygun sorular sayılır.</p>
+                </div>
+                <button type="button" onClick={() => void checkAutoCapacity()}
+                  disabled={autoCapacityLoading || !selectedBlueprint || !autoCategoryId}
+                  className="rounded-xl border border-[#C1A15D]/30 bg-[#C1A15D]/10 px-3 py-2 font-bold text-[#C1A15D] disabled:opacity-50">
+                  {autoCapacityLoading ? "Kontrol ediliyor…" : "Soru havuzunu kontrol et"}
+                </button>
+              </div>
+              {autoCapacityError && <p role="alert" className="mt-3 text-rose-400">{autoCapacityError}</p>}
+              {autoCapacityIsCurrent && <>
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full min-w-[640px] text-left">
+                    <thead className="text-slate-400"><tr className="border-b border-slate-800">
+                      <th className="py-2 pr-3">Bölüm / konu</th><th className="py-2 pr-3">Pay</th>
+                      <th className="py-2 pr-3">Deneme başı</th><th className="py-2 pr-3">Gerekli</th>
+                      <th className="py-2 pr-3">Uygun</th><th className="py-2">Eksik</th>
+                    </tr></thead>
+                    <tbody>{autoCapacity.map((row) => <tr key={`${row.section_name}:${row.topic_name}`} className="border-b border-slate-800/70">
+                      <td className="py-2 pr-3 text-slate-200">
+                        <span className="font-semibold">{row.section_name} · {row.topic_name === "islam-inanc-esaslari" ? "İslam İnanç Esasları" : row.topic_name === "islam-ibadet-esaslari" ? "İslam İbadet Esasları" : row.topic_name.replaceAll("-", " ")}</span>
+                        <span className="block text-[11px] text-slate-500">Ders: {row.mapped_subjects}</span>
+                      </td>
+                      <td className="py-2 pr-3">%{row.percentage}</td>
+                      <td className="py-2 pr-3">{row.per_test}</td>
+                      <td className="py-2 pr-3">{row.needed}</td>
+                      <td className="py-2 pr-3">{row.available}</td>
+                      <td className={`py-2 font-bold ${row.missing > 0 ? "text-rose-400" : "text-emerald-400"}`}>{row.missing}</td>
+                    </tr>)}</tbody>
+                  </table>
+                </div>
+                <p className={`mt-3 font-bold ${autoCapacityHasShortage ? "text-rose-400" : "text-emerald-400"}`}>
+                  {autoCapacityHasShortage ? "Eksik konu soruları tamamlanmadan deneme oluşturulamaz." : "Konu sayıları yeterli. Ortak soru kullanımı üretim sırasında ayrıca kontrol edilir."}
+                </p>
+              </>}
+              {!autoCapacityIsCurrent && !autoCapacityError && <p className="mt-3 text-slate-500">Deneme oluşturmadan önce havuzu kontrol edin.</p>}
+            </div>
+
             <button
               type="submit"
               disabled={
                 autoCreating ||
                 blueprintLoading ||
-                !autoCategoryId
+                !autoCategoryId ||
+                !autoCapacityIsCurrent ||
+                autoCapacityHasShortage
               }
               className="py-3 px-6 bg-[#C1A15D] hover:bg-[#b0914d] text-slate-950 font-black text-xs rounded-2xl flex items-center gap-2 disabled:opacity-50"
             >
@@ -4309,25 +4566,19 @@ export default function AdminDenemelerPage() {
           </form>
 
           {/* OLUŞTURULAN TÜRKİYE GENELİ DENEMELER */}
-          <div className="space-y-3">
-
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="text-sm font-bold">
+          <details className="group rounded-2xl border border-slate-800 bg-slate-900/40">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-slate-200 [&::-webkit-details-marker]:hidden">
+              <span className="text-sm font-bold">
                 Oluşturulan Türkiye Geneli
                 Denemeleri (
                 {
-                  examTests.length
+                  examTestTotal
                 }
                 )
-              </h3>
-
-              {autoLoading && (
-                <Loader2
-                  className="animate-spin text-slate-500"
-                  size={16}
-                />
-              )}
-            </div>
+              </span>
+              <ChevronDown size={16} className="shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <div className="space-y-3 border-t border-slate-800 p-3">
 
             {!autoLoading &&
               examTests.length ===
@@ -4598,7 +4849,8 @@ export default function AdminDenemelerPage() {
                 </button>
               </div>
             )}
-          </div>
+            </div>
+          </details>
         </section>
 
         {/* ==================================================
@@ -4849,19 +5101,12 @@ export default function AdminDenemelerPage() {
                 <div className="mt-1.5 flex items-center justify-between gap-3">
                   <span className="text-[10px] text-slate-600">
                     {selectedBranchQuestionCount > 0
-                      ? "Havuzda toplam " +
+                      ? "Branşta toplam " +
                         selectedBranchQuestionCount +
-                        " aktif soru"
+                        " aktif soru (kategori bağımsız)"
                       : "Bu branşta uygun soru yok."}
                   </span>
 
-                  {selectedBranchQuestionCount > 0 &&
-                    selectedBranchQuestionCount <
-                      BRANCH_QUESTION_COUNT && (
-                      <span className="text-[10px] font-bold text-rose-400">
-                        En az {BRANCH_QUESTION_COUNT} gerekli
-                      </span>
-                    )}
                 </div>
               </div>
 
@@ -4940,6 +5185,26 @@ export default function AdminDenemelerPage() {
               </div>
             </div>
 
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4 text-xs">
+              <button type="button" onClick={() => void checkBranchCapacity("branch_exam")}
+                disabled={branchCapacityLoading || !branchSubjectId || !branchExamCategoryId}
+                className="rounded-xl border border-[#C1A15D]/40 px-4 py-2 font-bold text-[#C1A15D] disabled:opacity-50">
+                {branchCapacityLoading ? "Kontrol ediliyor…" : "Soru havuzunu kontrol et"}
+              </button>
+              {branchCapacityKey === branchCurrentKey && branchCapacity.length > 0 && (
+                <div className="mt-3 space-y-1">
+                  {branchCapacity.map((row) => (
+                    <p key={row.difficulty} className={row.missing ? "text-rose-400" : "text-slate-300"}>
+                      {row.difficulty}: gereken {row.needed}, kullanılabilir {row.available}, eksik {row.missing}
+                    </p>
+                  ))}
+                </div>
+              )}
+              {!branchCapacityReady && (
+                <p className="mt-2 text-slate-400">Oluşturmadan önce seçilen kategori ve deneme sayısı için havuzu kontrol edin. Aktif testlerdeki sorular sayılmaz.</p>
+              )}
+            </div>
+
             {/* ÖZET */}
             {branchSubjectId && (
               <div className="rounded-2xl bg-slate-950/70 border border-slate-800 p-4">
@@ -4971,7 +5236,7 @@ export default function AdminDenemelerPage() {
                     {
                       selectedBranchQuestionCount
                     }{" "}
-                    uygun aktif soru
+                    toplam aktif soru
                   </span>
                 </div>
 
@@ -4992,8 +5257,7 @@ export default function AdminDenemelerPage() {
                 branchCreating ||
                 !branchExamCategoryId ||
                 !branchSubjectId ||
-                selectedBranchQuestionCount <
-                  BRANCH_QUESTION_COUNT
+                !branchCapacityReady
               }
               className="py-3 px-6 bg-[#C1A15D] hover:bg-[#b0914d] text-slate-950 font-black text-xs rounded-2xl flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -5016,17 +5280,18 @@ export default function AdminDenemelerPage() {
 
           {/* OLUŞTURULAN BRANŞ DENEMELERİ */}
 
-          <div className="space-y-3">
-
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="text-sm font-bold">
+          <details className="group rounded-2xl border border-slate-800 bg-slate-900/40">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-slate-200 [&::-webkit-details-marker]:hidden">
+              <span className="text-sm font-bold">
                 Oluşturulan Branş Denemeleri (
                 {
-                  branchExamTests.length
+                  branchExamTestTotal
                 }
                 )
-              </h3>
-            </div>
+              </span>
+              <ChevronDown size={16} className="shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <div className="space-y-3 border-t border-slate-800 p-3">
 
             {branchExamTests.length ===
               0 && (
@@ -5300,7 +5565,8 @@ export default function AdminDenemelerPage() {
                 </button>
               </div>
             )}
-          </div>
+            </div>
+          </details>
         </section>
 
         {/* ==================================================
@@ -5461,19 +5727,12 @@ export default function AdminDenemelerPage() {
                 <div className="mt-1.5 flex items-center justify-between gap-3">
                   <span className="text-[10px] text-slate-600">
                     {selectedBranchTestQuestionCount > 0
-                      ? "Havuzda toplam " +
+                      ? "Branşta toplam " +
                         selectedBranchTestQuestionCount +
-                        " aktif soru"
+                        " aktif soru (kategori bağımsız)"
                       : "Bu branşta uygun soru yok."}
                   </span>
 
-                  {selectedBranchTestQuestionCount > 0 &&
-                    selectedBranchTestQuestionCount <
-                      BRANCH_QUESTION_COUNT && (
-                      <span className="text-[10px] font-bold text-rose-400">
-                        En az {BRANCH_QUESTION_COUNT} gerekli
-                      </span>
-                    )}
                 </div>
               </div>
 
@@ -5528,6 +5787,26 @@ export default function AdminDenemelerPage() {
               </div>
             </div>
 
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4 text-xs">
+              <button type="button" onClick={() => void checkBranchCapacity("branch_test")}
+                disabled={branchTestCapacityLoading || !branchTestSubjectId || !branchTestCategoryId}
+                className="rounded-xl border border-[#C1A15D]/40 px-4 py-2 font-bold text-[#C1A15D] disabled:opacity-50">
+                {branchTestCapacityLoading ? "Kontrol ediliyor…" : "Soru havuzunu kontrol et"}
+              </button>
+              {branchTestCapacityKey === branchTestCurrentKey && branchTestCapacity.length > 0 && (
+                <div className="mt-3 space-y-1">
+                  {branchTestCapacity.map((row) => (
+                    <p key={row.difficulty} className={row.missing ? "text-rose-400" : "text-slate-300"}>
+                      {row.difficulty}: gereken {row.needed}, kullanılabilir {row.available}, eksik {row.missing}
+                    </p>
+                  ))}
+                </div>
+              )}
+              {!branchTestCapacityReady && (
+                <p className="mt-2 text-slate-400">Oluşturmadan önce seçilen kategori ve test sayısı için havuzu kontrol edin. Aktif testlerdeki sorular sayılmaz.</p>
+              )}
+            </div>
+
             {branchTestSubjectId && (
               <div className="rounded-2xl bg-slate-950/70 border border-slate-800 p-4">
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -5544,7 +5823,7 @@ export default function AdminDenemelerPage() {
                   </span>
                   <span className="text-slate-600">·</span>
                   <span className="text-slate-300">
-                    {selectedBranchTestQuestionCount} uygun aktif soru
+                    {selectedBranchTestQuestionCount} toplam aktif soru
                   </span>
                 </div>
 
@@ -5563,8 +5842,7 @@ export default function AdminDenemelerPage() {
                 branchTestCreating ||
                 !branchTestCategoryId ||
                 !branchTestSubjectId ||
-                selectedBranchTestQuestionCount <
-                  BRANCH_QUESTION_COUNT
+                !branchTestCapacityReady
               }
               className="py-3 px-6 bg-[#C1A15D] hover:bg-[#b0914d] text-slate-950 font-black text-xs rounded-2xl flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -5579,15 +5857,14 @@ export default function AdminDenemelerPage() {
             </button>
           </form>
 
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="text-sm font-bold">
-                Oluşturulan Branş Testleri ({branchTests.length})
-              </h3>
-              {autoLoading && (
-                <Loader2 className="animate-spin text-slate-500" size={16} />
-              )}
-            </div>
+          <details className="group rounded-2xl border border-slate-800 bg-slate-900/40">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-slate-200 [&::-webkit-details-marker]:hidden">
+              <span className="text-sm font-bold">
+                Oluşturulan Branş Testleri ({branchTestTotal})
+              </span>
+              <ChevronDown size={16} className="shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <div className="space-y-3 border-t border-slate-800 p-3">
 
             {!autoLoading && branchTests.length === 0 && (
               <div className="bg-slate-900/40 border border-slate-800 rounded-2xl p-5 text-[11px] text-slate-500">
@@ -5760,7 +6037,8 @@ export default function AdminDenemelerPage() {
                 </button>
               </div>
             )}
-          </div>
+            </div>
+          </details>
         </section>
 
         {/* ==================================================
@@ -6263,14 +6541,18 @@ export default function AdminDenemelerPage() {
             MANUEL DENEMELER
         ================================================== */}
 
-        <div className="space-y-3">
-          <h2 className="text-lg font-bold">
+        <details className="group rounded-2xl border border-slate-800 bg-slate-900/40">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-slate-200 [&::-webkit-details-marker]:hidden">
+            <span className="text-sm font-bold">
             Mevcut Denemeler (
             {
               templates.length
             }
             )
-          </h2>
+            </span>
+            <ChevronDown size={16} className="shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="space-y-3 border-t border-slate-800 p-3">
 
           {loadingTemplates && (
             <Loader2 className="animate-spin text-slate-500" />
@@ -6644,7 +6926,8 @@ export default function AdminDenemelerPage() {
               </div>
             )
           )}
-        </div>
+          </div>
+        </details>
       </main>
     </div>
   );

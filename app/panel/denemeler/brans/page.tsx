@@ -22,6 +22,7 @@ import {
   Layers3,
   LibraryBig,
   Lightbulb,
+  MessageSquareQuote,
   Network,
   Route,
   Scale,
@@ -29,8 +30,6 @@ import {
   Shield,
   Users,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-
 import { useAuth } from "@/app/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
 import {
@@ -89,15 +88,23 @@ function examDisplayName(
     : examType;
 }
 
-function getBranchIcon(
+function BranchIcon({
+  branch,
+}: {
   branch: Pick<
     BranchCardData,
     "slug" | "name"
-  >
-): LucideIcon {
+  >;
+}) {
   const key = `${branch.slug} ${branch.name}`
     .trim()
     .toLocaleLowerCase("tr-TR");
+
+  const iconProps = {
+    size: 19,
+    strokeWidth: 1.75,
+    "aria-hidden": true as const,
+  };
 
   if (
     key.includes("fıkıh") ||
@@ -105,17 +112,15 @@ function getBranchIcon(
     key.includes("islam-hukuku") ||
     key.includes("islam hukuku")
   ) {
-    return Scale;
+    return <Scale {...iconProps} />;
   }
 
   if (key.includes("hadis")) {
-    return ScrollText;
+    return <ScrollText {...iconProps} />;
   }
 
-  if (
-    key.includes("tefsir")
-  ) {
-    return BookOpen;
+  if (key.includes("tefsir")) {
+    return <BookOpen {...iconProps} />;
   }
 
   if (
@@ -123,26 +128,26 @@ function getBranchIcon(
     key.includes("kuran") ||
     key.includes("tecvid")
   ) {
-    return BookMarked;
+    return <BookMarked {...iconProps} />;
   }
 
   if (
     key.includes("kelam") ||
     key.includes("akaid")
   ) {
-    return Shield;
+    return <Shield {...iconProps} />;
   }
 
-  if (
-    key.includes("mezhep")
-  ) {
-    return Network;
+  if (key.includes("mezhep")) {
+    return <Network {...iconProps} />;
   }
 
-  if (
-    key.includes("siyer")
-  ) {
-    return Route;
+  if (key.includes("siyer")) {
+    return <Route {...iconProps} />;
+  }
+
+  if (key.includes("hitabet")) {
+    return <MessageSquareQuote {...iconProps} />;
   }
 
   if (
@@ -150,28 +155,28 @@ function getBranchIcon(
     key.includes("din-egitimi") ||
     key.includes("din egitimi")
   ) {
-    return GraduationCap;
+    return <GraduationCap {...iconProps} />;
   }
 
   if (
     key.includes("din psikolojisi") ||
     key.includes("din-psikolojisi")
   ) {
-    return Brain;
+    return <Brain {...iconProps} />;
   }
 
   if (
     key.includes("din sosyolojisi") ||
     key.includes("din-sosyolojisi")
   ) {
-    return Users;
+    return <Users {...iconProps} />;
   }
 
   if (
     key.includes("dinler tarihi") ||
     key.includes("dinler-tarihi")
   ) {
-    return Globe2;
+    return <Globe2 {...iconProps} />;
   }
 
   if (
@@ -180,24 +185,24 @@ function getBranchIcon(
     key.includes("kültür medeniyet") ||
     key.includes("kultur-medeniyet")
   ) {
-    return Landmark;
+    return <Landmark {...iconProps} />;
   }
 
   if (
     key.includes("din felsefesi") ||
     key.includes("din-felsefesi")
   ) {
-    return Compass;
+    return <Compass {...iconProps} />;
   }
 
   if (
     key.includes("islam felsefesi") ||
     key.includes("islam-felsefesi")
   ) {
-    return Lightbulb;
+    return <Lightbulb {...iconProps} />;
   }
 
-  return LibraryBig;
+  return <LibraryBig {...iconProps} />;
 }
 
 function LoadingSkeleton() {
@@ -258,26 +263,26 @@ function BranchCard({
 }) {
   const hasTests =
     branch.testCount > 0;
-
-  const BranchIcon =
-    getBranchIcon(branch);
+  const slug = branch.slug.toLocaleLowerCase("tr-TR");
+  const iconTone =
+    /tefsir|fikih|hitabet|siyer|din-sosyolojisi/.test(slug)
+      ? "bg-[#E4F6F3] text-[#188C87] dark:bg-[#173C42] dark:text-[#72DCD2]"
+      : /hadis|mezhep|dinler-tarihi|din-psikolojisi/.test(slug)
+        ? "bg-[#E4F3FB] text-[#277DA8] dark:bg-[#1C425C] dark:text-[#91D7F1]"
+        : "bg-[#E8F1FF] text-[#316EBD] dark:bg-[#1B3557] dark:text-[#8EBBFF]";
 
   const content = (
     <>
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EDF4FC] text-[#2464D8] dark:bg-[#2464D8]/15 dark:text-[#74A2F2]">
-        <BranchIcon
-          size={19}
-          strokeWidth={1.75}
-          aria-hidden="true"
-        />
+      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${iconTone}`}>
+        <BranchIcon branch={branch} />
       </div>
 
       <div className="min-w-0 flex-1">
-        <h2 className="truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
+        <h2 className="truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)] dark:text-[#F3F7FD]">
           {branch.name}
         </h2>
 
-        <p className="mt-1 text-[12px] leading-[1.4] text-[var(--ts-text-secondary)]">
+        <p className="mt-1 text-[12px] leading-[1.4] text-[var(--ts-text-secondary)] dark:text-[#B6C6D8]">
           {hasTests
             ? `${branch.testCount} deneme · ${branch.categoryCount} tür`
             : "Henüz deneme eklenmedi"}
@@ -289,10 +294,10 @@ function BranchCard({
           size={17}
           strokeWidth={1.9}
           aria-hidden="true"
-          className="shrink-0 text-[#8090A3] transition-transform group-hover:translate-x-0.5 dark:text-slate-500"
+          className="shrink-0 text-[#547996] transition-transform group-hover:translate-x-0.5 dark:text-[#86A9C9]"
         />
       ) : (
-        <span className="shrink-0 rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-[10px] font-semibold text-slate-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-400">
+        <span className="shrink-0 rounded-lg border border-[#B9CADA] bg-[#EDF4F9] px-2 py-1 text-[10px] font-semibold text-[#48637E] dark:border-[#355270] dark:bg-[#20354B] dark:text-[#B5D5F0]">
           Yakında
         </span>
       )}
@@ -303,7 +308,7 @@ function BranchCard({
     return (
       <div
         aria-disabled="true"
-        className="flex min-h-[76px] items-center gap-3 rounded-[16px] border border-slate-100/90 bg-white px-3.5 py-3 opacity-70 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] dark:border-white/[0.07] dark:bg-[var(--ts-surface)]"
+        className="flex min-h-[76px] items-center gap-3 rounded-[16px] border border-slate-200 bg-white px-3.5 py-3 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] dark:border-[#2D3D51] dark:bg-[#152131]"
       >
         {content}
       </div>
@@ -315,7 +320,7 @@ function BranchCard({
       href={`/panel/denemeler/brans/${encodeURIComponent(
         branch.slug
       )}`}
-      className="group flex min-h-[76px] items-center gap-3 rounded-[16px] border border-slate-100/90 bg-white px-3.5 py-3 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 dark:border-white/[0.07] dark:bg-[var(--ts-surface)] dark:hover:bg-[var(--ts-surface-soft)]"
+      className="group flex min-h-[76px] items-center gap-3 rounded-[16px] border border-slate-200 bg-white px-3.5 py-3 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 dark:border-[#2D3D51] dark:bg-[#152131] dark:hover:bg-[#1B2B40]"
     >
       {content}
     </Link>

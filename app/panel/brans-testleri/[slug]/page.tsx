@@ -15,6 +15,7 @@ import {
 import { useAuth } from "@/app/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
 import { useCatalogAccessRefresh } from "@/lib/useCatalogAccessRefresh";
+import { examBranches } from "@/lib/exams";
 
 type ExamType = "DKAB" | "DHBT" | "MBSTS";
 
@@ -86,9 +87,24 @@ const BRANCHES: Branch[] = [
     description: "Fıkıh, İslam hukuku, ibadetler ve günlük dinî hayat.",
   },
   {
+    slug: "islam-ibadet-esaslari",
+    name: "İslam İbadet Esasları",
+    description: "İbadet esasları ve temel uygulamalar.",
+  },
+  {
     slug: "kelam-akaid",
     name: "Akaid / Kelam",
     description: "İnanç esasları, akaid ve kelam konuları.",
+  },
+  {
+    slug: "islam-inanc-esaslari",
+    name: "İslam İnanç Esasları",
+    description: "İman ve inanç esaslarına ilişkin konular.",
+  },
+  {
+    slug: "islam-ahlaki",
+    name: "İslam Ahlakı",
+    description: "Ahlak ilkeleri ve dinî yaşantı.",
   },
   {
     slug: "mezhepler-tarihi",
@@ -160,10 +176,6 @@ function normalizeSelectedExam(
   return null;
 }
 
-function normalizeExamType(value: string | null | undefined): string {
-  return String(value ?? "").trim().toLowerCase();
-}
-
 function examDisplayName(examType: ExamType) {
   return examType === "DKAB" ? "DKAB ÖABT" : examType;
 }
@@ -194,7 +206,8 @@ export default function BranchTestsPage() {
   const [categories, setCategories] = useState<TestCategory[]>([]);
   const [tests, setTests] = useState<ExamTest[]>([]);
   const [loading, setLoading] = useState(true);
-  const accessRevision = useCatalogAccessRefresh(user?.id);
+  const userId = user?.id;
+  const accessRevision = useCatalogAccessRefresh(userId);
   const [startingTestId, setStartingTestId] = useState<string | null>(null);
   const [pendingPaidTest, setPendingPaidTest] = useState<ExamTest | null>(null);
   const [error, setError] = useState("");
@@ -210,8 +223,11 @@ export default function BranchTestsPage() {
   }, [params]);
 
   const branch = useMemo(
-    () => BRANCHES.find((item) => item.slug === slug),
-    [slug]
+    () => BRANCHES.find(
+      (item) => item.slug === slug &&
+        examBranches(examType).some((allowed) => allowed.slug === item.slug)
+    ),
+    [slug, examType]
   );
 
   const loadCatalog = useCallback(async () => {
@@ -237,31 +253,37 @@ export default function BranchTestsPage() {
       }
 
       const resolvedSubject = subjectData as SubjectRow;
-      const normalizedExam = examType.toLowerCase();
+      const [categoryResult, sharedTestsResult] = await Promise.all([
+        supabase
+          .from("test_categories")
+          .select(
+            "id, name, slug, scope, exam_type, is_active, sort_order, selection_mode, difficulty, required_tags, easy_percentage, medium_percentage, hard_percentage"
+          )
+          .eq("scope", "branch_test")
+          .eq("is_active", true)
+          .order("sort_order", { ascending: true })
+          .order("name", { ascending: true }),
+        supabase.rpc("shared_branch_test_ids", { p_exam_type: examType }),
+      ]);
 
-      const { data: categoryData, error: categoryError } = await supabase
-        .from("test_categories")
-        .select(
-          "id, name, slug, scope, exam_type, is_active, sort_order, selection_mode, difficulty, required_tags, easy_percentage, medium_percentage, hard_percentage"
-        )
-        .eq("scope", "branch_test")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true })
-        .order("name", { ascending: true });
-
-      if (categoryError) {
-        throw categoryError;
+      if (categoryResult.error) {
+        throw categoryResult.error;
       }
 
-      const availableCategories = ((categoryData ?? []) as TestCategory[]).filter(
-        (category) =>
-          !category.exam_type ||
-          normalizeExamType(category.exam_type) === normalizedExam
+      if (sharedTestsResult.error) {
+        throw sharedTestsResult.error;
+      }
+
+      const availableCategories = (categoryResult.data ?? []) as TestCategory[];
+      const sharedTestIds = new Set(
+        (sharedTestsResult.data ?? []).map(
+          (row: { exam_test_id: string }) => String(row.exam_test_id)
+        )
       );
 
       setCategories(availableCategories);
 
-      if (availableCategories.length === 0) {
+      if (availableCategories.length === 0 || sharedTestIds.size === 0) {
         setTests([]);
         return;
       }
@@ -275,7 +297,6 @@ export default function BranchTestsPage() {
         )
         .eq("test_type", "branch")
         .eq("is_active", true)
-        .ilike("exam_type", normalizedExam)
         .eq("subject_id", resolvedSubject.id)
         .in("category_id", categoryIds)
         .order("test_no", { ascending: true });
@@ -284,18 +305,20 @@ export default function BranchTestsPage() {
         throw testError;
       }
 
-      const normalizedTests = (testData ?? []).map((test) => ({
-        ...(test as ExamTest),
-        is_unlocked: false,
-      }));
+      const normalizedTests = (testData ?? [])
+        .filter((test) => sharedTestIds.has(test.id))
+        .map((test) => ({
+          ...(test as ExamTest),
+          is_unlocked: false,
+        }));
 
       const testIds = normalizedTests.map((test) => test.id);
 
-      if (user?.id && testIds.length > 0) {
+      if (userId && testIds.length > 0) {
         const { data: unlockRows, error: unlockError } = await supabase
           .from("current_catalog_test_unlocks")
           .select("exam_test_id")
-          .eq("user_id", user.id)
+          .eq("user_id", userId)
           .in("exam_test_id", testIds);
 
         if (unlockError) {
@@ -325,19 +348,20 @@ export default function BranchTestsPage() {
     } finally {
       setLoading(false);
     }
-  }, [branch, examType, user?.id]);
+  }, [branch, examType, userId]);
 
   useEffect(() => {
-    if (authLoading) {
+    if (authLoading || !branch || !slug) {
       return;
     }
 
-    if (!branch || !slug) {
-      setLoading(false);
-      return;
-    }
+    const timeoutId = window.setTimeout(() => {
+      void loadCatalog();
+    }, 0);
 
-    void loadCatalog();
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [authLoading, branch, slug, accessRevision, loadCatalog]);
 
   useEffect(() => {

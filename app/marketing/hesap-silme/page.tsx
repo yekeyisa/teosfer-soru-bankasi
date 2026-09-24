@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Mail, ShieldAlert, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, Mail, ShieldAlert, Trash2 } from "lucide-react";
 
 const SUPPORT_EMAIL = "7teosfer@gmail.com";
 
@@ -10,90 +10,87 @@ export default function HesapSilmePage() {
   );
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-14 text-slate-800 dark:bg-[#0a0d14] dark:text-slate-300 sm:px-8">
-      <div className="mx-auto max-w-3xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/60 sm:p-10">
-        <div className="mb-8 flex items-start justify-between gap-4 border-b border-slate-100 pb-6 dark:border-slate-800/80">
+    <main className="bg-[var(--ts-bg)] px-4 py-4 text-[var(--ts-text)] sm:px-6 md:py-12">
+      <div className="mx-auto max-w-2xl">
+        <header className="mb-4 flex items-center gap-3">
+        <Link
+          href="/panel/ayarlar"
+          aria-label="Ayarlara dön"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] text-[var(--ts-text-secondary)] transition-colors hover:bg-[var(--ts-surface-soft)] hover:text-[var(--ts-text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30"
+        >
+          <ArrowLeft size={18} aria-hidden="true" />
+        </Link>
+          <h1 className="text-[21px] font-extrabold tracking-[-0.03em] text-[var(--ts-text)]">
+            Hesap silme
+          </h1>
+        </header>
+
+        <section className="rounded-3xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-5 shadow-sm sm:p-6">
           <div className="flex items-start gap-3">
-            <div className="rounded-2xl border border-rose-500/20 bg-rose-500/10 p-2.5 text-rose-500">
-              <Trash2 size={25} />
-            </div>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-rose-500/20 bg-rose-500/10 text-rose-500">
+              <Trash2 size={21} aria-hidden="true" />
+            </span>
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-rose-500">
-                Veri kontrolü
+              <h2 className="text-lg font-extrabold tracking-[-0.02em] text-[var(--ts-text)]">
+                Hesabını kalıcı olarak sil
+              </h2>
+              <p className="mt-1 text-sm leading-6 text-[var(--ts-text-secondary)]">
+                Hesabına erişebiliyorsan silme işlemini güvenli biçimde Ayarlar içinden başlat.
               </p>
-              <h1 className="mt-1 text-2xl font-black text-slate-950 dark:text-white">
-                TEOSFER hesabını silme
-              </h1>
             </div>
           </div>
+
           <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 transition hover:text-[#C1A15D]"
+            href="/panel/ayarlar"
+            className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-4 text-sm font-bold text-white transition-colors hover:bg-[var(--ts-brand-strong)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30"
           >
-            <ArrowLeft size={16} /> Ana Sayfa
+            Hesap ayarlarına git
+            <ChevronRight size={17} aria-hidden="true" />
           </Link>
-        </div>
 
-        <div className="space-y-6 text-sm leading-7 text-slate-600 dark:text-slate-400">
-          <section>
-            <h2 className="text-base font-black text-slate-950 dark:text-white">
-              Uygulama içinden silme
-            </h2>
-            <p className="mt-2">
-              Hesabınıza erişebiliyorsanız en hızlı yol <strong>Profil → Ayarlar → Hesabı Sil</strong>
-              bölümüdür. İşlem kalıcıdır ve yeniden giriş yapılamaz.
-            </p>
-            <Link
-              href="/panel/ayarlar"
-              className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-rose-600 px-4 text-xs font-black text-white transition hover:bg-rose-500"
-            >
-              Hesap ayarlarına git
-            </Link>
-          </section>
+          <p className="mt-3 text-center text-xs leading-5 text-[var(--ts-text-muted)]">
+            Yol: Profil → Ayarlar → Hesabı sil
+          </p>
+        </section>
 
-          <section className="rounded-2xl border border-[#C1A15D]/20 bg-[#C1A15D]/[0.07] p-4">
-            <div className="flex items-start gap-3">
-              <ShieldAlert size={19} className="mt-0.5 shrink-0 text-[#C1A15D]" />
-              <div>
-                <h2 className="font-black text-slate-950 dark:text-white">
-                  Aktif Google Play aboneliği
-                </h2>
-                <p className="mt-1">
-                  Hesabın silinmesi Google Play&apos;deki yenilenen aboneliği otomatik olarak iptal
-                  etmeyebilir. Aktif aboneliğiniz varsa hesabı silmeden önce Google Play abonelik
-                  yönetiminden iptal edin.
-                </p>
-              </div>
+        <section className="mt-3 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-brand-soft)] p-4">
+          <div className="flex items-start gap-3">
+            <ShieldAlert size={19} className="mt-0.5 shrink-0 text-[var(--ts-brand)]" aria-hidden="true" />
+            <div>
+              <h2 className="font-bold text-[var(--ts-text)]">Google Play aboneliğini kontrol et</h2>
+              <p className="mt-1 text-xs leading-5 text-[var(--ts-text-secondary)]">
+                Hesabı silmek yenilenen Google Play aboneliğini otomatik iptal etmeyebilir. Aktif aboneliğin varsa önce Google Play abonelik yönetiminden iptal et.
+              </p>
             </div>
-          </section>
+          </div>
+        </section>
 
-          <section>
-            <h2 className="text-base font-black text-slate-950 dark:text-white">
-              Uygulamaya erişemiyorsanız
-            </h2>
-            <p className="mt-2">
-              Kayıtlı e-posta adresinizden aşağıdaki destek adresine hesap silme talebi gönderebilirsiniz.
-              Kimlik doğrulaması için yalnızca talebi işlemek için gerekli bilgiler istenir.
-            </p>
-            <a
-              href={`mailto:${SUPPORT_EMAIL}?subject=${mailSubject}&body=${mailBody}`}
-              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 px-4 text-xs font-black text-slate-700 transition hover:border-[#C1A15D]/35 hover:text-[#C1A15D] dark:border-white/10 dark:text-slate-200"
-            >
-              <Mail size={16} /> {SUPPORT_EMAIL}
-            </a>
-          </section>
+        <section className="mt-3 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-4 shadow-sm">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--ts-brand-soft)] text-[var(--ts-brand)]">
+              <Mail size={18} aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-bold text-[var(--ts-text)]">Uygulamaya erişemiyor musun?</h2>
+              <p className="mt-1 text-xs leading-5 text-[var(--ts-text-secondary)]">
+                Kayıtlı e-posta adresinden destek ekibine hesap silme talebi gönder. Kimlik doğrulaması için yalnız gerekli bilgiler istenir.
+              </p>
+              <a
+                href={`mailto:${SUPPORT_EMAIL}?subject=${mailSubject}&body=${mailBody}`}
+                className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-3 text-xs font-bold text-[var(--ts-text-secondary)] transition-colors hover:border-[var(--ts-brand)]/35 hover:text-[var(--ts-brand)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30"
+              >
+                <Mail size={15} aria-hidden="true" /> {SUPPORT_EMAIL}
+              </a>
+            </div>
+          </div>
+        </section>
 
-          <section>
-            <h2 className="text-base font-black text-slate-950 dark:text-white">
-              Silinen veriler
-            </h2>
-            <p className="mt-2">
-              Hesap silme işlemi kullanıcı hesabını ve hesaba bağlı profil/çalışma verilerini silmek için
-              tasarlanmıştır. Yasal yükümlülük, dolandırıcılık önleme veya finansal kayıt saklama zorunluluğu
-              bulunan sınırlı kayıtlar gerektiği ölçüde tutulabilir veya kullanıcı kimliğiyle bağlantısı kaldırılabilir.
-            </p>
-          </section>
-        </div>
+        <section className="mt-3 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-4 shadow-sm">
+          <h2 className="font-bold text-[var(--ts-text)]">Silme işleminden sonra</h2>
+          <p className="mt-1 text-xs leading-5 text-[var(--ts-text-secondary)]">
+            Kullanıcı hesabın ile bağlı profil ve çalışma verilerin silinmek üzere işleme alınır. Yasal yükümlülük, dolandırıcılık önleme veya finansal kayıt saklama zorunluluğu bulunan sınırlı kayıtlar gerektiği ölçüde tutulabilir ya da kullanıcı kimliğiyle bağlantısı kaldırılabilir.
+          </p>
+        </section>
       </div>
     </main>
   );

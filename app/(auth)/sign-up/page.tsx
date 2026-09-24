@@ -141,17 +141,17 @@ export default function SignUpPage() {
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-12 bg-[var(--ts-bg)] transition-colors relative overflow-hidden">
+    <div className="min-h-dvh flex items-center justify-center px-4 py-4 sm:py-6 bg-[var(--ts-bg)] transition-colors relative overflow-hidden">
       <div className="absolute -top-40 -right-40 w-96 h-96 bg-[var(--ts-brand)]/[0.10] rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-[var(--ts-teal)]/[0.07] rounded-full blur-3xl pointer-events-none" />
 
-      <div className="w-full max-w-md relative z-10">
-        <div className="rounded-[28px] border border-[var(--ts-border)] bg-[color:var(--ts-surface)]/95 backdrop-blur-xl p-8 sm:p-10 shadow-[var(--ts-shadow)] space-y-6">
+      <div className="relative z-10 mx-auto w-full max-w-[380px]">
+        <div className="space-y-5">
           <div className="text-center space-y-2">
             <OfficialBrandLogo
-              width={72}
+              width={48}
               priority
-              className="mx-auto mb-2"
+              className="mx-auto mb-3 !w-[min(52vw,190px)] max-w-full [&_img]:!w-full [&_svg]:!w-full"
             />
 
             <h1 className="text-2xl sm:text-3xl font-black text-slate-950 dark:text-white tracking-tight">

@@ -7,10 +7,14 @@ export default function MarketingLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader />
+    <div className="flex flex-col md:min-h-screen">
+      <div className="hidden md:block">
+        <SiteHeader />
+      </div>
       <main className="flex-1">{children}</main>
-      <SiteFooter />
+      <div className="hidden md:block">
+        <SiteFooter />
+      </div>
     </div>
   );
 }

@@ -15,11 +15,11 @@ import {
   Clock3,
   Crown,
   Loader2,
-  Medal,
-  RefreshCw,
-  Swords,
+  Scale,
   Trophy,
+  TrendingUp,
   X,
+  XCircle,
   Zap,
 } from "lucide-react";
 // @ts-ignore
@@ -32,7 +32,6 @@ const QUESTION_TIME = DUEL_RULES.secondsPerQuestion;
 const QUESTION_TIME_MS = QUESTION_TIME * 1000;
 const POINT_PER_CORRECT = DUEL_RULES.correctPoints;
 const MAX_QUESTIONS = DUEL_RULES.questionCount;
-const MAX_SCORE = DUEL_RULES.questionCount * DUEL_RULES.correctPoints;
 const HUMAN_SEARCH_SECONDS = DUEL_RULES.humanSearchSeconds;
 
 type DuelStatus =
@@ -52,6 +51,8 @@ type DuelState = {
   opponent_type: "human" | "system";
   total_questions: number;
   current_question: number;
+  user_score: number;
+  opponent_score: number;
   winner_id: string | null;
   winner_side: "player_one" | "player_two" | "system" | "draw" | null;
   started_at: string | null;
@@ -97,6 +98,94 @@ type FeedbackState = {
   title: string;
   text: string;
 };
+
+function DuelArenaIcon({
+  className = "h-4 w-4",
+}: {
+  className?: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <path
+        d="M8.3 6.4 5.7 3.8"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M15.7 6.4 18.3 3.8"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M9.2 7.3 4.3 12.2"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M14.8 7.3 19.7 12.2"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M9.7 11.6 5.9 15.4"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M14.3 11.6 18.1 15.4"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M11 9.5 7.8 6.3"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M13 9.5 16.2 6.3"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M10.2 14.2 7.1 17.3"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M13.8 14.2 16.9 17.3"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M9.3 19.1 11.3 17.1"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M14.7 19.1 12.7 17.1"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 function asArray<T>(
   value: T | T[] | null | undefined
@@ -262,6 +351,12 @@ function normalizeDuelState(
     current_question: Number(
       row?.current_question ?? 1
     ),
+    user_score: Number(
+      row?.user_score ?? 0
+    ),
+    opponent_score: Number(
+      row?.opponent_score ?? 0
+    ),
     winner_id: row?.winner_id
       ? String(row.winner_id)
       : null,
@@ -312,6 +407,7 @@ export default function DuelGamePage() {
   const [newRating, setNewRating] = useState<number | null>(null);
   const [rewardProcessed, setRewardProcessed] = useState(false);
   const [error, setError] = useState("");
+  const [questionLoadFailed, setQuestionLoadFailed] = useState(false);
 
   const mountedRef = useRef(true);
   const questionsRef = useRef<DuelQuestion[]>([]);
@@ -380,6 +476,7 @@ export default function DuelGamePage() {
     lastCountdownPulseRef.current = null;
     questionAdvanceNotBeforeRef.current = 0;
     streakQuestionRef.current = null;
+    setQuestionLoadFailed(false);
 
     if (scoreBurstTimerRef.current) {
       clearTimeout(scoreBurstTimerRef.current);
@@ -395,10 +492,14 @@ export default function DuelGamePage() {
     }
   }, [duelId]);
 
+  /*
+   * Görsel soru numarası local currentIndex'e bağlı tutulur.
+   * Server state/timing bir sonraki soruya local UI'dan birkaç ms önce
+   * geçtiğinde ekranın soru yükleme boş durumuna düşmesini önler.
+   * Soru değişimi moveToServerQuestion içinde tek seferde/atomik yapılır.
+   */
   const questionNumber = Math.max(
     1,
-    Math.floor(Number(duelState?.current_question ?? 1)),
-    Math.floor(Number(timing?.current_question ?? 1)),
     currentIndex + 1
   );
 
@@ -414,8 +515,8 @@ export default function DuelGamePage() {
   );
 
   const currentQuestion =
-    questionNumber >= 1 && questionNumber <= questions.length
-      ? questions[questionNumber - 1] ?? null
+    currentIndex >= 0 && currentIndex < questions.length
+      ? questions[currentIndex] ?? null
       : null;
 
   const progress =
@@ -439,21 +540,14 @@ export default function DuelGamePage() {
     [leaderboard]
   );
 
-  const opponentUserId = useMemo(() => {
-    if (!duelState || !user?.id) {
-      return null;
-    }
-
-    if (duelState.player_one_id === user.id) {
-      return duelState.player_two_id;
-    }
-
-    if (duelState.player_two_id === user.id) {
-      return duelState.player_one_id;
-    }
-
-    return null;
-  }, [duelState, user?.id]);
+  const opponentUserId =
+    duelState && user?.id
+      ? duelState.player_one_id === user.id
+        ? duelState.player_two_id
+        : duelState.player_two_id === user.id
+          ? duelState.player_one_id
+          : null
+      : null;
 
   const opponentLeaderboardEntry = useMemo(() => {
     if (!opponentUserId) {
@@ -478,10 +572,10 @@ export default function DuelGamePage() {
     duelState?.player_one_id === user?.id
       ? duelState?.player_two_name ??
         opponentLeaderboardEntry?.full_name ??
-        (!opponentUserId ? "Sistem Rakibi" : "Rakip")
+        "Rakip"
       : duelState?.player_one_name ??
         opponentLeaderboardEntry?.full_name ??
-        (!opponentUserId ? "Sistem Rakibi" : "Rakip");
+        "Rakip";
 
   const isSystemOpponent = Boolean(
     duelState &&
@@ -671,14 +765,34 @@ export default function DuelGamePage() {
     duelStateRef.current = safeNormalized;
 
     if (mountedRef.current) {
+      /*
+       * get_duel_state_authoritative sonucu; winner_side ile birlikte
+       * user_score / opponent_score değerlerini de aynı DB snapshot'ında
+       * döndürür. Önce skorları güncelle, sonra sonuç ekranını aç.
+       *
+       * Böylece sonuç "Mağlubiyet" iken ekranda geçici olarak 0 - 0
+       * görünmesi gibi stale-score tutarsızlığı oluşmaz.
+       */
+      setUserScore(
+        Number.isFinite(safeNormalized.user_score)
+          ? safeNormalized.user_score
+          : 0
+      );
+      setOpponentScore(
+        Number.isFinite(safeNormalized.opponent_score)
+          ? safeNormalized.opponent_score
+          : 0
+      );
+
       setDuelState(safeNormalized);
+
       if (
         safeNormalized.status === "finished" ||
         safeNormalized.status === "cancelled"
       ) {
-        setFinished(true);
         setWinnerId(safeNormalized.winner_id);
         setWaitingForOpponent(false);
+        setFinished(true);
       }
     }
 
@@ -1100,8 +1214,6 @@ export default function DuelGamePage() {
       const rpcQuestion = Number(raw?.current_question ?? 0);
       const rpcWinner = raw?.winner_id ? String(raw.winner_id) : null;
 
-      await loadScores();
-
       if (rpcStatus === "finished" || rpcStatus === "cancelled") {
         if (mountedRef.current) {
           setFinished(true);
@@ -1109,12 +1221,26 @@ export default function DuelGamePage() {
           setWaitingForOpponent(false);
           setFeedback(null);
         }
+
+        void loadScores();
+
         await loadState();
         await processReward();
         return;
       }
 
-      const freshState = await loadState();
+      /*
+       * Süre bittiğinde kritik yol:
+       * state + timing + skorları art arda beklemek yerine paralel al.
+       * Böylece server bir sonraki soruyu açtığı anda UI doğrudan
+       * moveToServerQuestion ile yeni soruya geçer.
+       */
+      const [freshState, freshTiming] = await Promise.all([
+        loadState(),
+        loadTiming(),
+        loadScores().then(() => null),
+      ]).then(([state, timing]) => [state, timing] as const);
+
       if (!freshState) return;
 
       if (
@@ -1131,7 +1257,6 @@ export default function DuelGamePage() {
         return;
       }
 
-      const freshTiming = await loadTiming();
       if (!freshTiming) return;
 
       const serverQuestion =
@@ -1225,71 +1350,43 @@ export default function DuelGamePage() {
       }
 
       try {
-        await touchPresence();
+        /*
+         * Cevap gönderimini gereksiz client-side preflight RPC'leriyle
+         * bekletme. submit_duel_answer zaten server-authoritative olarak
+         * aktif düello / aktif soru / süre doğrulamasını yapar.
+         *
+         * Presence güncellemesi kritik yolun dışında çalışır.
+         * Client gerçekten gerideyse mevcut "soru senkronizasyonu"
+         * recovery akışı aşağıda devreye girer.
+         */
+        void touchPresence();
 
-        const freshStateBeforeSubmit = await loadState();
-        if (
-          !freshStateBeforeSubmit ||
-          freshStateBeforeSubmit.status !== "active"
-        ) {
-          submittingRef.current = false;
-          isAnsweredRef.current = false;
-          if (mountedRef.current) {
-            setIsAnswered(false);
-            setAnswerLoading(false);
-          }
-          return;
-        }
+        const localTiming =
+          timingRef.current;
 
-        const freshTimingBeforeSubmit = await loadTiming();
-        const freshQuestionsBeforeSubmit = await loadQuestions();
-
-        const latestServerQuestionNumber = Math.max(
-          1,
-          Math.floor(
-            Number(freshStateBeforeSubmit.current_question ?? 1)
-          )
-        );
-
-        const localQuestionNumber = currentIndexRef.current + 1;
-
-        if (
-          latestServerQuestionNumber !== localQuestionNumber ||
-          latestServerQuestionNumber !== serverQuestionNumber
-        ) {
-          await syncToServerQuestion(
-            latestServerQuestionNumber,
-            freshTimingBeforeSubmit
-          );
-
-          submittingRef.current = false;
-          isAnsweredRef.current = false;
-
-          if (mountedRef.current) {
-            setIsAnswered(false);
-            setAnswerLoading(false);
-            setWaitingForOpponent(false);
-            setError("Soru süresi değişti. Güncel soru yüklendi.");
-          }
-          return;
-        }
-
-        serverQuestionNumber = latestServerQuestionNumber;
-        question = freshQuestionsBeforeSubmit[serverQuestionNumber - 1];
-
-        if (!question) {
-          throw new Error("Aktif düello sorusu istemcide bulunamadı.");
-        }
-
-        const startedAt = freshTimingBeforeSubmit?.question_started_at
-          ? new Date(freshTimingBeforeSubmit.question_started_at).getTime()
-          : questionStartedAtRef.current ?? Date.now();
+        const startedAt =
+          localTiming?.question_started_at
+            ? new Date(
+                localTiming.question_started_at
+              ).getTime()
+            : questionStartedAtRef.current ??
+              Date.now();
 
         const elapsed = Math.max(
           0,
-          Math.floor(Date.now() - startedAt)
+          Math.floor(
+            Date.now() -
+              (Number.isFinite(startedAt)
+                ? startedAt
+                : Date.now())
+          )
         );
-        const responseTimeMs = Math.min(QUESTION_TIME_MS, elapsed);
+
+        const responseTimeMs =
+          Math.min(
+            QUESTION_TIME_MS,
+            elapsed
+          );
 
         const { data, error: rpcError } = await supabase.rpc(
           "submit_duel_answer",
@@ -1420,7 +1517,7 @@ export default function DuelGamePage() {
           );
           setSelectedOption(answer);
           setIsAnswered(true);
-          questionAdvanceNotBeforeRef.current = Date.now() + 500;
+          questionAdvanceNotBeforeRef.current = Date.now() + 180;
 
           if (streakQuestionRef.current !== question.question_id) {
             streakQuestionRef.current = question.question_id;
@@ -1697,70 +1794,153 @@ export default function DuelGamePage() {
       const currentUser = await loadUser();
       if (!currentUser) return;
 
-      await Promise.all([loadLeaderboard(), loadScores()]);
+      /*
+       * Leaderboard ilk arena çizimi için kritik değil.
+       * Kritik yolu bloklamadan arka planda güncelle.
+       */
+      void loadLeaderboard();
 
-      const state = await loadState();
-      if (!state) return;
+      let freshState =
+        await loadState();
 
-      if (state.status === "waiting") {
-        const { data: matchData, error: matchError } = await supabase.rpc(
+      if (!freshState) {
+        return;
+      }
+
+      if (freshState.status === "waiting") {
+        /*
+         * Waiting ekranını eşleştirme RPC'si bitmeden göster.
+         * Böylece kullanıcı tam ekran spinner'da gereksiz beklemez.
+         */
+        if (mountedRef.current) {
+          setLoading(false);
+        }
+
+        const {
+          data: matchData,
+          error: matchError,
+        } = await supabase.rpc(
           "find_duel_match",
-          { p_user_id: currentUser.id }
+          {
+            p_user_id:
+              currentUser.id,
+          }
         );
 
         if (matchError) {
-          if (matchError.code !== "P0001") {
-            console.error("find_duel_match:", matchError);
+          if (
+            matchError.code !==
+            "P0001"
+          ) {
+            console.error(
+              "find_duel_match:",
+              matchError
+            );
           }
         } else {
-          const matchResult = firstRow<any>(matchData);
-          const matchedDuelId = matchResult?.duel_id
-            ? String(matchResult.duel_id)
-            : null;
+          const matchResult =
+            firstRow<any>(
+              matchData
+            );
 
-          if (matchedDuelId && matchedDuelId !== duelId) {
-            router.replace(`/duello/${matchedDuelId}`);
+          const matchedDuelId =
+            matchResult?.duel_id
+              ? String(
+                  matchResult.duel_id
+                )
+              : null;
+
+          if (
+            matchedDuelId &&
+            matchedDuelId !== duelId
+          ) {
+            router.replace(
+              `/duello/${matchedDuelId}`
+            );
             return;
           }
         }
+
+        /*
+         * find_duel_match aynı duel kaydını waiting -> matched
+         * durumuna taşımış olabilir; yalnız bu durumda tekrar oku.
+         */
+        freshState =
+          (await loadState()) ??
+          freshState;
       }
 
-      const freshState = (await loadState()) ?? state;
-
       if (
-        freshState.status === "matched" ||
-        freshState.status === "active" ||
-        freshState.status === "finished"
+        freshState.status ===
+          "matched" ||
+        freshState.status ===
+          "active" ||
+        freshState.status ===
+          "finished"
       ) {
-        const loaded = await loadQuestions();
-        const freshTiming = await loadTiming();
+        const [
+          loaded,
+          freshTiming,
+        ] = await Promise.all([
+          loadQuestions(),
+          loadTiming(),
+          loadScores(),
+        ]);
 
-        if (loaded.length >= freshState.current_question) {
+        if (
+          loaded.length >=
+          freshState.current_question
+        ) {
           await syncToServerQuestion(
             freshState.current_question,
             freshTiming
           );
         }
       } else {
-        await loadTiming();
+        /*
+         * Waiting state için timing ve skor kritik render yolunda değil.
+         */
+        void loadTiming();
+        void loadScores();
       }
 
-      if (freshState.question_started_at) {
-        const startedAt = new Date(
-          freshState.question_started_at
-        ).getTime();
-        if (Number.isFinite(startedAt)) {
-          questionStartedAtRef.current = startedAt;
+      if (
+        freshState.question_started_at
+      ) {
+        const startedAt =
+          new Date(
+            freshState.question_started_at
+          ).getTime();
+
+        if (
+          Number.isFinite(
+            startedAt
+          )
+        ) {
+          questionStartedAtRef.current =
+            startedAt;
         }
       }
 
-      if (freshState.status === "finished") {
+      if (
+        freshState.status ===
+        "finished"
+      ) {
         if (mountedRef.current) {
           setFinished(true);
-          setWinnerId(freshState.winner_id);
-          setWaitingForOpponent(false);
+          setWinnerId(
+            freshState.winner_id
+          );
+          setWaitingForOpponent(
+            false
+          );
         }
-        await processReward();
+
+        /*
+         * Sonuç ekranını ödül RPC'si tamamlanana kadar bloklama.
+         * Ödül/rating bilgisi geldiğinde state kendini günceller.
+         */
+        void processReward();
       }
     } catch (initializeError: any) {
       console.error("Duel initialize:", initializeError);
@@ -1995,9 +2175,15 @@ export default function DuelGamePage() {
 
   useEffect(() => {
     mountedRef.current = true;
-    void initialize();
+
+    const initializeTimer = window.setTimeout(() => {
+      if (mountedRef.current) {
+        void initialize();
+      }
+    }, 0);
 
     return () => {
+      window.clearTimeout(initializeTimer);
       mountedRef.current = false;
 
       if (timerRef.current) {
@@ -2036,6 +2222,59 @@ export default function DuelGamePage() {
       }
     };
   }, [initialize]);
+
+  useEffect(() => {
+    if (!isActive || loading || currentQuestion || questionLoadFailed) return;
+
+    let cancelled = false;
+
+    const recoverQuestions = async () => {
+      for (let attempt = 0; attempt < 3 && !cancelled; attempt += 1) {
+        try {
+          const loaded = await loadQuestions();
+          if (cancelled) return;
+
+          const serverQuestion = Math.max(
+            1,
+            Number(duelStateRef.current?.current_question ?? 1)
+          );
+          if (loaded.length >= serverQuestion) {
+            const freshTiming = await loadTiming();
+            if (cancelled) return;
+            await syncToServerQuestion(serverQuestion, freshTiming);
+            if (!cancelled) setError("");
+            return;
+          }
+        } catch (questionError) {
+          console.error("get_duel_questions:", questionError);
+        }
+
+        if (attempt < 2) {
+          await new Promise<void>((resolve) => {
+            setTimeout(resolve, 500);
+          });
+        }
+      }
+
+      if (!cancelled) {
+        setQuestionLoadFailed(true);
+        setError("Düellonun soruları sunucudan alınamadı.");
+      }
+    };
+
+    void recoverQuestions();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    isActive,
+    loading,
+    currentQuestion,
+    questionLoadFailed,
+    loadQuestions,
+    loadTiming,
+    syncToServerQuestion,
+  ]);
 
   useEffect(() => {
     if (!duelId) return;
@@ -2674,27 +2913,7 @@ export default function DuelGamePage() {
     };
   }, [error]);
 
-  if (loading) {
-    return (
-      <main className="min-h-screen bg-[var(--ts-bg)] text-[var(--ts-text)]">
-        <div className="flex min-h-screen items-center justify-center">
-          <div className="flex flex-col items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--ts-brand)]/20 bg-[var(--ts-brand-soft)]">
-              <Loader2 className="h-7 w-7 animate-spin text-[var(--ts-brand)]" />
-            </div>
-            <div className="text-center">
-              <p className="font-semibold">Düello hazırlanıyor</p>
-              <p className="mt-1 text-sm text-[var(--ts-text-secondary)]">
-                Rakibin ve soruların hazırlanıyor...
-              </p>
-            </div>
-          </div>
-        </div>
-      </main>
-    );
-  }
-
-  if (error && !duelState) {
+  if (!loading && error && !duelState) {
     return (
       <main className="min-h-screen bg-[var(--ts-bg)] px-4 py-8 text-[var(--ts-text)]">
         <div className="mx-auto flex min-h-[80vh] max-w-xl items-center justify-center">
@@ -2720,256 +2939,167 @@ export default function DuelGamePage() {
     );
   }
 
-  if (!isFinished && isWaitingMatch) {
+  const waitingForQuestions = isActive && !currentQuestion && !questionLoadFailed;
+
+  if (!isFinished && (loading || isWaitingMatch || isMatched || waitingForQuestions)) {
+    const connecting = loading && !isWaitingMatch && !isMatched;
     const waitingRating =
       currentLeaderboardEntry?.duel_rating ?? DUEL_RULES.initialRating;
 
+    const playerInitial =
+      currentPlayerName
+        .trim()
+        .charAt(0)
+        .toLocaleUpperCase("tr-TR") || "S";
+
     return (
-      <main className="min-h-screen bg-[var(--ts-bg)] text-[var(--ts-text)]">
-        <div className="pointer-events-none fixed inset-0 hidden overflow-hidden">
-          <div className="absolute left-1/2 top-[12%] h-72 w-72 -translate-x-1/2 rounded-full bg-[#C1A15D]/[0.10] blur-3xl" />
-          <div className="absolute bottom-[12%] right-[-25%] h-72 w-72 rounded-full bg-[#C1A15D]/[0.06] blur-3xl" />
-        </div>
+      <main className="min-h-screen bg-[var(--ts-bg)] px-4 py-8 text-[var(--ts-text)]">
+        <div className="mx-auto flex min-h-[80vh] w-full max-w-[440px] items-center justify-center">
+          <section className="relative w-full overflow-hidden rounded-[24px] bg-[linear-gradient(135deg,#0E467C_0%,#0B5A86_58%,#117C91_100%)] p-5 text-white shadow-[0_18px_40px_-32px_rgba(9,58,102,0.78)] sm:p-6">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-14 -top-16 h-40 w-40 rounded-full bg-white/[0.08] blur-2xl"
+            />
 
-        <div className="relative mx-auto flex min-h-screen max-w-xl flex-col px-4 pb-[calc(104px+env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-8">
-          <div className="flex items-center justify-between gap-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--ts-brand)]/15 bg-[var(--ts-brand-soft)] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--ts-brand)]">
-              <Swords className="h-3.5 w-3.5" />
-              Düello Arenası
-            </div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ts-border)] bg-[var(--ts-surface)] px-2.5 py-2 text-[9px] font-bold text-[#159A9C]">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#159A9C]" />
-              Eşleştirme aktif
-            </div>
-          </div>
+            <div className="relative">
+              <div className="flex items-center justify-between gap-3">
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.10] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#C7E4EF]">
+                  <DuelArenaIcon className="h-3.5 w-3.5" />
+                  Düello Arenası
+                </div>
 
-          <div className="flex flex-1 items-center justify-center py-7">
-            <section className="relative w-full overflow-hidden rounded-[22px] border border-[var(--ts-border)] bg-[var(--ts-surface)] px-5 py-7 shadow-[var(--ts-shadow)]">
-              <div className="pointer-events-none absolute hidden -right-20 -top-24 h-64 w-64 rounded-full bg-[#C1A15D]/[0.10] blur-3xl" />
-              <div className="pointer-events-none absolute hidden -bottom-24 -left-20 h-56 w-56 rounded-full bg-[#C1A15D]/[0.06] blur-3xl" />
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.08] px-2.5 py-1.5 text-[9px] font-semibold text-[#D8EEF4]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#74D3D6] motion-safe:animate-pulse" />
+                  {connecting
+                    ? "Bağlantı kuruluyor"
+                    : waitingForQuestions
+                      ? "Düello açılıyor"
+                    : isMatched
+                      ? "Eşleşme tamamlandı"
+                      : "Eşleştirme aktif"}
+                </div>
+              </div>
 
-              <div className="relative">
-                <div className="mx-auto flex h-[92px] w-[92px] items-center justify-center">
-                  <div className="absolute h-[92px] w-[92px] animate-ping rounded-full border border-[var(--ts-brand)]/10" />
-                  <div className="absolute h-[72px] w-[72px] rounded-full border border-[var(--ts-brand)]/15 bg-[var(--ts-brand-soft)]" />
-                  <div className="relative flex h-14 w-14 items-center justify-center rounded-[18px] border border-[var(--ts-brand)]/20 bg-[var(--ts-brand-soft)] text-[var(--ts-brand)]">
-                    <Swords className="h-6 w-6" />
+              <div className="mt-5 text-center">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#BFEAF2]">
+                  {connecting
+                    ? "Düello açılıyor"
+                    : waitingForQuestions
+                      ? "Rakip bulundu"
+                    : isMatched
+                      ? "Rakip bulundu"
+                      : "Rakip aranıyor"}
+                </p>
+
+                <h1 className="mt-2 text-[21px] font-extrabold tracking-[-0.025em] text-white">
+                  {connecting
+                    ? "Eşleşme kontrol ediliyor"
+                    : waitingForQuestions
+                      ? "İlk soru açılıyor"
+                    : isMatched
+                      ? "İlk soru açılıyor"
+                      : "Rakip aranıyor"}
+                </h1>
+                <p className="mt-2 text-[11px] font-medium text-white/[0.75]" aria-live="polite">
+                  {connecting
+                    ? "Mevcut düellon kontrol ediliyor."
+                    : waitingForQuestions
+                      ? "Karşılaşma başlıyor."
+                    : isMatched
+                      ? "Rakip bulundu; karşılaşma başlıyor."
+                      : "Rakip bulunduğunda sorular doğrudan açılacak."}
+                </p>
+              </div>
+
+              <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-stretch gap-3">
+                <div className="min-w-0 rounded-[16px] border border-white/[0.14] bg-white/[0.96] p-3 text-center text-[var(--ts-text)]">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#EDF4FC] text-sm font-extrabold text-[#0E467C]">
+                    {playerInitial}
+                  </div>
+
+                  <p className="mt-2 truncate text-[11px] font-bold">
+                    {connecting ? "Sen" : currentPlayerName}
+                  </p>
+
+                  <p className="mt-1 text-[10px] font-semibold tabular-nums text-[var(--ts-text-secondary)]">
+                    {connecting ? "Rating kontrol ediliyor" : `${waitingRating} Rating`}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-center">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.14] bg-white/[0.10] text-[10px] font-extrabold text-white">
+                    VS
                   </div>
                 </div>
 
-                <div className="mt-5 text-center">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--ts-brand)]">
-                    Rakip aranıyor
-                  </p>
-                  <h1 className="mt-2 text-[26px] font-extrabold tracking-[-0.035em] text-[var(--ts-text)]">
-                    Dengeli eşleşme hazırlanıyor
-                  </h1>
-                  <p className="mx-auto mt-3 max-w-sm text-[12px] font-medium leading-5 text-[var(--ts-text-secondary)]">
-                    Önce gerçek oyuncu aranır. Yaklaşık {HUMAN_SEARCH_SECONDS} saniye içinde eşleşme olmazsa sistem rakibi devreye girebilir.
-                  </p>
-                </div>
-
-                <div className="mx-auto mt-6 flex max-w-[290px] items-center justify-center gap-1.5">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--ts-brand)]/25" />
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--ts-brand)]/25 [animation-delay:180ms]" />
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--ts-brand)]/25 [animation-delay:360ms]" />
-                </div>
-
-                <div className="mt-6 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-4 py-3.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--ts-text-secondary)]">
-                        Senin ratingin
-                      </p>
-                      <div className="mt-1 flex items-baseline gap-1.5">
-                        <span className="text-2xl font-extrabold tracking-[-0.03em] text-[var(--ts-text)]">
-                          {waitingRating}
-                        </span>
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-[var(--ts-brand)]">
-                          Rating
-                        </span>
+                <div
+                  className={[
+                    "min-w-0 rounded-[16px] p-3 text-center",
+                    isMatched || waitingForQuestions
+                      ? "border border-white/[0.14] bg-white/[0.96] text-[var(--ts-text)]"
+                      : "border border-dashed border-white/[0.28] bg-white/[0.10] text-white",
+                  ].join(" ")}
+                >
+                  {isMatched || waitingForQuestions ? (
+                    <>
+                      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#E8F7F8] text-sm font-extrabold text-[#117C91]">
+                        {opponentPlayerName
+                          .trim()
+                          .charAt(0)
+                          .toLocaleUpperCase("tr-TR") || "R"}
                       </div>
-                    </div>
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--ts-brand)]/15 bg-[var(--ts-brand-soft)] text-[var(--ts-brand)]">
-                      <Crown className="h-4.5 w-4.5" />
-                    </div>
-                  </div>
-                </div>
 
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  <div className="rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-2 py-3 text-center">
-                    <p className="text-[9px] font-bold uppercase tracking-wider text-[var(--ts-text-secondary)]">
-                      Soru
-                    </p>
-                    <p className="mt-1 text-[16px] font-extrabold text-[var(--ts-text)]">
-                      {MAX_QUESTIONS}
-                    </p>
-                  </div>
-                  <div className="rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-2 py-3 text-center">
-                    <p className="text-[9px] font-bold uppercase tracking-wider text-[var(--ts-text-secondary)]">
-                      Süre
-                    </p>
-                    <p className="mt-1 text-[16px] font-extrabold text-[var(--ts-text)]">
-                      {QUESTION_TIME} sn
-                    </p>
-                  </div>
-                  <div className="rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-2 py-3 text-center">
-                    <p className="text-[9px] font-bold uppercase tracking-wider text-[var(--ts-text-secondary)]">
-                      Doğru
-                    </p>
-                    <p className="mt-1 text-[16px] font-extrabold text-[var(--ts-brand)]">
-                      +{POINT_PER_CORRECT}
-                    </p>
-                  </div>
-                </div>
+                      <p className="mt-2 truncate text-[11px] font-bold">
+                        {opponentPlayerName}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-white/[0.10]">
+                        <Loader2 className="h-4 w-4 animate-spin text-[#BFEAF2]" />
+                      </div>
 
-                <div className="mt-4 flex items-center gap-3 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-3.5 py-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--ts-brand-soft)]">
-                    <RefreshCw className="h-4 w-4 animate-spin text-[var(--ts-brand)]" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-bold text-[var(--ts-text)]">
-                      İnsan rakip aranıyor
-                    </p>
-                    <p className="mt-0.5 text-[9px] font-medium text-[var(--ts-text-secondary)]">
-                      Eşleşme uzarsa sistem rakibi sunucu tarafından atanabilir.
-                    </p>
-                  </div>
+                      <p className="mt-2 text-[11px] font-bold text-white">
+                        {connecting ? "Eşleşme kontrol ediliyor" : "Rakip aranıyor…"}
+                      </p>
+                    </>
+                  )}
                 </div>
+              </div>
 
+              <div className="mt-5 rounded-xl border border-white/[0.10] bg-white/[0.08] px-3 py-2.5 text-center">
+                <p className="text-[11px] font-semibold tabular-nums text-[#D8EEF4]">
+                  {MAX_QUESTIONS} soru
+                  {" · "}
+                  {QUESTION_TIME} sn
+                </p>
+              </div>
+
+              <div className="mt-3 flex items-center justify-center gap-2 text-[10px] font-semibold" aria-label="Düello aşamaları">
+                <span className={connecting ? "text-white" : "text-white/[0.55]"}>Bağlan</span>
+                <span aria-hidden="true" className="text-white/[0.4]">→</span>
+                <span className={!connecting && isWaitingMatch ? "text-white" : "text-white/[0.55]"}>Rakip ara</span>
+                <span aria-hidden="true" className="text-white/[0.4]">→</span>
+                <span className={isMatched || waitingForQuestions ? "text-white" : "text-white/[0.55]"}>İlk soru</span>
+              </div>
+
+              {!connecting && !isMatched && !waitingForQuestions ? (
                 <button
                   type="button"
                   onClick={handleCancelWaiting}
                   disabled={answerLoading}
-                  className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-4 text-[11px] font-bold text-[var(--ts-text-secondary)] transition hover:bg-[var(--ts-surface-soft)] active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/[0.16] bg-white/[0.95] text-[12px] font-bold text-[#0E467C] transition-[background-color,transform] hover:bg-white active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {answerLoading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <X className="h-4 w-4" />
+                    <X className="h-4 w-4" strokeWidth={1.8} />
                   )}
                   Aramayı İptal Et
                 </button>
-              </div>
-            </section>
-          </div>
-        </div>
-      </main>
-    );
-  }
-
-  if (!isFinished && isMatched) {
-    const myRating =
-      currentLeaderboardEntry?.duel_rating ?? DUEL_RULES.initialRating;
-    const opponentRating =
-      opponentLeaderboardEntry?.duel_rating ?? DUEL_RULES.initialRating;
-
-    return (
-      <main className="min-h-screen bg-[var(--ts-bg)] text-[var(--ts-text)]">
-        <div className="pointer-events-none fixed inset-0 hidden overflow-hidden">
-          <div className="absolute left-[-25%] top-[18%] h-72 w-72 rounded-full bg-[#C1A15D]/[0.08] blur-3xl" />
-          <div className="absolute right-[-25%] top-[18%] h-72 w-72 rounded-full bg-[#C1A15D]/[0.08] blur-3xl" />
-        </div>
-
-        <div className="relative mx-auto flex min-h-screen max-w-xl flex-col px-4 pb-[calc(104px+env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-8">
-          <div className="flex items-center justify-between gap-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--ts-brand)]/15 bg-[var(--ts-brand-soft)] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--ts-brand)]">
-              <Swords className="h-3.5 w-3.5" />
-              Düello Arenası
+              ) : null}
             </div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ts-border)] bg-[var(--ts-surface)] px-2.5 py-2 text-[9px] font-bold text-[#159A9C]">
-              <Check className="h-3.5 w-3.5" />
-              {isSystemOpponent ? "Sistem Rakibi" : "Rakip bulundu"}
-            </div>
-          </div>
-
-          <div className="flex flex-1 items-center justify-center py-7">
-            <section className="relative w-full overflow-hidden rounded-[22px] border border-[var(--ts-border)] bg-[var(--ts-surface)] px-5 py-7 shadow-[var(--ts-shadow)]">
-              <div className="pointer-events-none absolute hidden left-1/2 top-0 h-56 w-56 -translate-x-1/2 rounded-full bg-[#C1A15D]/[0.08] blur-3xl" />
-
-              <div className="relative">
-                <div className="text-center">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#159A9C]">
-                    Eşleşme tamamlandı
-                  </p>
-                  <h1 className="mt-2 text-[26px] font-extrabold tracking-[-0.035em] text-[var(--ts-text)]">
-                    Arena hazır
-                  </h1>
-                  <p className="mx-auto mt-2 max-w-sm text-[12px] font-medium leading-5 text-[var(--ts-text-secondary)]">
-                    Aynı {MAX_QUESTIONS} soruda karşı karşıyasınız. Düello başlıyor.
-                  </p>
-                </div>
-
-                <div className="mt-7 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-                  <div className="min-w-0 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-3 py-4 text-center">
-                    <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--ts-brand)]/15 bg-[var(--ts-brand-soft)] text-[var(--ts-brand)]">
-                      <Crown className="h-5 w-5" />
-                    </div>
-                    <p className="mt-3 truncate text-[12px] font-bold text-[var(--ts-text)]">
-                      {currentPlayerName}
-                    </p>
-                    <p className="mt-1 text-[10px] font-semibold text-[var(--ts-text-secondary)]">
-                      {myRating} rating
-                    </p>
-                  </div>
-
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--ts-brand)]/20 bg-[var(--ts-brand-soft)] text-[18px] font-extrabold tracking-[-0.04em] text-[var(--ts-brand)]">
-                    VS
-                  </div>
-
-                  <div className="min-w-0 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-3 py-4 text-center">
-                    <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] text-[var(--ts-text-secondary)]">
-                      <Swords className="h-5 w-5" />
-                    </div>
-                    <p className="mt-3 truncate text-[12px] font-bold text-[var(--ts-text)]">
-                      {opponentPlayerName}
-                    </p>
-                    <p className="mt-1 text-[10px] font-semibold text-[var(--ts-text-secondary)]">
-                      {isSystemOpponent
-                        ? "Sistem eşleşmesi"
-                        : `${opponentRating} rating`}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-5 grid grid-cols-3 gap-2">
-                  <div className="rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-2 py-3 text-center">
-                    <p className="text-[9px] font-bold uppercase tracking-wider text-[var(--ts-text-secondary)]">
-                      Soru
-                    </p>
-                    <p className="mt-1 text-[16px] font-extrabold text-[var(--ts-text)]">
-                      {MAX_QUESTIONS}
-                    </p>
-                  </div>
-                  <div className="rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-2 py-3 text-center">
-                    <p className="text-[9px] font-bold uppercase tracking-wider text-[var(--ts-text-secondary)]">
-                      Süre
-                    </p>
-                    <p className="mt-1 text-[16px] font-extrabold text-[var(--ts-text)]">
-                      {QUESTION_TIME} sn
-                    </p>
-                  </div>
-                  <div className="rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-2 py-3 text-center">
-                    <p className="text-[9px] font-bold uppercase tracking-wider text-[var(--ts-text-secondary)]">
-                      Doğru
-                    </p>
-                    <p className="mt-1 text-[16px] font-extrabold text-[var(--ts-brand)]">
-                      +{POINT_PER_CORRECT}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-5 overflow-hidden rounded-full bg-[var(--ts-surface-soft)]">
-                  <div className="h-1.5 w-full origin-left animate-[pulse_700ms_ease-in-out_infinite] rounded-full bg-[var(--ts-brand)]/25" />
-                </div>
-
-                <div className="mt-3 flex items-center justify-center gap-2 text-[10px] font-bold text-[var(--ts-text-secondary)]">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--ts-brand)]" />
-                  Maç başlıyor
-                </div>
-              </div>
-            </section>
-          </div>
+          </section>
         </div>
       </main>
     );
@@ -2980,41 +3110,17 @@ export default function DuelGamePage() {
       <main className="min-h-screen bg-[var(--ts-bg)] px-4 py-8 text-[var(--ts-text)]">
         <div className="mx-auto flex min-h-[80vh] max-w-xl items-center justify-center">
           <div className="w-full rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-8 text-center shadow-[var(--ts-shadow)]">
-            <Loader2 className="mx-auto h-8 w-8 animate-spin text-[var(--ts-brand)]" />
-            <h1 className="mt-5 text-xl font-bold">Sorular hazırlanıyor</h1>
+            <h1 className="text-xl font-bold">Düello açılamadı</h1>
             <p className="mt-2 text-sm text-[var(--ts-text-secondary)]">
-              Düello soruları server üzerinden yükleniyor.
+              {error || "Düello verileri alınamadı."}
             </p>
             <button
               type="button"
-              onClick={async () => {
-                try {
-                  const state = await loadState();
-                  const loaded = await loadQuestions();
-                  const freshTiming = await loadTiming();
-
-                  if (
-                    state &&
-                    loaded.length >= state.current_question
-                  ) {
-                    await syncToServerQuestion(
-                      state.current_question,
-                      freshTiming
-                    );
-                  }
-                  await loadScores();
-                } catch (loadError: any) {
-                  if (mountedRef.current) {
-                    setError(
-                      loadError?.message ?? "Sorular yüklenemedi."
-                    );
-                  }
-                }
-              }}
+              onClick={() => router.replace("/duello")}
               className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[var(--ts-brand)] px-5 py-3 text-sm font-bold text-white transition hover:bg-[var(--ts-brand-pressed)]"
             >
-              <RefreshCw className="h-4 w-4" />
-              Yenile
+              <ArrowLeft className="h-4 w-4" />
+              Düelloya dön
             </button>
           </div>
         </div>
@@ -3023,13 +3129,15 @@ export default function DuelGamePage() {
   }
 
   if (isFinished) {
-    const isCancelled = duelState?.status === "cancelled";
+    const isCancelled =
+      duelState?.status === "cancelled";
 
     const didWin =
       !isCancelled &&
       (
         winnerId === user?.id ||
-        (isSystemOpponent && duelState?.winner_side === "player_one")
+        (isSystemOpponent &&
+          duelState?.winner_side === "player_one")
       );
 
     const isDraw =
@@ -3037,7 +3145,9 @@ export default function DuelGamePage() {
       duelState?.status === "finished" &&
       (
         duelState?.winner_side === "draw" ||
-        (!isSystemOpponent && !winnerId && !duelState?.winner_side)
+        (!isSystemOpponent &&
+          !winnerId &&
+          !duelState?.winner_side)
       );
 
     const displayedRating =
@@ -3045,527 +3155,623 @@ export default function DuelGamePage() {
       currentLeaderboardEntry?.duel_rating ??
       DUEL_RULES.initialRating;
 
-    const resultLeague = getDuelLeague(displayedRating);
+    const resultLeague =
+      getDuelLeague(
+        displayedRating
+      );
 
-    const resultTitle = isCancelled
-      ? "Düello iptal edildi"
-      : isDraw
-        ? "Berabere"
-        : didWin
-          ? "Düelloyu kazandın"
-          : "Düello sona erdi";
+    const userLedOnScore =
+      userScore > opponentScore;
 
-    const resultSubtitle = isCancelled
-      ? "Bu eşleşme tamamlanmadan kapandı."
-      : isDraw
-        ? "İki oyuncu da aynı puanda bitirdi."
-        : didWin
-          ? "Rakibinden daha yüksek skorla tamamladın."
-          : "Bu kez rakibin üstün geldi.";
+    const opponentLedOnScore =
+      opponentScore > userScore;
+
+    const scoresAreEqual =
+      userScore === opponentScore;
+
+    const resultTitle =
+      isCancelled
+        ? "Düello İptal Edildi"
+        : isDraw
+          ? "Berabere Bitti"
+          : didWin
+            ? "Düelloyu Kazandın!"
+            : "Düello Sona Erdi";
+
+    /*
+     * Sonuç authoritative winner_side üzerinden belirlenmeye devam eder.
+     * Ancak açıklama, ekranda görünen skorla çelişen bir üstünlük iddiası
+     * üretmez. Örn. skor 0-0 iken "rakibin üstün geldi" yazılmaz.
+     */
+    const resultSubtitle =
+      isCancelled
+        ? "Eşleşme tamamlanmadan kapandı."
+        : isDraw
+          ? "İki taraf da eşit puan aldı."
+          : didWin
+            ? userLedOnScore
+              ? "Rakibinden daha yüksek puanla karşılaşmayı tamamladın."
+              : scoresAreEqual
+                ? "Karşılaşma senin lehine sonuçlandı."
+                : "Karşılaşma senin lehine sonuçlandı."
+            : opponentLedOnScore
+              ? "Rakip daha yüksek puanla karşılaşmayı tamamladı."
+              : scoresAreEqual
+                ? "Skor eşit olmasına rağmen karşılaşma rakip lehine sonuçlandı."
+                : "Karşılaşma rakip lehine sonuçlandı.";
+
+    const resultStatus =
+      isCancelled
+        ? "İptal"
+        : isDraw
+          ? "Beraberlik"
+          : didWin
+            ? "Galibiyet"
+            : "Mağlubiyet";
+
+    const resultIcon = isCancelled ? (
+      <XCircle
+        className="h-6 w-6 text-white"
+        strokeWidth={1.8}
+      />
+    ) : isDraw ? (
+      <Scale
+        className="h-6 w-6 text-[#BFEAF2]"
+        strokeWidth={1.8}
+      />
+    ) : didWin ? (
+      <Trophy
+        className="h-6 w-6 text-[#F4C466]"
+        strokeWidth={1.8}
+      />
+    ) : (
+      <DuelArenaIcon className="h-6 w-6 text-white" />
+    );
 
     return (
-      <main className="min-h-screen bg-[var(--ts-bg)] text-[var(--ts-text)]">
-        <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 py-5 sm:px-6">
-          <div className="flex items-center justify-between">
-            <Link
-              href="/duello"
-              className="inline-flex items-center gap-2 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3 py-2 text-sm font-medium transition hover:bg-[var(--ts-surface-soft)]"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Arena
-            </Link>
+      <main className="min-h-screen bg-[var(--ts-bg)] px-4 py-4 text-[var(--ts-text)]">
+        <div className="mx-auto flex min-h-[calc(100vh-2rem)] w-full max-w-xl items-center justify-center">
+          <section className="w-full overflow-hidden rounded-[20px] border border-[var(--ts-border)] bg-[var(--ts-surface)] shadow-[var(--ts-shadow)]">
+            <div className="relative bg-[linear-gradient(135deg,#0E467C_0%,#0B5A86_58%,#117C91_100%)] px-4 py-4 text-center text-white sm:px-5 sm:py-5">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-white/[0.08] blur-2xl"
+              />
 
-            <div className="inline-flex items-center gap-2 rounded-xl border border-[var(--ts-brand)]/20 bg-[var(--ts-brand-soft)] px-3 py-2 text-xs font-bold uppercase tracking-[0.14em] text-[var(--ts-brand)]">
-              <Trophy className="h-4 w-4" />
-              Sonuç
+              <div className="relative">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-white/[0.14] bg-white/[0.10]">
+                  {resultIcon}
+                </div>
+
+                <h1 className="mt-3 text-[24px] font-extrabold tracking-[-0.03em] text-white sm:text-[26px]">
+                  {resultTitle}
+                </h1>
+
+                <p className="mx-auto mt-1.5 max-w-sm text-[12px] leading-[1.45] text-white/[0.68]">
+                  {resultSubtitle}
+                </p>
+              </div>
             </div>
-          </div>
 
-          <div className="flex flex-1 items-center justify-center py-10">
-            <div className="w-full max-w-3xl">
-              <div className="overflow-hidden rounded-[24px] border border-[var(--ts-border)] bg-[var(--ts-surface)] shadow-[var(--ts-shadow)]">
-                <div className="bg-[var(--ts-surface)] p-8 text-center sm:p-12">
-                  <div
-                    className={[
-                      "mx-auto flex h-24 w-24 items-center justify-center rounded-[2rem] border",
-                      didWin
-                        ? "border-[var(--ts-brand)]/30 bg-[var(--ts-brand-soft)]"
-                        : "border-black/10 bg-black/[0.03] dark:border-white/10 dark:bg-white/[0.04]",
-                    ].join(" ")}
-                  >
-                    {didWin ? (
-                      <Trophy className="h-11 w-11 text-[var(--ts-brand)]" />
-                    ) : (
-                      <Medal className="h-11 w-11 text-[var(--ts-text-secondary)]" />
-                    )}
+            <div className="grid grid-cols-3 border-b border-[var(--ts-border)]">
+              <div className="px-3 py-3 text-center">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--ts-text-secondary)]">
+                  Sen
+                </p>
+                <p className="mt-0.5 text-[20px] font-extrabold tabular-nums text-[#0E467C]">
+                  {userScore}
+                </p>
+              </div>
+
+              <div className="border-x border-[var(--ts-border)] px-3 py-3 text-center">
+                <p className="truncate text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--ts-text-secondary)]">
+                  {isSystemOpponent
+                    ? "Rakip"
+                    : opponentPlayerName}
+                </p>
+                <p className="mt-0.5 text-[20px] font-extrabold tabular-nums text-[#117C91]">
+                  {opponentScore}
+                </p>
+              </div>
+
+              <div className="px-3 py-3 text-center">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--ts-text-secondary)]">
+                  Durum
+                </p>
+                <p className="mt-1 text-[13px] font-extrabold">
+                  {resultStatus}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid gap-2.5 p-4 sm:grid-cols-3 sm:p-4">
+              <div className="rounded-[14px] border border-[#C7E4EF] bg-[#F4FAFC] p-3 dark:border-[#74D3D6]/20 dark:bg-[#117C91]/[0.06]">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E8F7F8] text-[#117C91] dark:bg-[#74D3D6]/10 dark:text-[#7DD8E1]">
+                    <Zap
+                      className="h-4 w-4"
+                      strokeWidth={1.8}
+                    />
                   </div>
 
-                  <p className="mt-7 text-xs font-bold uppercase tracking-[0.18em] text-[var(--ts-brand)]">
-                    Düello tamamlandı
-                  </p>
-
-                  <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-5xl">
-                    {resultTitle}
-                  </h1>
-
-                  <p className="mx-auto mt-4 max-w-md text-sm leading-6 text-[var(--ts-text-secondary)]">
-                    {resultSubtitle}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 border-y border-[var(--ts-border)] sm:grid-cols-3">
-                  <div className="p-6 text-center">
-                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--ts-text-secondary)]">
-                      Sen
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold text-[var(--ts-text-secondary)]">
+                      Ödül
                     </p>
-                    <p className="mt-2 text-3xl font-black">{userScore}</p>
-                  </div>
-
-                  <div className="border-l border-[var(--ts-border)] p-6 text-center">
-                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--ts-text-secondary)]">
-                      {isSystemOpponent ? "Sistem Rakibi" : opponentPlayerName}
-                    </p>
-                    <p className="mt-2 text-3xl font-black">{opponentScore}</p>
-                  </div>
-
-                  <div className="col-span-2 border-t border-[var(--ts-border)] p-6 text-center sm:col-span-1 sm:border-l sm:border-t-0">
-                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--ts-text-secondary)]">
-                      Durum
-                    </p>
-                    <p className="mt-2 text-lg font-black">
+                    <p className="mt-0.5 truncate text-[16px] font-extrabold text-[#0E467C] dark:text-[#BFEAF2]">
                       {isCancelled
-                        ? "İptal"
-                        : isDraw
-                          ? "Beraberlik"
-                          : didWin
-                            ? "Galibiyet"
-                            : "Mağlubiyet"}
+                        ? "—"
+                        : rewardAmount > 0
+                          ? `+${rewardAmount} Kredi`
+                          : "Ödül yok"}
                     </p>
                   </div>
                 </div>
+              </div>
 
-                <div className="grid gap-4 p-6 sm:grid-cols-3 sm:p-8">
-                  <div className="rounded-2xl border border-amber-300/40 bg-amber-50/60 p-5 dark:border-amber-400/15 dark:bg-amber-400/[0.06]">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
-                        <Zap className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold text-[var(--ts-text-secondary)]">
-                          Ödül
-                        </p>
-                        <p className="mt-0.5 text-xl font-black">
-                          {isCancelled ? "—" : `+${rewardAmount} Kredi`}
-                        </p>
-                      </div>
-                    </div>
+              <div className="rounded-[14px] border border-[var(--ts-border)] bg-[var(--ts-bg)] p-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EDF4FC]">
+                    <Crown
+                      className="h-[18px] w-[18px] text-[#0E5A86]"
+                      strokeWidth={1.8}
+                    />
                   </div>
 
-                  <div className="rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] p-5">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--ts-brand-soft)]">
-                        <Crown className="h-5 w-5 text-[var(--ts-brand)]" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold text-[var(--ts-text-secondary)]">
-                          Rating
-                        </p>
-                        <p className="mt-0.5 text-xl font-black">
-                          {displayedRating}
-                        </p>
-                        <p className="mt-0.5 text-[10px] font-bold text-[var(--ts-brand)]">
-                          {resultLeague.name} ligi
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] p-5">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--ts-brand-soft)]">
-                        <Medal className="h-5 w-5 text-[var(--ts-brand)]" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold text-[var(--ts-text-secondary)]">
-                          Rating değişimi
-                        </p>
-                        <p
-                          className={[
-                            "mt-0.5 text-xl font-black",
-                            ratingChange > 0
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : ratingChange < 0
-                                ? "text-red-600 dark:text-red-400"
-                                : "",
-                          ].join(" ")}
-                        >
-                          {isCancelled
-                            ? "—"
-                            : ratingChange > 0
-                              ? `+${ratingChange}`
-                              : ratingChange}
-                        </p>
-                      </div>
-                    </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold text-[var(--ts-text-secondary)]">
+                      Rating
+                    </p>
+                    <p className="mt-0.5 text-[16px] font-extrabold tabular-nums">
+                      {displayedRating}
+                    </p>
+                    <p className="mt-0.5 truncate text-[9px] font-bold text-[#0E5A86]">
+                      {resultLeague.name} ligi
+                    </p>
                   </div>
                 </div>
+              </div>
 
-                <div className="flex flex-col gap-3 border-t border-[var(--ts-border)] p-6 sm:flex-row sm:p-8">
-                  <button
-                    type="button"
-                    onClick={() => router.push("/duello")}
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[var(--ts-brand-pressed)]"
-                  >
-                    <Swords className="h-4 w-4" />
-                    Yeni düello
-                  </button>
+              <div className="rounded-[14px] border border-[var(--ts-border)] bg-[var(--ts-bg)] p-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E8F7F8]">
+                    <TrendingUp
+                      className="h-[18px] w-[18px] text-[#117C91]"
+                      strokeWidth={1.8}
+                    />
+                  </div>
 
-                  <Link
-                    href="/duello/siralama"
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-5 py-3.5 text-sm font-bold transition hover:bg-[var(--ts-surface-soft)]"
-                  >
-                    <Trophy className="h-4 w-4" />
-                    Sıralama
-                  </Link>
-
-                  <Link
-                    href="/panel"
-                    className="inline-flex flex-1 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-5 py-3.5 text-sm font-bold transition hover:bg-[var(--ts-surface-soft)]"
-                  >
-                    Panele dön
-                  </Link>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold text-[var(--ts-text-secondary)]">
+                      Rating değişimi
+                    </p>
+                    <p
+                      className={[
+                        "mt-0.5 text-[16px] font-extrabold tabular-nums",
+                        ratingChange > 0
+                          ? "text-[#059669]"
+                          : ratingChange < 0
+                            ? "text-[#C85C5C]"
+                            : "text-[var(--ts-text-secondary)]",
+                      ].join(" ")}
+                    >
+                      {isCancelled
+                        ? "—"
+                        : ratingChange > 0
+                          ? `+${ratingChange}`
+                          : ratingChange}
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+
+            <div className="border-t border-[var(--ts-border)] p-4">
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    router.replace(
+                      "/duello"
+                    )
+                  }
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[linear-gradient(180deg,#2EA9E4,#168BC7)] px-4 text-[14px] font-bold text-white shadow-[0_9px_22px_-17px_rgba(0,0,0,0.55)] ring-1 ring-inset ring-white/[0.12] transition-[filter,transform] hover:brightness-105 active:scale-[0.995] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                >
+                  <DuelArenaIcon className="h-4 w-4" />
+                  Yeni Düello
+                </button>
+
+                <Link
+                  href="/duello/siralama"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-4 text-[13px] font-bold text-[var(--ts-text)] transition-colors hover:bg-[var(--ts-surface-soft)]"
+                >
+                  <Trophy
+                    className="h-4 w-4 text-[#0E5A86]"
+                    strokeWidth={1.8}
+                  />
+                  Sıralama
+                </Link>
+              </div>
+
+              <Link
+                href="/duello"
+                className="mt-2 flex min-h-8 items-center justify-center text-[11px] font-semibold text-[#0E5A86] transition-opacity hover:opacity-80"
+              >
+                Düello Paneline Dön
+              </Link>
+            </div>
+          </section>
         </div>
       </main>
     );
   }
 
-  const optionEntries = Object.entries(currentQuestion?.options ?? {});
+  const optionEntries =
+    Object.entries(
+      currentQuestion?.options ?? {}
+    );
+
+  const scoreTotal =
+    userScore +
+    opponentScore;
+
+  const userScoreShare =
+    scoreTotal > 0
+      ? Math.min(
+          95,
+          Math.max(
+            5,
+            (userScore /
+              scoreTotal) *
+              100
+          )
+        )
+      : 50;
+
+  const opponentScoreShare =
+    100 -
+    userScoreShare;
+
+  const playerInitial =
+    currentPlayerName
+      .trim()
+      .charAt(0)
+      .toLocaleUpperCase("tr-TR") ||
+    "S";
+
+  const opponentInitial =
+    opponentPlayerName
+      .trim()
+      .charAt(0)
+      .toLocaleUpperCase("tr-TR") ||
+    "R";
 
   return (
     <main className="min-h-screen bg-[var(--ts-bg)] text-[var(--ts-text)]">
-      <div className="mx-auto min-h-screen max-w-4xl px-3 py-3 sm:px-5 sm:py-5">
-        <div className="flex min-h-[calc(100vh-24px)] flex-col overflow-hidden rounded-[20px] border border-[var(--ts-border)] bg-[var(--ts-surface)] shadow-[var(--ts-shadow)]">
-          <header className="border-b border-[var(--ts-border)] px-4 py-4 sm:px-6">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <Link
-                  href="/duello"
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] transition hover:bg-[var(--ts-surface-soft)]"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </Link>
-
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Swords className="h-4 w-4 text-[var(--ts-brand)]" />
-                    <p className="text-xs font-bold uppercase tracking-[0.15em] text-[var(--ts-text-secondary)]">
-                      Arena
-                    </p>
-                  </div>
-                  <p className="mt-0.5 text-sm font-black sm:text-base">
-                    Düello
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <div className="hidden items-center gap-2 rounded-xl bg-[var(--ts-surface-soft)] px-3 py-2 text-xs font-bold sm:flex">
-                  <span className="text-[var(--ts-text-secondary)]">
-                    Soru
-                  </span>
-                  <span>
-                    {questionNumber}/{totalQuestions}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleForfeit}
-                  disabled={answerLoading}
-                  className="rounded-xl border border-[var(--ts-border)] px-3 py-2 text-xs font-semibold text-[var(--ts-text-secondary)] transition hover:bg-[var(--ts-surface-soft)] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Ayrıl
-                </button>
-              </div>
-            </div>
-
-            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[var(--ts-surface-soft)]">
-              <div
-                className="h-full rounded-full bg-[var(--ts-brand)] transition-all duration-300"
-                style={{ width: `${progress}%` }}
+      <div className="mx-auto min-h-screen w-full max-w-3xl px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))] sm:px-6">
+        {/* =====================================================
+            HEADER — TEOSFER soru çözme standardı
+            ===================================================== */}
+        <header className="sticky top-0 z-30 -mx-4 bg-[var(--ts-bg)]/95 px-4 pb-3 pt-1 backdrop-blur-xl sm:-mx-6 sm:px-6">
+          <div className="flex h-[52px] items-center gap-3">
+            <button
+              type="button"
+              onClick={handleForfeit}
+              disabled={answerLoading}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#0E467C] transition-colors hover:bg-[#EDF4FC] disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-100 dark:hover:bg-white/[0.05]"
+              aria-label="Düellodan ayrıl"
+            >
+              <ArrowLeft
+                className="h-5 w-5"
+                strokeWidth={1.8}
               />
-            </div>
-          </header>
+            </button>
 
-          <section className="grid grid-cols-3 border-b border-[var(--ts-border)] bg-[var(--ts-surface)]">
-            <div className="p-4 sm:p-5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ts-brand-soft)] text-[var(--ts-brand)]">
-                  <Crown className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-[var(--ts-text-secondary)]">
-                    Sen
+            <div className="min-w-0 flex-1 text-center">
+              <h1 className="truncate text-[15px] font-bold tracking-[-0.015em] text-[var(--ts-text)]">
+                Soru {questionNumber} / {totalQuestions}
+              </h1>
+            </div>
+
+            <div
+              className={[
+                "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-bold tabular-nums",
+                timeLeft <= 5
+                  ? "bg-rose-50 text-[#C85C5C] dark:bg-rose-500/[0.08]"
+                  : "bg-[#EDF4FC] text-[#0E5A86] dark:bg-white/[0.05] dark:text-[#BFEAF2]",
+              ].join(" ")}
+              aria-label={`Kalan süre ${timeLeft} saniye`}
+            >
+              <Clock3
+                className="h-4 w-4"
+                strokeWidth={1.8}
+              />
+              <span>
+                {timeLeft} sn
+              </span>
+            </div>
+          </div>
+
+          <div className="h-[3px] overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/[0.08]">
+            <div
+              className="h-full rounded-full bg-[#168BC7] transition-[width] duration-200 ease-out"
+              style={{
+                width: `${progress}%`,
+              }}
+            />
+          </div>
+        </header>
+
+        {/* =====================================================
+            LIVE VS BAR — lobby arena renk sisteminin kompakt hali
+            ===================================================== */}
+        <section className="relative mt-4 overflow-hidden rounded-[16px] bg-[linear-gradient(135deg,#0E467C_0%,#0B5A86_58%,#117C91_100%)] px-3.5 py-3 text-white shadow-[0_12px_28px_-24px_rgba(9,58,102,0.72)]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-8 -top-10 h-24 w-24 rounded-full bg-white/[0.08] blur-xl"
+          />
+
+          <div className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.12] text-[11px] font-extrabold text-white">
+                {playerInitial}
+              </div>
+
+              <div className="min-w-0">
+                <p className="text-[10px] font-medium leading-none text-[#C7E4EF]">
+                  Sen
+                </p>
+                <p className="mt-1 text-[14px] font-extrabold leading-none tabular-nums text-white">
+                  {userScore}
+                </p>
+              </div>
+            </div>
+
+            <div className="min-w-0">
+              <div className="flex items-center justify-center">
+                <span className="text-[9px] font-bold tabular-nums text-white/[0.62]">
+                  {scoreDifference === 0
+                    ? "Eşit"
+                    : `Fark ${
+                        scoreDifference > 0
+                          ? "+"
+                          : ""
+                      }${scoreDifference}`}
+                </span>
+              </div>
+
+              <div className="mt-1.5 flex h-1 overflow-hidden rounded-full bg-white/[0.12]">
+                <div
+                  className="h-full bg-[#2EA9E4] transition-[width] duration-150 ease-out"
+                  style={{
+                    width: `${userScoreShare}%`,
+                  }}
+                />
+                <div
+                  className="h-full bg-[#74D3D6] transition-[width] duration-150 ease-out"
+                  style={{
+                    width: `${opponentScoreShare}%`,
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="flex min-w-0 items-center justify-end gap-2 text-right">
+              <div className="min-w-0">
+                <div className="flex items-center justify-end gap-1">
+                  <p className="max-w-[92px] truncate text-[10px] font-medium leading-none text-[#D8EEF4] sm:max-w-[150px]">
+                    {opponentPlayerName}
                   </p>
-                  <p className="text-2xl font-black">{userScore}</p>
                 </div>
+
+                <p className="mt-1 text-[14px] font-extrabold leading-none tabular-nums text-[#7DD8E1]">
+                  {opponentScore}
+                </p>
+              </div>
+
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.10] text-[11px] font-extrabold text-[#BFEAF2]">
+                {opponentInitial}
               </div>
             </div>
+          </div>
+        </section>
 
-            <div className="border-x border-[var(--ts-border)] p-4 text-center sm:p-5">
-              <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[var(--ts-text-secondary)]">
-                Fark
-              </p>
-              <p
-                className={[
-                  "mt-1 text-xl font-black",
-                  scoreDifference > 0
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : scoreDifference < 0
-                      ? "text-red-600 dark:text-red-400"
-                      : "",
-                ].join(" ")}
-              >
-                {scoreDifference > 0
-                  ? `+${scoreDifference}`
-                  : scoreDifference}
-              </p>
-            </div>
+        {/* =====================================================
+            QUESTION — shared renderer korunur
+            ===================================================== */}
+        <section className="pt-5">
+          <div className="px-1">
+            <QuestionTextContent
+              text={
+                currentQuestion?.text ??
+                "Soru yükleniyor..."
+              }
+              options={
+                currentQuestion?.options
+              }
+              compact
+            />
+          </div>
 
-            <div className="p-4 sm:p-5">
-              <div className="flex items-center justify-end gap-3 text-right">
-                <div className="min-w-0">
-                  <div className="flex items-center justify-end gap-1.5">
-                    <p className="truncate text-xs font-semibold text-[var(--ts-text-secondary)]">
-                      {opponentPlayerName}
-                    </p>
-                    {isSystemOpponent && (
-                      <span className="shrink-0 rounded-md border border-[var(--ts-brand)]/20 bg-[var(--ts-brand-soft)] px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-[var(--ts-brand)]">
-                        Sistem
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-2xl font-black">{opponentScore}</p>
-                </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ts-surface-soft)] text-[var(--ts-text-secondary)]">
-                  <Medal className="h-5 w-5" />
-                </div>
-              </div>
-            </div>
-          </section>
+          {/* ===================================================
+              OPTIONS — referans soru sistemi + arena renk ailesi
+              =================================================== */}
+          <div className="mt-6 grid gap-3">
+            {optionEntries.map(
+              ([key, value]) => {
+                const selected =
+                  selectedOption === key;
 
-          <section className="flex flex-1 flex-col">
-            <div className="flex flex-1 items-center px-4 py-6 sm:px-8 sm:py-10 lg:px-14">
-              <div className="mx-auto w-full max-w-4xl">
-                <div className="rounded-[18px] border border-[var(--ts-border)] bg-[var(--ts-surface)] p-5 sm:p-7">
-                  <div className="mb-4 flex items-center justify-between gap-3">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--ts-brand)]">
-                      Soru {questionNumber}/{totalQuestions}
-                    </p>
-                    <div
-                      className={[
-                        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-black tabular-nums",
-                        timeLeft <= 3
-                          ? "border-red-500/25 bg-red-500/[0.07] text-red-500 motion-safe:animate-pulse"
-                          : timeLeft <= 5
-                            ? "border-amber-300/50 bg-amber-50/50 text-amber-700 dark:border-amber-400/20 dark:bg-amber-400/[0.06] dark:text-amber-300"
-                            : "border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-[var(--ts-text-secondary)]",
-                      ].join(" ")}
-                      aria-label={`Kalan süre ${timeLeft} saniye`}
-                    >
-                      <Clock3 className="h-3 w-3" />
-                      <span>{timeLeft} sn</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ts-brand-soft)] font-bold text-[var(--ts-brand)]">
-                      ?
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <QuestionTextContent
-                        text={currentQuestion?.text ?? "Soru yükleniyor..."}
-                        options={currentQuestion?.options}
-                        compact
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-6 grid gap-3">
-                  {optionEntries.map(([key, value]) => {
-                    const selected = selectedOption === key;
-
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        disabled={
-                          isAnswered ||
-                          answerLoading ||
-                          waitingForOpponent
-                        }
-                        onClick={() => handleOptionClick(key)}
-                        className={[
-                          "group relative flex min-h-[72px] w-full items-center gap-4 overflow-visible rounded-[16px] border p-4 text-left transition duration-200",
-                          selected && feedback?.type === "correct"
-                            ? "border-emerald-400/70 bg-[var(--ts-surface)]"
-                            : selected && feedback?.type === "wrong"
-                              ? "border-rose-400/70 bg-[var(--ts-surface)]"
-                              : selected
-                                ? "border-[var(--ts-brand)] bg-[var(--ts-brand-soft)]"
-                                : "border-[var(--ts-border)] bg-[var(--ts-surface)] hover:border-[var(--ts-brand)]/35 hover:bg-[var(--ts-surface-soft)]",
-                          isAnswered || waitingForOpponent
-                            ? "cursor-default"
-                            : "cursor-pointer",
-                        ].join(" ")}
-                      >
-                        <span
-                          className={[
-                            "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black transition",
-                            selected && feedback?.type === "correct"
-                              ? "bg-emerald-500 text-white"
-                              : selected && feedback?.type === "wrong"
-                                ? "bg-red-500 text-white"
-                                : selected
-                                  ? "bg-[var(--ts-brand)] text-white"
-                                  : "border border-[var(--ts-border)] bg-[var(--ts-surface)] text-[var(--ts-text-secondary)] group-hover:border-[var(--ts-brand)]/30 group-hover:text-[var(--ts-brand)]",
-                          ].join(" ")}
-                        >
-                          {key}
-                        </span>
-
-                        <span className="flex-1 text-sm font-semibold leading-6 sm:text-base">
-                          {value}
-                        </span>
-
-                        {selected && (
-                          <Check
-                            className={[
-                              "h-5 w-5 shrink-0",
-                              feedback?.type === "correct"
-                                ? "text-emerald-500"
-                                : feedback?.type === "wrong"
-                                  ? "text-red-500"
-                                  : "text-[var(--ts-brand)]",
-                            ].join(" ")}
-                          />
-                        )}
-
-                        {selected &&
-                          feedback?.type === "correct" &&
-                          scoreBurst && (
-                            <span className="pointer-events-none absolute -right-1 -top-4 z-20 rounded-full border border-emerald-400/30 bg-emerald-500 px-2.5 py-1 text-xs font-black text-white shadow-lg motion-safe:animate-bounce">
-                              +{POINT_PER_CORRECT}
-                            </span>
-                          )}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {feedback ? (
-                  <div
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    disabled={
+                      isAnswered ||
+                      answerLoading ||
+                      waitingForOpponent
+                    }
+                    onClick={() =>
+                      handleOptionClick(
+                        key
+                      )
+                    }
                     className={[
-                      "mt-5 flex items-start gap-3 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-4 py-4 transition",
-                      feedback.type === "correct"
-                        ? "border-emerald-400/45 bg-[var(--ts-surface)]"
-                        : feedback.type === "timeout"
-                          ? "border-amber-300/45 bg-[var(--ts-surface)]"
-                          : "border-rose-400/45 bg-[var(--ts-surface)]",
+                      "group relative flex min-h-[58px] w-full items-start gap-3 rounded-[16px] border px-3.5 py-3.5 text-left transition-[border-color,background-color,transform] duration-150 ease-in-out active:scale-[0.99]",
+                      selected &&
+                      feedback?.type ===
+                        "correct"
+                        ? "border-[#10B981] bg-[#ECFDF5] dark:bg-emerald-500/[0.08]"
+                        : selected &&
+                            feedback?.type ===
+                              "wrong"
+                          ? "border-[#D98282] bg-[#FFF4F3] dark:bg-rose-500/[0.08]"
+                          : selected
+                            ? "border-[#2EA9E4] bg-[#EEF8FD] dark:bg-[#168BC7]/10"
+                            : "border-[var(--ts-border)] bg-[var(--ts-surface)] hover:border-[#7DB9D8] dark:hover:border-[#5A879C]",
+                      isAnswered ||
+                      waitingForOpponent
+                        ? "cursor-default"
+                        : "cursor-pointer",
                     ].join(" ")}
                   >
-                    <div
+                    <span
                       className={[
-                        "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
-                        feedback.type === "correct"
-                          ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
-                          : feedback.type === "timeout"
-                            ? "bg-amber-50 text-amber-700 dark:bg-amber-400/[0.06] dark:text-amber-300"
-                            : "bg-red-500/10 text-red-600 dark:text-red-400",
+                        "mt-0.5 flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-[14px] font-bold leading-none transition-colors duration-150",
+                        selected &&
+                        feedback?.type ===
+                          "correct"
+                          ? "bg-[#059669] text-white"
+                          : selected &&
+                              feedback?.type ===
+                                "wrong"
+                            ? "bg-[#C85C5C] text-white"
+                            : selected
+                              ? "bg-[#0E467C] text-white"
+                              : "bg-[var(--ts-surface-soft)] text-slate-700 dark:text-slate-300",
                       ].join(" ")}
                     >
-                      {feedback.type === "correct" ? (
-                        <Check className="h-5 w-5" />
-                      ) : feedback.type === "timeout" ? (
-                        <Clock3 className="h-5 w-5" />
-                      ) : (
-                        <X className="h-5 w-5" />
-                      )}
-                    </div>
+                      {key}
+                    </span>
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-black">
-                          {feedback.title}
-                        </p>
-                        {feedback.type === "correct" &&
-                          correctStreak >= 2 && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/50 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:border-amber-400/20 dark:bg-amber-400/[0.06] dark:text-amber-300">
-                              <Zap className="h-3 w-3" />
-                              {correctStreak} seri
-                            </span>
-                          )}
-                      </div>
+                    <span className="min-w-0 flex-1 pt-1 text-[14px] font-medium leading-[1.38] text-slate-800 min-[390px]:text-[15px] dark:text-slate-100">
+                      {value}
+                    </span>
 
-                      <p className="mt-0.5 text-xs text-[var(--ts-text-secondary)]">
-                        {waitingForOpponent
-                          ? "Cevabın kilitlendi · Rakibinin cevabı bekleniyor."
-                          : feedback.text}
-                      </p>
-                    </div>
+                    {selected &&
+                    feedback?.type ===
+                      "correct" ? (
+                      <Check
+                        className="mt-2 h-4 w-4 shrink-0 text-[#059669]"
+                        strokeWidth={2}
+                      />
+                    ) : selected &&
+                      feedback?.type ===
+                        "wrong" ? (
+                      <X
+                        className="mt-2 h-4 w-4 shrink-0 text-[#C85C5C]"
+                        strokeWidth={2}
+                      />
+                    ) : null}
 
-                    {waitingForOpponent && (
-                      <Loader2 className="mt-1 h-4 w-4 shrink-0 animate-spin text-[var(--ts-brand)]" />
-                    )}
-                  </div>
-                ) : waitingForOpponent ? (
-                  <div className="mt-5 flex items-center gap-3 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-4 py-4">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--ts-brand-soft)]">
-                      <Loader2 className="h-5 w-5 animate-spin text-[var(--ts-brand)]" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold">Cevabın alındı</p>
-                      <p className="mt-0.5 text-xs text-[var(--ts-text-secondary)]">
-                        Rakibinin cevabı bekleniyor.
-                      </p>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
+                    {selected &&
+                      feedback?.type ===
+                        "correct" &&
+                      scoreBurst ? (
+                        <span className="pointer-events-none absolute -right-1 -top-3 z-20 rounded-full bg-[#059669] px-2 py-1 text-[10px] font-bold text-white shadow-sm">
+                          +
+                          {
+                            POINT_PER_CORRECT
+                          }
+                        </span>
+                      ) : null}
+                  </button>
+                );
+              }
+            )}
+          </div>
+
+          {/* ===================================================
+              FEEDBACK / LOCK — sakin, semantik
+              =================================================== */}
+          {feedback ? (
+            <div
+              className={[
+                "mt-4 flex min-h-10 items-center gap-2.5 rounded-xl border px-3 py-2.5",
+                feedback.type ===
+                "correct"
+                  ? "border-emerald-200 bg-emerald-50/70 dark:border-emerald-500/20 dark:bg-emerald-500/[0.05]"
+                  : feedback.type ===
+                      "timeout"
+                    ? "border-[#7DB9D8] bg-[#EEF8FD] dark:border-[#168BC7]/20 dark:bg-[#168BC7]/[0.06]"
+                    : "border-[#E3A2A2] bg-[#FFF4F3] dark:border-rose-500/20 dark:bg-rose-500/[0.05]",
+              ].join(" ")}
+            >
+              {waitingForOpponent ? (
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#168BC7]" />
+              ) : feedback.type ===
+                "correct" ? (
+                <Check className="h-3.5 w-3.5 shrink-0 text-[#059669]" />
+              ) : feedback.type ===
+                "timeout" ? (
+                <Clock3 className="h-3.5 w-3.5 shrink-0 text-[#0E5A86]" />
+              ) : (
+                <X className="h-3.5 w-3.5 shrink-0 text-[#C85C5C]" />
+              )}
+
+              <p className="min-w-0 flex-1 text-[11px] font-semibold leading-4 text-[var(--ts-text-secondary)]">
+                {waitingForOpponent
+                  ? "Cevabın kilitlendi. Rakip bekleniyor..."
+                  : `${feedback.title} · ${feedback.text}`}
+              </p>
+
+              {feedback.type ===
+                "correct" &&
+              correctStreak >= 2 ? (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-[#D97706] dark:bg-amber-400/[0.06] dark:text-amber-300">
+                  <Zap className="h-3 w-3" />
+                  {correctStreak}
+                </span>
+              ) : null}
             </div>
+          ) : waitingForOpponent ? (
+            <div className="mt-4 flex min-h-10 items-center gap-2.5 rounded-xl border border-[#B9D8E8] bg-[#EEF8FD] px-3 py-2.5 dark:border-[#168BC7]/20 dark:bg-[#168BC7]/[0.06]">
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#168BC7]" />
 
-            <footer className="border-t border-[var(--ts-border)] bg-[var(--ts-surface)] px-4 py-4 sm:px-8">
-              <div className="mx-auto flex max-w-4xl items-center justify-start">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ts-text-secondary)]">
-                  <Zap className="h-4 w-4 text-amber-600 dark:text-amber-300" />
-                  Her doğru cevap +{POINT_PER_CORRECT} puan · Maksimum {MAX_SCORE} puan
-                </div>
-              </div>
-            </footer>
-          </section>
-        </div>
+              <p className="text-[11px] font-semibold text-[var(--ts-text-secondary)]">
+                Cevabın kilitlendi. Rakip bekleniyor...
+              </p>
+            </div>
+          ) : null}
+
+          <div className="mt-5 border-t border-[var(--ts-border)] pt-3 text-center">
+            <p className="text-[10px] font-medium text-[var(--ts-text-secondary)]">
+              Her doğru cevap +
+              {POINT_PER_CORRECT} puan
+            </p>
+          </div>
+        </section>
       </div>
 
-      {error && (
+      {error ? (
         <div className="fixed bottom-5 left-1/2 z-50 w-[calc(100%-24px)] max-w-md -translate-x-1/2 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-4 py-3 shadow-xl">
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10">
-              <X className="h-4 w-4 text-red-500" />
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFF4F3] dark:bg-rose-500/[0.08]">
+              <X className="h-4 w-4 text-[#C85C5C]" />
             </div>
+
             <div className="min-w-0">
-              <p className="text-sm font-bold">İşlem başarısız</p>
+              <p className="text-sm font-bold">
+                İşlem başarısız
+              </p>
+
               <p className="mt-0.5 text-xs leading-5 text-[var(--ts-text-secondary)]">
                 {error}
               </p>
             </div>
           </div>
         </div>
-      )}
+      ) : null}
     </main>
   );
 }

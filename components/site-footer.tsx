@@ -5,7 +5,7 @@ export function SiteFooter() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="mt-auto w-full border-t border-slate-200/80 bg-slate-50 py-8 transition-colors duration-300 dark:border-white/10 dark:bg-[#080c14]">
+    <footer className="mt-auto hidden w-full border-t border-slate-200/80 bg-slate-50 py-8 transition-colors duration-300 dark:border-white/10 dark:bg-[#080c14] md:block">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:px-6 md:flex-row lg:px-8">
         {/* Sol Alan: Marka + Telif */}
         <Link

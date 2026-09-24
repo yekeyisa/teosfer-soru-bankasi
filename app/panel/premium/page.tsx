@@ -1,18 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ElementType } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
+  BadgePercent,
   CheckCircle2,
   Coins,
   Crown,
-  Loader2,
-  ShieldCheck,
-  Sparkles,
-  WalletCards,
+  FileQuestion,
 } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
@@ -30,12 +28,24 @@ type PremiumPlan = {
 
 export default function PanelPremiumPage() {
   const { user, profile, loading: authLoading } = useAuth();
+
   const [plans, setPlans] = useState<PremiumPlan[]>([]);
   const [plansLoading, setPlansLoading] = useState(true);
   const [plansError, setPlansError] = useState<string | null>(null);
 
   const isPremium = profile?.is_premium === true;
-  const credits = Math.max(0, Number(profile?.credits ?? 0));
+  const monthlyPlan = plans.find(
+    (plan) => Math.max(1, Number(plan.duration_months ?? 1)) === 1
+  );
+  const monthlyReferencePrice = Number(monthlyPlan?.price_tl ?? 0);
+  const displayedMonthlyBonus = Math.max(
+    0,
+    ...plans.map((plan) => Number(plan.monthly_bonus_credits ?? 0))
+  );
+  const displayedCreditBonus = Math.max(
+    0,
+    ...plans.map((plan) => Number(plan.credit_bonus_percentage ?? 0))
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -53,7 +63,9 @@ export default function PanelPremiumPage() {
         .order("duration_months", { ascending: false })
         .order("price_tl", { ascending: true });
 
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
       if (error) {
         console.error("Premium planları yüklenemedi:", error);
@@ -73,273 +85,354 @@ export default function PanelPremiumPage() {
     };
   }, []);
 
+  /*
+   * Sayfa/route geçişlerinde görünür loading UI kullanılmaz.
+   * Auth hazır olana kadar içerik sessizce bekler.
+   */
   if (authLoading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="flex items-center gap-2 text-[var(--ts-brand)] dark:text-[var(--ts-brand-strong)]">
-          <Loader2 size={20} className="animate-spin" />
-          <span className="text-sm font-bold">Premium bilgileri yükleniyor...</span>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   if (!user) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
-        <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+        <p className="text-sm font-medium text-[var(--ts-text-secondary)]">
           Premium alanını görüntülemek için giriş yapmalısın.
         </p>
-        <Link
+
+        <a
           href="/sign-in"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-5 text-sm font-bold text-white shadow-sm transition hover:bg-[var(--ts-brand-pressed)] active:scale-[0.98]"
+          className="inline-flex h-11 items-center justify-center rounded-xl bg-[var(--ts-brand)] px-5 text-sm font-bold text-white hover:bg-[var(--ts-brand-pressed)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/35"
         >
           Giriş Yap
-        </Link>
+        </a>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-5xl pb-8">
-      <div className="mb-5 flex items-center gap-3">
+    <div className="mx-auto max-w-3xl">
+      <header className="mb-5 flex items-center gap-3">
         <Link
           href="/panel/profil"
           aria-label="Profile dön"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-slate-200/80 bg-white text-slate-500 shadow-sm transition hover:border-[var(--ts-brand)]/60 hover:text-[var(--ts-brand-strong)] dark:border-white/10 dark:bg-[#0d141f] dark:text-slate-400"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] text-[var(--ts-text-secondary)] hover:bg-[var(--ts-surface-soft)] hover:text-[var(--ts-text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30"
         >
-          <ArrowLeft size={18} />
+          <ArrowLeft size={18} aria-hidden="true" />
         </Link>
 
-        <div>
-          <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[var(--ts-brand)] dark:text-[var(--ts-brand-strong)]">
-            Hesabım
-          </p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-[-0.045em] text-slate-950 dark:text-white">
-            Premium
-          </h1>
-        </div>
-      </div>
+        <h1 className="text-[21px] font-extrabold tracking-[-0.03em] text-[var(--ts-text)]">
+          Premium
+        </h1>
+      </header>
 
-      <section className="relative overflow-hidden rounded-[30px] border border-[var(--ts-brand)]/18 bg-[linear-gradient(145deg,#0f3e79_0%,#0b2d5b_52%,#0a2448_100%)] p-5 text-white shadow-[0_24px_64px_-34px_rgba(11,45,91,0.72)] ring-1 ring-white/5 sm:p-7 dark:border-white/[0.08]">
+      <section className="relative overflow-hidden rounded-[24px] border border-white/[0.08] bg-[linear-gradient(135deg,#0E467C_0%,#0B5A86_58%,#117C91_100%)] p-5 text-white shadow-[0_18px_42px_-30px_rgba(9,58,102,0.78)]">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[var(--ts-teal)]/20 blur-3xl"
+          className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-white/[0.06] blur-3xl"
         />
 
-        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 text-white px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em]">
-              <Crown size={13} strokeWidth={1.75} />
-              TEOSFER Premium
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.14] bg-white/[0.08] px-3 py-1.5 text-[10px] font-bold tracking-[0.06em] text-[#D6ECF5]">
+              <Crown size={13} strokeWidth={1.7} aria-hidden="true" />
+              Premium üyelik
             </div>
 
-            <h2 className="mt-4 text-2xl font-extrabold tracking-[-0.04em] sm:text-3xl">
-              {isPremium ? "Premium üyeliğin aktif" : "Premium durumunu ve planlarını yönet"}
+            <h2 className="mt-3 text-[23px] font-extrabold leading-tight tracking-[-0.035em] sm:text-[27px]">
+              {isPremium
+                ? "Premium üyeliğin aktif"
+                : "Premium planlarını incele"}
             </h2>
 
-            <p className="mt-2 text-sm leading-6 text-slate-300">
-              Premium üyelik kredi sistemini kaldırmaz. Aylık ve yıllık plan aynı Premium
-              avantajlarını sunar; yıllık plan daha düşük aylık maliyet sağlar.
+            <p className="mt-2 max-w-lg text-[13px] leading-5 text-[#C6E1EF]">
+              Günlük kişisel planına 10 soru daha ekle, her ay bonus kredi
+              kazan ve kredi paketlerini daha avantajlı al.
             </p>
           </div>
 
-          <div className="grid min-w-[210px] grid-cols-2 gap-2 rounded-[20px] border border-white/10 bg-white/[0.04] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-sm">
-            <div className="rounded-xl bg-white/[0.08] p-3">
-              <p className="text-[9px] font-black uppercase tracking-wider text-slate-300">
-                Üyelik
+          <div className="flex w-full items-center gap-3 rounded-2xl border border-white/[0.1] bg-white/[0.08] px-3.5 py-3 sm:w-auto sm:min-w-[172px]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.1] text-[#D6ECF5]">
+              <Crown size={17} strokeWidth={1.7} aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-[9px] font-bold uppercase tracking-[0.08em] text-[#BFD8E7]">
+                Mevcut üyelik
               </p>
-              <p className="mt-1 text-sm font-black">
-                {isPremium ? "Aktif" : "Standart"}
+              <p className="mt-1 text-[14px] font-extrabold text-white">
+                {isPremium ? "Premium" : "Standart"}
               </p>
-            </div>
-            <div className="rounded-xl bg-white/[0.08] p-3">
-              <p className="text-[9px] font-black uppercase tracking-wider text-slate-300">
-                Kredi
-              </p>
-              <p className="mt-1 text-sm font-black">{credits.toLocaleString("tr-TR")}</p>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="mt-5 grid gap-3 sm:grid-cols-3">
-        <StatusCard
-          icon={ShieldCheck}
-          title="Sunucu durumu"
-          description="Premium etiketi yalnız görünüm içindir; korunan özelliklerin yetkisi sunucuda doğrulanmalıdır."
-        />
-        <StatusCard
-          icon={Coins}
-          title="Kredi ekonomisi"
-          description="Premium, kredi gerektiren katalog içeriklerini otomatik olarak ücretsiz yapmaz."
-        />
-        <StatusCard
-          icon={WalletCards}
-          title="Plan bazlı avantaj"
-          description="Bonus kredi oranları ve plan fiyatları veritabanındaki aktif planlardan yüklenir."
-        />
+      <section className="mt-5">
+        <h2 className="text-[16px] font-extrabold tracking-[-0.02em] text-[var(--ts-text)]">
+          Premium ile kazanacakların
+        </h2>
+
+        <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+          <PremiumBenefit
+            icon={<FileQuestion size={18} strokeWidth={1.8} aria-hidden="true" />}
+            title="Günde 10 ek soru"
+            description="Kişisel günlük planına kaldığın yerden devam et."
+          />
+          <PremiumBenefit
+            icon={<Coins size={18} strokeWidth={1.8} aria-hidden="true" />}
+            title={
+              displayedMonthlyBonus > 0
+                ? `Her ay ${displayedMonthlyBonus} kredi`
+                : "Her ay bonus kredi"
+            }
+            description="Kredi gerektiren test ve denemelerde kullan."
+          />
+          <PremiumBenefit
+            icon={<BadgePercent size={18} strokeWidth={1.8} aria-hidden="true" />}
+            title={
+              displayedCreditBonus > 0
+                ? `Paketlerde %${displayedCreditBonus} bonus`
+                : "Paketlerde bonus"
+            }
+            description="Satın aldığın kredi paketinden daha fazla kredi al."
+          />
+        </div>
       </section>
 
-      <section className="mt-7">
+      <section className="mt-6">
         <div className="mb-3 flex items-end justify-between gap-4">
-          <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-400">
-              Planlar
-            </p>
-            <h2 className="mt-1 text-lg font-black text-slate-950 dark:text-white">
-              Aktif Premium seçenekleri
-            </h2>
-          </div>
-
-          <Link
-            href="/marketing/premium"
-            className="hidden items-center gap-1 text-[11px] font-black text-[var(--ts-brand-strong)] hover:underline dark:text-[var(--ts-brand-strong)] sm:inline-flex"
-          >
-            Satın alma ekranı <ArrowRight size={13} />
-          </Link>
+          <h2 className="text-[18px] font-extrabold tracking-[-0.02em] text-[var(--ts-text)]">
+            Premium seçenekleri
+          </h2>
         </div>
 
-        {plansLoading ? (
-          <div className="flex min-h-40 items-center justify-center gap-2 rounded-[26px] border border-slate-200/80 bg-white text-[var(--ts-brand-strong)] dark:border-white/10 dark:bg-[#0d141f] dark:text-[var(--ts-brand-strong)]">
-            <Loader2 size={18} className="animate-spin" />
-            <span className="text-sm font-bold">Planlar yükleniyor...</span>
-          </div>
-        ) : plansError ? (
-          <div className="rounded-[24px] border border-rose-500/20 bg-rose-500/10 p-5 text-sm font-bold text-rose-600 dark:text-rose-400">
+        {!plansLoading && plansError ? (
+          <div
+            role="alert"
+            className="rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-4 py-3 text-sm font-medium text-[var(--ts-text-secondary)]"
+          >
             {plansError}
           </div>
-        ) : plans.length === 0 ? (
-          <div className="rounded-[26px] border border-slate-200/80 bg-white p-7 text-center dark:border-white/10 dark:bg-[#0d141f]">
-            <Crown size={30} className="mx-auto text-slate-300 dark:text-slate-600" />
-            <p className="mt-3 text-sm font-bold text-slate-600 dark:text-slate-300">
+        ) : null}
+
+        {!plansLoading && !plansError && plans.length === 0 ? (
+          <div className="rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-6 text-center">
+            <Crown
+              size={26}
+              className="mx-auto text-[var(--ts-muted)]"
+              aria-hidden="true"
+            />
+
+            <p className="mt-3 text-sm font-semibold text-[var(--ts-text-secondary)]">
               Şu anda aktif Premium plan bulunmuyor.
             </p>
           </div>
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2">
+        ) : null}
+
+        {!plansLoading && !plansError && plans.length > 0 ? (
+          <div className="grid gap-3 lg:grid-cols-2">
             {plans.map((plan) => {
               const price = Number(plan.price_tl);
-              const durationMonths = Math.max(1, Number(plan.duration_months ?? 1));
-              const monthlyBonus = Math.max(0, Number(plan.monthly_bonus_credits ?? 0));
-              const packageBonus = Math.max(0, Number(plan.credit_bonus_percentage ?? 0));
+              const durationMonths = Math.max(
+                1,
+                Number(plan.duration_months ?? 1)
+              );
+              const monthlyBonus = Math.max(
+                0,
+                Number(plan.monthly_bonus_credits ?? 0)
+              );
+              const packageBonus = Math.max(
+                0,
+                Number(plan.credit_bonus_percentage ?? 0)
+              );
               const monthlyEquivalent =
-                Number.isFinite(price) && durationMonths > 0 ? price / durationMonths : 0;
+                Number.isFinite(price) && durationMonths > 0
+                  ? price / durationMonths
+                  : 0;
               const isAnnual = durationMonths >= 12;
+              const referenceTotal =
+                monthlyReferencePrice > 0
+                  ? monthlyReferencePrice * durationMonths
+                  : 0;
+              const annualSavings =
+                isAnnual && referenceTotal > price
+                  ? referenceTotal - price
+                  : 0;
+              const savingsPercentage =
+                annualSavings > 0 && referenceTotal > 0
+                  ? Math.round((annualSavings / referenceTotal) * 100)
+                  : 0;
+              const displayPlanName = plan.name.replace(/^Teosfer\s+/i, "");
 
               return (
-                <article
+                <a
                   key={plan.id}
-                  className={`rounded-[24px] border bg-white p-5 shadow-sm dark:bg-[#0d141f] ${
+                  href={`/panel/premium/odeme?plan=${encodeURIComponent(plan.id)}`}
+                  aria-label={`${plan.name} planını seç`}
+                  className={[
+                    "group flex h-full flex-col rounded-[18px] border bg-[var(--ts-surface)] p-4 outline-none",
+                    "hover:bg-[var(--ts-surface-soft)] focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/35",
                     isAnnual
-                      ? "border-[var(--ts-brand)] ring-1 ring-[var(--ts-brand)]/25 dark:border-[var(--ts-brand)]/60"
-                      : "border-slate-200 dark:border-white/10"
-                  }`}
+                      ? "border-[var(--ts-brand)]/38 shadow-[0_12px_30px_-28px_rgba(76,131,230,0.45)]"
+                      : "border-[var(--ts-border)]",
+                  ].join(" ")}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <span className={`inline-flex rounded-full px-2.5 py-1 text-[9px] font-black uppercase tracking-wider ${
-                        isAnnual
-                          ? "bg-[var(--ts-brand)] text-white"
-                          : "bg-[var(--ts-brand-soft)] text-[var(--ts-brand)] dark:text-[var(--ts-brand-strong)]"
-                      }`}>
-                        {isAnnual ? "En avantajlı" : "Aylık plan"}
+                      <span
+                        className={[
+                          "inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold tracking-[0.03em]",
+                          isAnnual
+                            ? "bg-[var(--ts-brand)] text-white"
+                            : "bg-[var(--ts-brand-soft)] text-[var(--ts-brand-strong)]",
+                        ].join(" ")}
+                      >
+                        {isAnnual ? "En avantajlı" : "Aylık"}
                       </span>
-                      <h3 className="mt-3 text-base font-black text-slate-950 dark:text-white">
-                        {plan.name}
+
+                      <h3 className="mt-2.5 text-[15px] font-extrabold tracking-[-0.015em] text-[var(--ts-text)]">
+                        {displayPlanName}
                       </h3>
                     </div>
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--ts-brand)]/20 bg-[var(--ts-brand-soft)] text-[var(--ts-brand)] sm:h-10 sm:w-10">
-                      <Crown size={19} strokeWidth={1.75} />
+
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-[var(--ts-brand-strong)]">
+                      <Crown
+                        size={18}
+                        strokeWidth={1.7}
+                        aria-hidden="true"
+                      />
                     </div>
                   </div>
 
-                  <p className="mt-4 text-2xl font-black text-slate-950 dark:text-white">
+                  <p className="mt-3.5 text-[23px] font-extrabold tracking-[-0.03em] text-[var(--ts-text)]">
                     {Number.isFinite(price)
                       ? price.toLocaleString("tr-TR", {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 2,
                         })
                       : "—"}{" "}
-                    <span className="text-xs font-bold text-slate-400">TL / {durationMonths} ay</span>
+                    <span className="text-[11px] font-semibold tracking-normal text-[var(--ts-text-secondary)]">
+                      TL / {durationMonths} ay
+                    </span>
                   </p>
 
-                  {isAnnual && monthlyEquivalent > 0 && (
-                    <p className="mt-1 text-xs font-black text-[var(--ts-brand)] dark:text-[var(--ts-brand-strong)]">
-                      {monthlyEquivalent.toLocaleString("tr-TR", {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })} TL/ay karşılığı
-                    </p>
-                  )}
+                  {isAnnual && monthlyEquivalent > 0 ? (
+                    <div className="mt-1">
+                      <p className="text-[12px] font-bold text-[var(--ts-brand-strong)]">
+                        {monthlyEquivalent.toLocaleString("tr-TR", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}{" "}
+                        TL/ay karşılığı
+                      </p>
 
-                  <div className="mt-4 grid grid-cols-2 gap-2">
-                    <PlanMetric label="Her ay bonus" value={`${monthlyBonus} kredi`} />
-                    <PlanMetric label="Paket bonusu" value={`%${packageBonus}`} />
+                      {annualSavings > 0 ? (
+                        <p className="mt-1 text-[11px] font-semibold text-[var(--ts-text-secondary)]">
+                          Aylık plana göre yılda{" "}
+                          {annualSavings.toLocaleString("tr-TR", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}{" "}
+                          TL tasarruf · %{savingsPercentage} avantaj
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
+                    <PlanMetric
+                      label="Her ay bonus"
+                      value={`${monthlyBonus} kredi`}
+                    />
+                    <PlanMetric
+                      label="Kredi bonusu"
+                      value={`%${packageBonus}`}
+                    />
                   </div>
-                </article>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-[var(--ts-border)] pt-3.5 text-[13px] font-bold text-[var(--ts-brand-strong)]">
+                    <span>
+                      {isAnnual
+                        ? "Yıllık Premium'u seç"
+                        : "Aylık Premium'u seç"}
+                    </span>
+                    <ArrowRight
+                      size={16}
+                      strokeWidth={1.9}
+                      aria-hidden="true"
+                      className="transition-transform group-hover:translate-x-0.5"
+                    />
+                  </div>
+                </a>
               );
             })}
           </div>
-        )}
+        ) : null}
 
-        <Link
-          href="/marketing/premium"
-          className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-5 text-sm font-bold text-white shadow-sm transition hover:bg-[var(--ts-brand-pressed)] active:scale-[0.98] sm:hidden"
-        >
-          Plan detayları ve satın alma
-          <ArrowRight size={16} />
-        </Link>
       </section>
 
-      <section className="mt-5 rounded-[24px] border border-[var(--ts-brand)]/25 bg-[var(--ts-brand-soft)] p-5 dark:border-[var(--ts-brand)]/20 dark:bg-[var(--ts-brand-soft)]">
+      <section className="mt-5 rounded-[18px] border border-[var(--ts-border)] bg-[var(--ts-surface)] px-4 py-3.5">
         <div className="flex items-start gap-3">
-          <Sparkles size={19} className="mt-0.5 shrink-0 text-[var(--ts-brand-strong)] dark:text-[var(--ts-brand-strong)]" />
-          <div>
-            <h3 className="text-sm font-black text-slate-900 dark:text-white">
-              Premium ≠ sınırsız ücretsiz içerik
-            </h3>
-            <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-400">
-              Kredi gerektiren test ve denemelerde kredi ekonomisi devam eder. Premium
-              avantajları aktif plan ve sunucu yetkisine göre uygulanır.
-            </p>
-          </div>
+          <Crown
+            size={17}
+            strokeWidth={1.7}
+            className="mt-0.5 shrink-0 text-[var(--ts-brand-strong)]"
+            aria-hidden="true"
+          />
+
+          <p className="text-[12px] leading-5 text-[var(--ts-text-secondary)]">
+            Premium avantajları seçtiğin plana göre etkinleşir. Krediyle açılan
+            içeriklerde mevcut bakiyen kullanılmaya devam eder.
+          </p>
         </div>
       </section>
     </div>
   );
 }
 
-function StatusCard({
-  icon: Icon,
+function PremiumBenefit({
+  icon,
   title,
   description,
 }: {
-  icon: ElementType;
+  icon: ReactNode;
   title: string;
   description: string;
 }) {
   return (
-    <div className="rounded-[24px] border border-slate-200/80 bg-white p-4 shadow-[0_14px_38px_-30px_rgba(15,23,42,0.35)] dark:border-white/10 dark:bg-[#0d141f]">
-      <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--ts-brand)]/15 bg-[var(--ts-brand-soft)] text-[var(--ts-brand)] sm:h-10 sm:w-10 dark:border-[var(--ts-brand)]/20 dark:bg-[var(--ts-brand-soft)] dark:text-[var(--ts-brand-strong)]">
-        <Icon size={17} strokeWidth={1.75} />
-      </div>
-      <h3 className="mt-3 text-sm font-black text-slate-900 dark:text-white">{title}</h3>
-      <p className="mt-1 text-[11px] leading-5 text-slate-500 dark:text-slate-400">
+    <div className="rounded-[16px] border border-[var(--ts-border)] bg-[var(--ts-surface)] p-3.5">
+      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--ts-brand-soft)] text-[var(--ts-brand-strong)]">
+        {icon}
+      </span>
+      <h3 className="mt-3 text-[13px] font-extrabold text-[var(--ts-text)]">
+        {title}
+      </h3>
+      <p className="mt-1 text-[11px] leading-[17px] text-[var(--ts-text-secondary)]">
         {description}
       </p>
     </div>
   );
 }
 
-function PlanMetric({ label, value }: { label: string; value: string }) {
+function PlanMetric({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
   return (
-    <div className="rounded-xl bg-slate-50 p-3 dark:bg-white/[0.04]">
-      <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">
+    <div className="rounded-xl bg-[var(--ts-surface-soft)] px-2.5 py-2.5">
+      <p className="text-[8px] font-bold uppercase tracking-[0.055em] text-[var(--ts-muted)]">
         {label}
       </p>
-      <p className="mt-1 flex items-center gap-1 text-xs font-black text-slate-800 dark:text-slate-200">
-        <CheckCircle2 size={12} className="text-emerald-500" />
+
+      <p className="mt-1 flex items-center gap-1.5 text-[11px] font-bold text-[var(--ts-text)]">
+        <CheckCircle2
+          size={12}
+          className="text-[var(--ts-teal)]"
+          aria-hidden="true"
+        />
         {value}
       </p>
     </div>

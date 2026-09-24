@@ -12,6 +12,7 @@ import {
 type TurnstileRenderOptions = {
   sitekey: string;
   theme?: "light" | "dark" | "auto";
+  size?: "flexible" | "compact";
   callback?: (token: string) => void;
   "expired-callback"?: () => void;
   "error-callback"?: () => void;
@@ -51,6 +52,18 @@ const TurnstileChallenge = forwardRef<
   const tokenHandlerRef = useRef(onTokenChange);
   const [scriptReady, setScriptReady] = useState(false);
   const [widgetError, setWidgetError] = useState(false);
+  const [compact, setCompact] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      setCompact(entry.contentRect.width < 300);
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     tokenHandlerRef.current = onTokenChange;
@@ -66,7 +79,7 @@ const TurnstileChallenge = forwardRef<
   }));
 
   useEffect(() => {
-    if (!SITE_KEY || !scriptReady || !containerRef.current || !window.turnstile) {
+    if (!SITE_KEY || !scriptReady || compact === null || !containerRef.current || !window.turnstile) {
       return;
     }
 
@@ -77,6 +90,7 @@ const TurnstileChallenge = forwardRef<
     widgetIdRef.current = window.turnstile.render(containerRef.current, {
       sitekey: SITE_KEY,
       theme: "auto",
+      size: compact ? "compact" : "flexible",
       callback: (token) => {
         setWidgetError(false);
         tokenHandlerRef.current(token);
@@ -94,7 +108,7 @@ const TurnstileChallenge = forwardRef<
       }
       widgetIdRef.current = null;
     };
-  }, [scriptReady]);
+  }, [scriptReady, compact]);
 
   if (!SITE_KEY) {
     return (
@@ -119,8 +133,8 @@ const TurnstileChallenge = forwardRef<
         onReady={() => setScriptReady(true)}
       />
       <div className={className}>
-        <div>
-          <div ref={containerRef} className="min-h-[65px]" aria-label="Bot doğrulaması" />
+        <div className="w-full min-w-0">
+          <div ref={containerRef} className="w-full min-h-[65px]" aria-label="Bot doğrulaması" />
           {widgetError && (
             <p className="mt-2 text-center text-[11px] font-bold text-rose-600 dark:text-rose-400">
               Güvenlik doğrulaması yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.

@@ -10,7 +10,6 @@ import React, {
 import {
   ArrowLeft,
   ChevronRight,
-  Loader2,
   Swords,
 } from "lucide-react";
 import Link from "next/link";
@@ -23,6 +22,7 @@ import DuelLobby from "@/components/duello/DuelLobby";
 import { Capacitor } from "@capacitor/core";
 import {
   AdMob,
+  AdmobConsentStatus,
   RewardAdOptions,
 } from "@capacitor-community/admob";
 
@@ -713,6 +713,26 @@ export default function DuelloPage() {
       setAdLoading(true);
 
       try {
+        await AdMob.initialize();
+
+        let consentInfo =
+          await AdMob.requestConsentInfo();
+
+        if (
+          consentInfo.isConsentFormAvailable &&
+          consentInfo.status ===
+            AdmobConsentStatus.REQUIRED
+        ) {
+          consentInfo =
+            await AdMob.showConsentForm();
+        }
+
+        if (!consentInfo.canRequestAds) {
+          throw new Error(
+            "Reklam gösterimi için gizlilik tercihleri tamamlanamadı."
+          );
+        }
+
         const options: RewardAdOptions = {
           adId: ANDROID_REWARDED_AD_ID,
           isTesting: ANDROID_REWARDED_IS_TESTING,
@@ -817,6 +837,9 @@ export default function DuelloPage() {
 
       setCreating(true);
 
+      let navigationStarted =
+        false;
+
       try {
         const {
           data,
@@ -847,6 +870,15 @@ export default function DuelloPage() {
           );
         }
 
+        /*
+         * KRİTİK GEÇİŞ:
+         * Düello oluşturulduktan sonra kullanıcıyı bekletmeden
+         * doğrudan aktif düello rotasına geçir.
+         *
+         * Önceki akışta loadDuelLives() ve refreshCredits()
+         * navigation'dan önce await edildiği için lobby ekranda
+         * gereksiz süre kalıyor ve geçiş hatalı/yavaş hissediyordu.
+         */
         if (
           typeof createdDuel.remaining_lives ===
             "number" &&
@@ -859,20 +891,34 @@ export default function DuelloPage() {
               createdDuel.remaining_lives
             )
           );
-        } else {
-          await loadDuelLives(
-            user.id
-          );
         }
 
-        /*
-         * CreditContext'i gerçek DB bakiyesiyle senkronize et.
-         */
-        await refreshCredits();
+        navigationStarted =
+          true;
 
         router.push(
           `/duello/${createdDuel.duel_id}`
         );
+
+        /*
+         * Kredi bakiyesi navigation'ı BLOKLAMAZ.
+         * Context arka planda güncellenir.
+         */
+        void refreshCredits().catch(
+          (creditError) => {
+            console.error(
+              "Düello sonrası kredi bakiyesi yenilenemedi:",
+              creditError
+            );
+          }
+        );
+
+        /*
+         * Bu component route değişiminde unmount olacağı için
+         * burada yeniden can sorgusu yapmak gereksizdir.
+         * Lobby'ye geri dönüldüğünde can bilgisi zaten tekrar yüklenir.
+         */
+        return;
       } catch (
         error: any
       ) {
@@ -886,15 +932,21 @@ export default function DuelloPage() {
             "Düello başlatılırken bir hata oluştu."
         );
       } finally {
-        creatingRef.current =
-          false;
+        /*
+         * Navigation başladıysa loading/creating durumunu burada
+         * kapatma. Böylece yeni route mount olana kadar lobby CTA'sı
+         * yeniden aktifleşip kısa süreli görsel sıçrama oluşturmaz.
+         */
+        if (!navigationStarted) {
+          creatingRef.current =
+            false;
 
-        setCreating(false);
+          setCreating(false);
+        }
       }
     }, [
       canStart,
       loadingLives,
-      loadDuelLives,
       refreshCredits,
       router,
       user,
@@ -907,16 +959,7 @@ export default function DuelloPage() {
    */
 
   if (authLoading) {
-    return (
-      <div className="min-h-screen bg-[var(--ts-bg)] text-[var(--ts-text)]">
-        <div className="flex min-h-screen items-center justify-center">
-          <Loader2
-            size={30}
-            className="animate-spin text-[var(--ts-brand)]"
-          />
-        </div>
-      </div>
-    );
+    return null;
   }
 
   /*

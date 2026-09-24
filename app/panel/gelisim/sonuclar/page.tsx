@@ -178,10 +178,10 @@ function formatDuration(totalSeconds: number | null) {
 function getPerformanceTone(successRate: number) {
   if (successRate >= 70) {
     return {
-      text: "text-emerald-700",
+      text: "text-emerald-700 dark:text-emerald-300",
       bar: "bg-emerald-500",
       badge:
-        "border-emerald-200/60 bg-emerald-50 text-emerald-700",
+        "border-emerald-200/60 bg-emerald-50 text-emerald-700 dark:border-[#25685F] dark:bg-[#173D40] dark:text-emerald-300",
     };
   }
 
@@ -190,15 +190,15 @@ function getPerformanceTone(successRate: number) {
       text: "text-[var(--ts-brand)]",
       bar: "bg-sky-500",
       badge:
-        "border-sky-200/60 bg-sky-50 text-[var(--ts-brand)]",
+        "border-sky-200/60 bg-sky-50 text-[var(--ts-brand)] dark:border-[#355270] dark:bg-[#203B61] dark:text-[#8FB9FF]",
     };
   }
 
   return {
-    text: "text-amber-800",
+    text: "text-amber-800 dark:text-amber-300",
     bar: "bg-amber-500/80",
     badge:
-      "border-amber-200/60 bg-amber-50 text-amber-800",
+      "border-amber-200/60 bg-amber-50 text-amber-800 dark:border-[#796044] dark:bg-[#3C3027] dark:text-amber-300",
   };
 }
 
@@ -207,20 +207,20 @@ function ResultSkeleton() {
     <main className="min-h-screen bg-[var(--ts-bg)] px-4 pb-24 pt-4 sm:px-6">
       <div className="mx-auto w-full max-w-4xl">
         <header className="flex items-start gap-3">
-          <div className="h-9 w-9 rounded-full border border-slate-200/70 bg-white" />
+          <div className="h-9 w-9 rounded-full border border-slate-200/70 bg-white dark:border-[#304157] dark:bg-[#152131]" />
 
           <div className="min-w-0 flex-1 pt-0.5">
-            <div className="h-6 w-28 rounded-md bg-slate-200/70" />
-            <div className="mt-2 h-3 w-52 max-w-full rounded bg-slate-200/50" />
+            <div className="h-6 w-28 rounded-md bg-slate-200/70 dark:bg-[#304157]" />
+            <div className="mt-2 h-3 w-52 max-w-full rounded bg-slate-200/50 dark:bg-[#304157]" />
           </div>
         </header>
 
-        <div className="mt-5 rounded-2xl border border-slate-100/90 bg-white p-4">
+        <div className="mt-5 rounded-2xl border border-slate-100/90 bg-white dark:border-[#304157] dark:bg-[#152131] p-4">
           <div className="grid grid-cols-3 gap-2.5">
             {[0, 1, 2].map((item) => (
               <div
                 key={item}
-                className="h-[74px] rounded-xl bg-slate-100"
+                className="h-[74px] rounded-xl bg-slate-100 dark:bg-[#1B2B40]"
               />
             ))}
           </div>
@@ -229,15 +229,15 @@ function ResultSkeleton() {
             {[0, 1].map((item) => (
               <div
                 key={item}
-                className="h-[64px] rounded-xl bg-slate-100"
+                className="h-[64px] rounded-xl bg-slate-100 dark:bg-[#1B2B40]"
               />
             ))}
           </div>
         </div>
 
-        <div className="mt-5 rounded-2xl border border-slate-100/90 bg-white p-4">
-          <div className="h-5 w-28 rounded bg-slate-200/60" />
-          <div className="mt-4 h-[82px] rounded-xl bg-slate-100" />
+        <div className="mt-5 rounded-2xl border border-slate-100/90 bg-white dark:border-[#304157] dark:bg-[#152131] p-4">
+          <div className="h-5 w-28 rounded bg-slate-200/60 dark:bg-[#304157]" />
+          <div className="mt-4 h-[82px] rounded-xl bg-slate-100 dark:bg-[#1B2B40]" />
         </div>
       </div>
     </main>
@@ -366,7 +366,7 @@ function SonuclarContent() {
               completed_at
             `)
             .eq("user_id", userId)
-            .eq("exam_type", examTypeForFallback)
+            .ilike("exam_type", examTypeForFallback)
             .eq("status", "completed")
             .in("session_type", [
               "exam",
@@ -598,7 +598,7 @@ function SonuclarContent() {
               type="button"
               onClick={handleBack}
               aria-label="Geri"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-sm transition-colors hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/25"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-sm dark:border-[#304157] dark:bg-[#152131] dark:text-[#DCE9F7] transition-colors hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/25"
             >
               <ArrowLeft size={18} strokeWidth={1.9} />
             </button>
@@ -610,21 +610,25 @@ function SonuclarContent() {
             </div>
           </header>
 
-          <section className="mt-5 rounded-2xl border border-slate-100/90 bg-white px-5 py-9 text-center shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
-            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#EBF3FA] text-[var(--ts-brand)]">
+          <section className="mt-5 rounded-2xl border border-slate-100/90 bg-white dark:border-[#304157] dark:bg-[#152131] px-5 py-9 text-center shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#EBF3FA] text-[var(--ts-brand)] dark:bg-[#203B61] dark:text-[#8FB9FF]">
               <FileText size={19} strokeWidth={1.8} />
             </div>
 
             <h2 className="mt-4 text-[16px] font-bold text-[var(--ts-text)]">
               {loadMessage === "Bu sonuca erişilemiyor."
                 ? "Bu sonuca erişilemiyor"
-                : "Henüz tamamlanmış sonuç bulunmuyor"}
+                : loadMessage === "Henüz tamamlanmış sonuç bulunmuyor."
+                  ? "Henüz tamamlanmış sonuç bulunmuyor"
+                  : "Sonuç yüklenemedi"}
             </h2>
 
             <p className="mx-auto mt-2 max-w-md text-[13px] leading-5 text-[var(--ts-text-secondary)]">
               {loadMessage === "Bu sonuca erişilemiyor."
                 ? "Bu sonuç hesabına ait olmayabilir veya artık görüntülenemiyor olabilir."
-                : "Çözdüğün deneme veya branş testlerini tamamladığında detaylı analiz raporun burada görünür."}
+                : loadMessage === "Henüz tamamlanmış sonuç bulunmuyor."
+                  ? "Çözdüğün deneme veya branş testlerini tamamladığında detaylı analiz raporun burada görünür."
+                  : loadMessage || "Sonucu görüntülemek için tekrar dene."}
             </p>
 
             {!requestedSessionId ? (
@@ -677,7 +681,7 @@ function SonuclarContent() {
             type="button"
             onClick={handleBack}
             aria-label="Geri"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-sm transition-colors hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/25"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-sm dark:border-[#304157] dark:bg-[#152131] dark:text-[#DCE9F7] transition-colors hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/25"
           >
             <ArrowLeft size={18} strokeWidth={1.9} />
           </button>
@@ -695,9 +699,9 @@ function SonuclarContent() {
           </div>
         </header>
 
-        <section className="mt-5 rounded-2xl border border-slate-100/90 bg-white p-4 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
+        <section className="mt-5 rounded-2xl border border-slate-100/90 bg-white dark:border-[#304157] dark:bg-[#152131] p-4 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <span className="text-[11px] font-semibold text-slate-500">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-[#B6C6D8]">
               {formatSessionTypeLabel(stats.sessionType)}
             </span>
 
@@ -712,56 +716,56 @@ function SonuclarContent() {
           </div>
 
           <div className="grid grid-cols-3 gap-2.5">
-            <div className="flex min-h-[74px] flex-col items-center justify-center rounded-xl bg-slate-50 px-2 text-center">
+            <div className="flex min-h-[74px] flex-col items-center justify-center rounded-xl bg-slate-50 px-2 dark:bg-[#1B2B40] text-center">
               <div className="text-[22px] font-extrabold leading-none text-emerald-600">
                 {stats.correct}
               </div>
-              <div className="mt-2 text-[11px] font-semibold text-slate-400">
+              <div className="mt-2 text-[11px] font-semibold text-slate-400 dark:text-[#B6C6D8]">
                 Doğru
               </div>
             </div>
 
-            <div className="flex min-h-[74px] flex-col items-center justify-center rounded-xl bg-slate-50 px-2 text-center">
+            <div className="flex min-h-[74px] flex-col items-center justify-center rounded-xl bg-slate-50 px-2 dark:bg-[#1B2B40] text-center">
               <div className="text-[22px] font-extrabold leading-none text-rose-500">
                 {stats.wrong}
               </div>
-              <div className="mt-2 text-[11px] font-semibold text-slate-400">
+              <div className="mt-2 text-[11px] font-semibold text-slate-400 dark:text-[#B6C6D8]">
                 Yanlış
               </div>
             </div>
 
-            <div className="flex min-h-[74px] flex-col items-center justify-center rounded-xl bg-slate-50 px-2 text-center">
-              <div className="text-[22px] font-extrabold leading-none text-slate-600">
+            <div className="flex min-h-[74px] flex-col items-center justify-center rounded-xl bg-slate-50 px-2 dark:bg-[#1B2B40] text-center">
+              <div className="text-[22px] font-extrabold leading-none text-slate-600 dark:text-[#DCE9F7]">
                 {stats.empty}
               </div>
-              <div className="mt-2 text-[11px] font-semibold text-slate-400">
+              <div className="mt-2 text-[11px] font-semibold text-slate-400 dark:text-[#B6C6D8]">
                 Boş
               </div>
             </div>
           </div>
 
           <div className="mt-3 grid grid-cols-2 gap-2.5">
-            <div className="flex min-h-[64px] flex-col items-center justify-center rounded-xl border border-slate-100 bg-white px-3 text-center">
-              <div className="text-[18px] font-extrabold leading-none text-[var(--ts-brand)]">
+            <div className="flex min-h-[64px] flex-col items-center justify-center rounded-xl border border-slate-100 bg-white dark:border-[#304157] dark:bg-[#1B2B40] px-3 text-center">
+              <div className="text-[18px] font-extrabold leading-none text-[var(--ts-brand)] dark:text-[#8FB9FF]">
                 {stats.net.toFixed(2)}
               </div>
-              <div className="mt-2 text-[11px] font-semibold text-slate-400">
+              <div className="mt-2 text-[11px] font-semibold text-slate-400 dark:text-[#B6C6D8]">
                 Net
               </div>
             </div>
 
-            <div className="flex min-h-[64px] flex-col items-center justify-center rounded-xl border border-slate-100 bg-white px-3 text-center">
+            <div className="flex min-h-[64px] flex-col items-center justify-center rounded-xl border border-slate-100 bg-white dark:border-[#304157] dark:bg-[#1B2B40] px-3 text-center">
               <div className="text-[18px] font-extrabold leading-none text-[var(--ts-text)]">
                 {formatDuration(stats.durationSeconds)}
               </div>
-              <div className="mt-2 text-[11px] font-semibold text-slate-400">
+              <div className="mt-2 text-[11px] font-semibold text-slate-400 dark:text-[#B6C6D8]">
                 Süre
               </div>
             </div>
           </div>
         </section>
 
-        <section className="mt-5 rounded-2xl border border-slate-100/90 bg-white p-4 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
+        <section className="mt-5 rounded-2xl border border-slate-100/90 bg-white dark:border-[#304157] dark:bg-[#152131] p-4 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)]">
           <div>
             <h2 className="text-[16px] font-bold text-[var(--ts-text)]">
               Branş Özeti
@@ -782,10 +786,10 @@ function SonuclarContent() {
                 return (
                   <article
                     key={branch.name}
-                    className="rounded-xl border border-slate-100/90 bg-slate-50/70 p-3"
+                    className="rounded-xl border border-slate-100/90 bg-slate-50/70 dark:border-[#304157] dark:bg-[#1B2B40] p-3"
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <h3 className="min-w-0 truncate text-[14px] font-bold text-[var(--ts-brand)]">
+                      <h3 className="min-w-0 truncate text-[14px] font-bold text-[var(--ts-brand)] dark:text-[#8FB9FF]">
                         {canonicalSubjectDisplayName(branch.name)}
                       </h3>
 
@@ -799,7 +803,7 @@ function SonuclarContent() {
                       </span>
                     </div>
 
-                    <div className="mt-2.5 h-[3.5px] overflow-hidden rounded-full bg-slate-200/70">
+                    <div className="mt-2.5 h-[3.5px] overflow-hidden rounded-full bg-slate-200/70 dark:bg-[#304157]">
                       <div
                         className={[
                           "h-full rounded-full",
@@ -814,7 +818,7 @@ function SonuclarContent() {
                       />
                     </div>
 
-                    <p className="mt-2 text-[11px] font-medium text-slate-500">
+                    <p className="mt-2 text-[11px] font-medium text-slate-500 dark:text-[#B6C6D8]">
                       {branch.correct} doğru
                       <span className="mx-1.5 text-slate-300">
                         ·
@@ -830,7 +834,7 @@ function SonuclarContent() {
               })}
             </div>
           ) : (
-            <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50 px-4 py-4 text-[13px] font-medium text-slate-500">
+            <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50 dark:border-[#304157] dark:bg-[#1B2B40] px-4 py-4 text-[13px] font-medium text-slate-500 dark:text-[#B6C6D8]">
               Bu oturum için branş analizi bulunmuyor.
             </div>
           )}
@@ -848,14 +852,14 @@ function SonuclarContent() {
           <div className="grid grid-cols-2 gap-2.5">
             <Link
               href={primaryBackHref}
-              className="flex min-h-11 items-center justify-center rounded-xl border border-slate-200/80 bg-white px-3 text-center text-[12px] font-semibold text-slate-600 transition hover:border-[var(--ts-brand)]/20 hover:text-[var(--ts-brand)]"
+              className="flex min-h-11 items-center justify-center rounded-xl border border-slate-200/80 bg-white px-3 dark:border-[#304157] dark:bg-[#152131] text-center text-[12px] font-semibold text-slate-600 dark:text-[#B6C6D8] transition hover:border-[var(--ts-brand)]/20 hover:text-[var(--ts-brand)]"
             >
               {primaryBackLabel}
             </Link>
 
             <Link
               href={secondaryHref}
-              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-sky-100 bg-sky-50 px-3 text-center text-[12px] font-semibold text-[var(--ts-brand)] transition hover:bg-sky-100/70"
+              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-sky-100 bg-sky-50 dark:border-[#355270] dark:bg-[#203B61] px-3 text-center text-[12px] font-semibold text-[var(--ts-brand)] dark:text-[#8FB9FF] transition hover:bg-sky-100/70 dark:hover:bg-[#294A70]"
             >
               {secondaryLabel}
               <ArrowRight size={14} />

@@ -2,8 +2,8 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
-import MobileTopBar from "@/components/panel/MobileTopBar";
 import PanelHeader from "@/components/panel/PanelHeader";
 import PanelSidebar from "@/components/panel/PanelSidebar";
 
@@ -16,7 +16,12 @@ export default function StudentAppShell({
   children,
   padded = true,
 }: StudentAppShellProps) {
+  const pathname = usePathname();
   const [showSidebar, setShowSidebar] = useState(false);
+
+  const hideSharedTopBar =
+    pathname === "/panel/ayarlar" ||
+    pathname.startsWith("/panel/ayarlar/");
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 768px)");
@@ -30,17 +35,17 @@ export default function StudentAppShell({
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-950 dark:bg-[#080b11] dark:text-slate-100 md:flex">
       <div className="teosfer-sidebar-shell hidden shrink-0 md:block">
-        {showSidebar ? <PanelSidebar isOpen={false} onClose={() => {}} /> : null}
+        {showSidebar ? (
+          <PanelSidebar isOpen={false} onClose={() => {}} />
+        ) : null}
       </div>
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <div className="md:hidden">
-          <MobileTopBar />
-        </div>
-
-        <div className="hidden md:block">
-          <PanelHeader />
-        </div>
+        {!hideSharedTopBar ? (
+          <div className="hidden md:block">
+            <PanelHeader />
+          </div>
+        ) : null}
 
         <main
           className={

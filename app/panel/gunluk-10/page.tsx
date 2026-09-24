@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/app/context/AuthContext";
 import QuestionTextContent from "@/components/tests/QuestionTextContent";
 import QuestionMetaBar from "@/components/questions/QuestionMetaBar";
 import QuestionOptions from "@/components/questions/QuestionOptions";
@@ -127,6 +128,7 @@ function optionEntries(options: unknown): Array<[string, string]> {
 
 export default function GunlukOnPage() {
   const router = useRouter();
+  const { refreshProfile } = useAuth();
 
   const [questions, setQuestions] = useState<DailyQuestion[]>([]);
   const [progress, setProgress] = useState<DailyProgress | null>(null);
@@ -360,6 +362,8 @@ export default function GunlukOnPage() {
         setStreakResult(
           result.streak as StreakResult
         );
+
+        void refreshProfile();
       }
 
       const isCorrect =

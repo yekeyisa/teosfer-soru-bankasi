@@ -1,9 +1,14 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-// @ts-ignore
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+
 import { useAuth } from "@/app/context/AuthContext";
-// @ts-ignore
 import { supabase } from "@/lib/supabaseClient";
 
 interface CreditContextType {
@@ -14,10 +19,16 @@ interface CreditContextType {
   refreshCredits: () => Promise<void>;
 }
 
-const CreditContext = createContext<CreditContextType | undefined>(undefined);
+const CreditContext =
+  createContext<CreditContextType | undefined>(undefined);
 
-export function CreditProvider({ children }: { children: React.ReactNode }) {
+export function CreditProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const { user, profile } = useAuth();
+
   const [credits, setCredits] = useState<number>(0);
   const [isPremium, setIsPremium] = useState<boolean>(false);
   const [unlockedExams, setUnlockedExams] = useState<string[]>([]);
@@ -36,12 +47,13 @@ export function CreditProvider({ children }: { children: React.ReactNode }) {
     try {
       const { data, error } = await supabase
         .from("profiles")
-        .select("credits")
+        .select("credits, is_premium")
         .eq("id", user.id)
         .single();
 
       if (!error && data) {
         setCredits(data.credits ?? 0);
+        setIsPremium(data.is_premium === true);
       }
     } catch {
       // Hata durumunda akışı bozma
@@ -50,16 +62,25 @@ export function CreditProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user]);
 
-  // Auth / Profile değiştikçe krediyi güncelle
+  // Auth / Profile değiştikçe krediyi güncelle.
+  // State güncellemesini effect gövdesinde senkron çalıştırmamak için
+  // bir sonraki görev döngüsüne erteliyoruz.
   useEffect(() => {
-    if (profile?.credits !== undefined) {
-      setCredits(profile.credits);
-      setLoading(false);
-    } else {
-      refreshCredits();
-    }
-  }, [profile, refreshCredits]);
+    const timeoutId = window.setTimeout(() => {
+      if (profile?.credits !== undefined) {
+        setCredits(profile.credits);
+        setIsPremium(profile.is_premium === true);
+        setLoading(false);
+        return;
+      }
 
+      void refreshCredits();
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [profile?.credits, profile?.is_premium, refreshCredits]);
 
   return (
     <CreditContext.Provider
@@ -68,7 +89,7 @@ export function CreditProvider({ children }: { children: React.ReactNode }) {
         isPremium,
         unlockedExams,
         loading,
-        refreshCredits
+        refreshCredits,
       }}
     >
       {children}
@@ -78,8 +99,12 @@ export function CreditProvider({ children }: { children: React.ReactNode }) {
 
 export function useCredits() {
   const context = useContext(CreditContext);
+
   if (!context) {
-    throw new Error("useCredits must be used within a CreditProvider");
+    throw new Error(
+      "useCredits must be used within a CreditProvider"
+    );
   }
+
   return context;
 }

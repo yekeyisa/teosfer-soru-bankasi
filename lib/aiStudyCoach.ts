@@ -171,7 +171,7 @@ interface ParsedDate {
 }
 
 const TIME_ZONE = "Europe/Istanbul";
-const PLAN_WEEKS = 5;
+const PLAN_WEEKS = 4;
 const DAYS_PER_WEEK = 7;
 const MIN_TASK_MINUTES = 20;
 const MIN_DAILY_ACTIVE_MINUTES = 30;
@@ -211,7 +211,6 @@ export const DKAB_BRANCHES: string[] = [
   "Din Sosyolojisi",
   "Din Psikolojisi",
   "Din Eğitimi",
-  "Dini Hitabet",
 ];
 
 export const DHBT_BRANCHES: string[] = [
@@ -237,7 +236,6 @@ export const MBSTS_BRANCHES: string[] = [
   "Siyer",
   "İslam Tarihi",
   "Dinler Tarihi",
-  "Dini Hitabet",
 ];
 
 export const ALL_BRANCHES = [...DKAB_BRANCHES];
@@ -254,7 +252,7 @@ export const EXAM_BLUEPRINT_WEIGHTS: Record<
     Siyer: 25,
     "Fıkıh & İlmihal": 25,
     "Kur'an Bilgisi": 20,
-    "Din Eğitimi": 15,
+    "Dini Hitabet": 15,
     "Kelam & Akait": 15,
     "Tefsir & Kur'an İlimleri": 18,
     "Hadis & Usulü": 18,
@@ -287,6 +285,7 @@ export const EXAM_BLUEPRINT_WEIGHTS: Record<
     "Kur'an Bilgisi": 12,
     "Mezhepler Tarihi": 4,
     "Dinler Tarihi": 3,
+    Siyer: 4,
   },
 };
 
@@ -347,7 +346,7 @@ const BLUEPRINT_TOPIC_ALIASES: Record<
     MBSTS: "Mezhepler Tarihi",
   },
   "dini-hitabet": {
-    DHBT: "Din Eğitimi",
+    DHBT: "Dini Hitabet",
   },
   "islam-tarihi-kultur-medeniyeti": {
     DKAB: "İslam Tarihi",
@@ -398,6 +397,7 @@ function slugify(value: string): string {
   return value
     .toLocaleLowerCase("tr-TR")
     .trim()
+    .replace(/[’‘´`]/g, "'")
     .replace(/ı/g, "i")
     .replace(/ğ/g, "g")
     .replace(/ü/g, "u")
@@ -427,6 +427,29 @@ function getBranchesForExam(exam: ExamType): string[] {
     default:
       return [...DKAB_BRANCHES];
   }
+}
+
+/** Mevcut soru ve branş sayfalarındaki başlıkları planın sınav kapsamına eşler. */
+export function getExamBranchForSubject(
+  exam: ExamType,
+  subject?: string | null
+): string | null {
+  if (!subject) return null;
+  const key = normalizeText(subject);
+  const aliases: Record<string, string> = {
+    "kuran-bilgisi-tecvid": "Kur'an Bilgisi",
+    "kur-an-bilgisi-tecvid": "Kur'an Bilgisi",
+    "kuran-kerim-tecvid": "Kur'an Bilgisi",
+    "kur-an-kerim-tecvid": "Kur'an Bilgisi",
+    "fikih-islam-hukuku": "Fıkıh & İlmihal",
+    "akaid-kelam": "Kelam & Akait",
+    "kelam-akaid": "Kelam & Akait",
+    "siyer-islam-tarihi": "İslam Tarihi",
+    "islam-tarihi-kultur-medeniyeti": "İslam Tarihi",
+  };
+  return getBranchesForExam(exam).find(
+    (branch) => normalizeText(branch) === key || branch === aliases[key]
+  ) ?? null;
 }
 
 function calculateSafeNet(correct = 0, wrong = 0): number {
@@ -580,9 +603,7 @@ function mapBlueprintWeightsToBranches(
     if (!Number.isFinite(value) || value <= 0) continue;
 
     const normalizedKey = normalizeText(key);
-    const directBranch = getBranchesForExam(exam).find(
-      (b) => normalizeText(b) === normalizedKey
-    );
+    const directBranch = getExamBranchForSubject(exam, key);
 
     if (directBranch) {
       result[directBranch] = (result[directBranch] ?? 0) + value;
@@ -591,7 +612,7 @@ function mapBlueprintWeightsToBranches(
 
     const mappedBranch =
       BLUEPRINT_TOPIC_ALIASES[normalizedKey]?.[normalizedExam];
-    if (mappedBranch) {
+    if (mappedBranch && getBranchesForExam(exam).includes(mappedBranch)) {
       result[mappedBranch] = (result[mappedBranch] ?? 0) + value;
     }
   }
@@ -603,12 +624,9 @@ function getBlueprintBranchesForExam(
   exam: ExamType,
   blueprintWeights?: Record<string, number>
 ): string[] {
-  const mappedWeights = mapBlueprintWeightsToBranches(exam, blueprintWeights);
-  const allowedBranches = getBranchesForExam(exam);
-
-  return allowedBranches.filter(
-    (branch) => Number(mappedWeights[branch] ?? 0) > 0
-  );
+  // Eksik ağırlık verisi bir branşı plandan tamamen çıkarmamalı.
+  void blueprintWeights;
+  return getBranchesForExam(exam);
 }
 
 // ============================================================
@@ -809,10 +827,10 @@ function calculateUrgencyComponents(
 ): UrgencyComponents {
   const totalQ = Number(performance?.totalQuestions ?? 0);
   const correct = Number(performance?.correctCount ?? 0);
-  
+
   let successRate = Number(performance?.successRate);
-  if (!Number.isFinite(successRate) || successRate <= 0) {
-    successRate = totalQ > 0 ? (correct / totalQ) * 100 : 0;
+  if (!Number.isFinite(successRate) || totalQ <= 0) {
+    successRate = totalQ > 0 ? (correct / totalQ) * 100 : 50;
   }
   successRate = clamp(successRate, 0, 100);
 
@@ -886,18 +904,19 @@ function buildBranchScores(
 
   const performanceMap = new Map<string, BranchPerformance>();
   for (const performance of performances) {
-    performanceMap.set(normalizeText(performance.name), performance);
+    const branch = getExamBranchForSubject(exam, performance.name);
+    if (branch) performanceMap.set(normalizeText(branch), performance);
   }
 
   const totalBlueprintWeight = branches.reduce(
-    (sum, branch) => sum + Number(weights[branch] ?? 0),
+    (sum, branch) => sum + Number(weights[branch] ?? 1),
     0
   );
 
   return branches
     .map((branch) => {
       const performance = performanceMap.get(normalizeText(branch)) ?? null;
-      const weight = Number(weights[branch] ?? 0);
+      const weight = Number(weights[branch] ?? 1);
 
       const components = calculateUrgencyComponents(
         performance,
@@ -1013,19 +1032,22 @@ function createStudyTasks(
   // ----------------------------------------------------------
   // TEK BRANŞ ODAKLI ÇALIŞMA
   // ----------------------------------------------------------
-  if (!secondary) {
-    const firstMinutes = Math.max(
-      MIN_TASK_MINUTES,
-      Math.round(totalMinutes * 0.5)
-    );
-    const secondMinutes = Math.max(
-      MIN_TASK_MINUTES,
-      Math.round(totalMinutes * 0.3)
-    );
-    const remaining = Math.max(
-      0,
-      totalMinutes - firstMinutes - secondMinutes
-    );
+  if (!secondary || totalMinutes < MIN_TASK_MINUTES * 2) {
+    let firstMinutes = totalMinutes < MIN_TASK_MINUTES * 2
+      ? totalMinutes
+      : totalMinutes < MIN_TASK_MINUTES * 3
+      ? totalMinutes - MIN_TASK_MINUTES
+      : Math.max(MIN_TASK_MINUTES, Math.round(totalMinutes * 0.5));
+    const secondMinutes = totalMinutes < MIN_TASK_MINUTES * 2
+      ? 0
+      : totalMinutes < MIN_TASK_MINUTES * 3
+      ? MIN_TASK_MINUTES
+      : Math.max(MIN_TASK_MINUTES, Math.round(totalMinutes * 0.3));
+    let remaining = totalMinutes - firstMinutes - secondMinutes;
+    if (remaining > 0 && remaining < MIN_TASK_MINUTES) {
+      firstMinutes += remaining;
+      remaining = 0;
+    }
 
     tasks.push(
       makeTask(
@@ -1081,14 +1103,11 @@ function createStudyTasks(
   // ----------------------------------------------------------
   // İKİ BRANŞLI ÇALIŞMA (ROTASYONLU)
   // ----------------------------------------------------------
-  const primaryMinutes = Math.max(
-    MIN_TASK_MINUTES,
-    Math.round(totalMinutes * 0.55)
+  const primaryMinutes = Math.min(
+    totalMinutes - MIN_TASK_MINUTES,
+    Math.max(MIN_TASK_MINUTES, Math.round(totalMinutes * 0.55))
   );
-  const secondaryMinutes = Math.max(
-    MIN_TASK_MINUTES,
-    totalMinutes - primaryMinutes
-  );
+  const secondaryMinutes = totalMinutes - primaryMinutes;
 
   tasks.push(
     makeTask(
@@ -1137,12 +1156,14 @@ function getWeeklyFocusBranches(
 ): string[] {
   if (scores.length === 0) return [];
 
-  const offset = scores.length > 4 ? (weekIndex * 2) % scores.length : 0;
-  const rotated = [...scores.slice(offset), ...scores.slice(0, offset)];
+  const priority = scores.slice(0, 2);
+  const others = scores.slice(2);
+  const offset = others.length ? (weekIndex * 2) % others.length : 0;
+  const rotated = [...others.slice(offset), ...others.slice(0, offset)];
 
-  return Array.from(
-    new Set(rotated.slice(0, Math.min(4, rotated.length)).map((s) => s.name))
-  );
+  return [...priority, ...rotated]
+    .slice(0, Math.min(4, scores.length))
+    .map((score) => score.name);
 }
 
 function createFallbackStudyDay(
@@ -1236,7 +1257,7 @@ export function createAICoachPlan(
   // ----------------------------------------------------------
   const baseDailyMinutes = sanitizeDailyMinutes(
     profile.dailyStudyHours,
-    trend.multiplier
+    1
   );
 
   const weeklyStudyDays = clamp(
@@ -1251,7 +1272,7 @@ export function createAICoachPlan(
   );
 
   // ----------------------------------------------------------
-  // 5 HAFTALIK PLAN OLUŞTURMA
+  // 4 HAFTALIK PLAN OLUŞTURMA
   // ----------------------------------------------------------
   const weeks: WeeklyPlan[] = [];
 
@@ -1324,11 +1345,11 @@ export function createAICoachPlan(
 
       if (isReviewDay) {
         const reviewTasks: DailyTask[] = [];
-        const reviewMinutes = Math.round(dailyMinutes * 0.6);
-        const testMinutes = Math.max(
-          MIN_TASK_MINUTES,
-          dailyMinutes - reviewMinutes
-        );
+        const reviewMinutes = dailyMinutes < MIN_TASK_MINUTES * 2
+          ? dailyMinutes
+          : Math.min(dailyMinutes - MIN_TASK_MINUTES,
+              Math.max(MIN_TASK_MINUTES, Math.round(dailyMinutes * 0.6)));
+        const testMinutes = dailyMinutes - reviewMinutes;
 
         reviewTasks.push(
           makeTask(
@@ -1441,10 +1462,9 @@ export function createAICoachPlan(
     )
   ).length;
 
-  const targetNetIncrease = calculateTargetNetIncrease(
-    trend.averageNet,
-    trend
-  );
+  const targetNetIncrease = denemeResults.length > 0
+    ? calculateTargetNetIncrease(trend.averageNet, trend)
+    : 0;
 
   return {
     month: today.getUTCMonth() + 1,
@@ -1505,9 +1525,8 @@ export function getTasksForDate(
 // ============================================================
 
 export function getWeekProgress(week: WeeklyPlan): WeekProgress {
-  const days = Object.values(week.days);
+  const days = Object.values(week.days).filter((day) => !day.isRestDay);
   const completedDays = days.filter((day) => {
-    if (day.isRestDay) return true;
     if (day.tasks.length === 0) return false;
     return day.tasks.every((task) => task.isCompleted);
   }).length;

@@ -23,7 +23,7 @@ import {
   X,
 } from "lucide-react";
 
-// @ts-ignore
+import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 
 type ExamType = "DHBT" | "MBSTS" | "DKAB";
@@ -32,6 +32,10 @@ interface SubjectRow {
   id: string;
   name: string;
   slug: string | null;
+}
+
+interface AdminProfile {
+  role?: string | null;
 }
 
 interface EligibilityRow {
@@ -55,6 +59,10 @@ interface QuestionRow {
   created_at: string;
   question_exam_eligibility?: EligibilityRow[];
 }
+
+type RawQuestionRow = Omit<QuestionRow, "question_exam_eligibility"> & {
+  question_exam_eligibility?: EligibilityRow[] | null;
+};
 
 interface OptionItem {
   key: string;
@@ -114,6 +122,26 @@ const INITIAL_FORM: QuestionForm = {
   isActive: true,
   sourceId: "",
 };
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+
+  if (
+    error &&
+    typeof error === "object" &&
+    "message" in error
+  ) {
+    const message = (error as { message?: unknown }).message;
+
+    if (typeof message === "string" && message.trim()) {
+      return message;
+    }
+  }
+
+  return fallback;
+}
 
 function getDifficultyLabel(
   value: string | null | undefined
@@ -253,8 +281,8 @@ function normalizeExamTypes(
 }
 
 export default function AdminSorularPage() {
-  const [user, setUser] = useState<any>(null);
-  const [profile, setProfile] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<AdminProfile | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [loadingSubjects, setLoadingSubjects] = useState(true);
   const [loadingQuestions, setLoadingQuestions] = useState(true);
@@ -318,12 +346,15 @@ export default function AdminSorularPage() {
           throw profileError;
         }
 
-        setProfile(profileData);
-      } catch (err: any) {
+        setProfile(profileData as AdminProfile | null);
+      } catch (err: unknown) {
         console.error("Auth/profile yükleme hatası:", err);
         if (mounted) {
           setError(
-            err?.message || "Oturum bilgileri yüklenirken hata oluştu."
+            getErrorMessage(
+              err,
+              "Oturum bilgileri yüklenirken hata oluştu."
+            )
           );
         }
       } finally {
@@ -354,10 +385,13 @@ export default function AdminSorularPage() {
       }
 
       setSubjects((data || []) as SubjectRow[]);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Subjects yükleme hatası:", err);
       setError(
-        err?.message || "Branşlar yüklenirken hata oluştu."
+        getErrorMessage(
+          err,
+          "Branşlar yüklenirken hata oluştu."
+        )
       );
     } finally {
       setLoadingSubjects(false);
@@ -428,10 +462,13 @@ export default function AdminSorularPage() {
           throw questionsError;
         }
 
-        const normalized = (data || []).map((item: any) => ({
-          ...item,
-          question_exam_eligibility: item.question_exam_eligibility || [],
-        })) as QuestionRow[];
+        const normalized = ((data || []) as RawQuestionRow[]).map(
+          (item): QuestionRow => ({
+            ...item,
+            question_exam_eligibility:
+              item.question_exam_eligibility || [],
+          })
+        );
 
         setTotalCount(count || 0);
         setPage(targetPage);
@@ -445,9 +482,14 @@ export default function AdminSorularPage() {
             return [...previous, ...uniqueItems];
           });
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("Question yükleme hatası:", err);
-        setError(err?.message || "Sorular yüklenirken hata oluştu.");
+        setError(
+          getErrorMessage(
+            err,
+            "Sorular yüklenirken hata oluştu."
+          )
+        );
       } finally {
         if (reset) {
           setLoadingQuestions(false);
@@ -463,15 +505,37 @@ export default function AdminSorularPage() {
     if (!user || profile?.role !== "admin") {
       return;
     }
-    fetchSubjects();
+
+    const timeoutId = window.setTimeout(() => {
+      void fetchSubjects();
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [user, profile, fetchSubjects]);
 
   useEffect(() => {
     if (!user || profile?.role !== "admin") {
       return;
     }
-    fetchQuestions(0, true);
-  }, [user, profile, examType, subjectId, activeOnly, appliedSearch, fetchQuestions]);
+
+    const timeoutId = window.setTimeout(() => {
+      void fetchQuestions(0, true);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [
+    user,
+    profile,
+    examType,
+    subjectId,
+    activeOnly,
+    appliedSearch,
+    fetchQuestions,
+  ]);
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -530,9 +594,14 @@ export default function AdminSorularPage() {
       });
 
       await fetchQuestions(0, true);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Question status update hatası:", err);
-      setError(err?.message || "Sorunun durumu güncellenirken hata oluştu.");
+      setError(
+        getErrorMessage(
+          err,
+          "Sorunun durumu güncellenirken hata oluştu."
+        )
+      );
     } finally {
       setUpdatingQuestionId(null);
     }
@@ -640,7 +709,7 @@ export default function AdminSorularPage() {
       }
     }
 
-    if (!OPTION_KEYS.includes(form.correctAnswer as any)) {
+    if (!(OPTION_KEYS as readonly string[]).includes(form.correctAnswer)) {
       return "Geçerli bir doğru cevap seçmelisiniz.";
     }
 
@@ -718,10 +787,13 @@ export default function AdminSorularPage() {
       setSelectedQuestion(null);
       setFormError(null);
       setForm(INITIAL_FORM);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Soru kaydetme hatası:", err);
       setFormError(
-        err?.message || "Soru kaydedilirken bir hata oluştu."
+        getErrorMessage(
+          err,
+          "Soru kaydedilirken bir hata oluştu."
+        )
       );
     } finally {
       setFormLoading(false);
@@ -999,7 +1071,7 @@ export default function AdminSorularPage() {
 
               {appliedSearch && (
                 <div className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-slate-400">
-                  Arama: <span className="text-slate-200">"{appliedSearch}"</span>
+                  Arama: <span className="text-slate-200">“{appliedSearch}”</span>
                 </div>
               )}
             </div>

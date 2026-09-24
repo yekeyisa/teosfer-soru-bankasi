@@ -10,15 +10,14 @@ import {
   ArrowLeft,
   Search,
   Check,
-  Loader2,
   Coins,
+  Crown,
   ListChecks,
   Pencil,
   AlertTriangle
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-// @ts-ignore
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/app/context/AuthContext";
 
@@ -56,6 +55,26 @@ const AVAILABLE_EXAMS = [
   { id: "mbsts", label: "MBSTS" },
   { id: "dkab", label: "DKAB ÖABT" },
 ];
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
+  }
+
+  if (
+    error &&
+    typeof error === "object" &&
+    "message" in error
+  ) {
+    const message = (error as { message?: unknown }).message;
+
+    if (typeof message === "string" && message.trim()) {
+      return message;
+    }
+  }
+
+  return fallback;
+}
 
 export default function AdminQuestionsPage() {
   const router = useRouter();
@@ -114,15 +133,19 @@ export default function AdminQuestionsPage() {
   }, []);
 
   useEffect(() => {
-    fetchQuestions();
-  }, [fetchQuestions]);
+    if (authLoading || !user || profile?.role !== "admin") return;
+
+    const timeoutId = window.setTimeout(() => {
+      void fetchQuestions();
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [authLoading, user, profile?.role, fetchQuestions]);
 
   if (authLoading || !user || profile?.role !== "admin") {
-    return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
-        <Loader2 className="animate-spin" />
-      </div>
-    );
+    return null;
   }
 
   const toggleExam = (id: string) => {
@@ -206,8 +229,11 @@ export default function AdminQuestionsPage() {
       setExplanation("");
       fetchQuestions();
       setTimeout(() => setMessage(null), 4000);
-    } catch (err: any) {
-      alert("Kayıt Hatası: " + err.message);
+    } catch (err: unknown) {
+      alert(
+        "Kayıt Hatası: " +
+          getErrorMessage(err, "Bilinmeyen hata.")
+      );
     } finally {
       setLoading(false);
     }
@@ -259,29 +285,59 @@ export default function AdminQuestionsPage() {
         return;
       }
 
-      const formattedData = parsed.flatMap((item: any) => {
-        let opts = item.options;
-        if (!Array.isArray(opts) && typeof opts === "object") {
-          opts = Object.entries(opts).map(([k, v]) => ({ key: k, text: String(v) }));
+      const formattedData = parsed.flatMap((rawItem: unknown) => {
+        if (
+          !rawItem ||
+          typeof rawItem !== "object" ||
+          Array.isArray(rawItem)
+        ) {
+          return [];
         }
 
-        const branchCategory = (item.category || item.exam_type || "dhbt").toLowerCase();
+        const item = rawItem as Record<string, unknown>;
+        let opts: unknown = item.options;
+
+        if (
+          !Array.isArray(opts) &&
+          opts &&
+          typeof opts === "object"
+        ) {
+          opts = Object.entries(
+            opts as Record<string, unknown>
+          ).map(([k, v]) => ({
+            key: k,
+            text: String(v),
+          }));
+        }
+
+        const branchCategory = String(
+          item.category || item.exam_type || "dhbt"
+        ).toLowerCase();
+
         // JSON'da "exam_types": ["dhbt","mbsts"] verilirse onu kullan, yoksa
         // tekli ekleme formundaki varsayılana uygun olarak 3 sınavın hepsine dağıt.
-        const examTypes: string[] = Array.isArray(item.exam_types) && item.exam_types.length > 0
-          ? item.exam_types.map((e: string) => String(e).toLowerCase())
-          : ["dhbt", "mbsts", "dkab"];
-        const targetCategories = Array.from(new Set([branchCategory, ...examTypes]));
+        const examTypes: string[] =
+          Array.isArray(item.exam_types) &&
+          item.exam_types.length > 0
+            ? item.exam_types.map((exam) =>
+                String(exam).toLowerCase()
+              )
+            : ["dhbt", "mbsts", "dkab"];
+
+        const targetCategories = Array.from(
+          new Set([branchCategory, ...examTypes])
+        );
 
         return targetCategories.map((cat) => ({
           text: item.text || item.question,
           subject: item.subject || item.course || "İslami İlimler",
           category: cat,
           options: opts,
-          correct_answer: item.correct_answer || item.correct || "A",
+          correct_answer:
+            item.correct_answer || item.correct || "A",
           explanation: item.explanation || "",
           difficulty: item.difficulty || "medium",
-          is_active: true
+          is_active: true,
         }));
       });
 
@@ -293,8 +349,11 @@ export default function AdminQuestionsPage() {
       setJsonInput("");
       fetchQuestions();
       setTimeout(() => setMessage(null), 4000);
-    } catch (err: any) {
-      alert("Toplu Yükleme Hatası: " + err.message);
+    } catch (err: unknown) {
+      alert(
+        "Toplu Yükleme Hatası: " +
+          getErrorMessage(err, "Bilinmeyen hata.")
+      );
     } finally {
       setLoading(false);
     }
@@ -307,8 +366,11 @@ export default function AdminQuestionsPage() {
       const { error } = await supabase.from("questions").delete().eq("id", id);
       if (error) throw error;
       setQuestions((prev) => prev.filter((q) => q.id !== id));
-    } catch (err: any) {
-      alert("Silme hatası: " + err.message);
+    } catch (err: unknown) {
+      alert(
+        "Silme hatası: " +
+          getErrorMessage(err, "Bilinmeyen hata.")
+      );
     }
   };
 
@@ -337,6 +399,12 @@ export default function AdminQuestionsPage() {
               className="inline-flex items-center gap-1.5 text-xs font-black text-[#C1A15D] hover:text-[#C1A15D] bg-[#C1A15D]/10 border border-[#C1A15D]/20 px-3.5 py-2 rounded-xl transition-colors"
             >
               <Coins size={14} /> Kredi Yönetim Paneli
+            </Link>
+            <Link
+              href="/admin/premium"
+              className="inline-flex items-center gap-1.5 text-xs font-black text-[#C1A15D] hover:text-[#C1A15D] bg-[#C1A15D]/10 border border-[#C1A15D]/20 px-3.5 py-2 rounded-xl transition-colors"
+            >
+              <Crown size={14} /> Premium Yönetimi
             </Link>
             <Link 
               href="/admin/denemeler" 
@@ -545,9 +613,7 @@ export default function AdminQuestionsPage() {
                 disabled={loading}
                 className="flex-1 py-3.5 bg-[#C1A15D] hover:bg-[#b0914d] text-slate-950 font-black text-xs rounded-2xl shadow-lg shadow-[#C1A15D]/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
-                {loading ? (
-                  <Loader2 size={16} className="animate-spin" />
-                ) : editingId !== null ? (
+                {editingId !== null ? (
                   <Pencil size={16} />
                 ) : (
                   <PlusCircle size={16} />
@@ -580,7 +646,7 @@ export default function AdminQuestionsPage() {
               Soruları toplu eklemek için JSON dizisi formatında yapıştırın:
             </div>
             <div className="text-[10px] text-slate-500 leading-relaxed">
-              Her soru varsayılan olarak <strong className="text-[#C1A15D]">DHBT + MBSTS + DKAB</strong> havuzlarının hepsine ve kendi branşına otomatik dağıtılır. Sadece belirli sınavlara eklemek istersen JSON'a opsiyonel <code className="text-emerald-400">"exam_types": ["dhbt","mbsts"]</code> alanı ekleyebilirsin.
+              Her soru varsayılan olarak <strong className="text-[#C1A15D]">DHBT + MBSTS + DKAB</strong> havuzlarının hepsine ve kendi branşına otomatik dağıtılır. Sadece belirli sınavlara eklemek istersen JSON’a opsiyonel <code className="text-emerald-400">{'"exam_types": ["dhbt","mbsts"]'}</code> alanı ekleyebilirsin.
             </div>
             <textarea
               rows={10}
@@ -609,7 +675,7 @@ export default function AdminQuestionsPage() {
               disabled={loading || !jsonInput.trim()}
               className="w-full py-3.5 bg-[#C1A15D] hover:bg-[#b0914d] text-slate-950 font-black text-xs rounded-2xl shadow-lg shadow-[#C1A15D]/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
-              {loading ? <Loader2 size={16} className="animate-spin" /> : <UploadCloud size={16} />}
+              <UploadCloud size={16} />
               <span>{loading ? "Aktarılıyor..." : "Toplu Soruları Havuza Aktar"}</span>
             </button>
           </div>

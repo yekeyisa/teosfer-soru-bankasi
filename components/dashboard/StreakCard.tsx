@@ -9,18 +9,45 @@ import {
 
 import { useAuth } from "@/app/context/AuthContext";
 
+function istanbulDateKey(date: Date) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Europe/Istanbul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+
+  const year = parts.find((part) => part.type === "year")?.value;
+  const month = parts.find((part) => part.type === "month")?.value;
+  const day = parts.find((part) => part.type === "day")?.value;
+
+  return year && month && day
+    ? `${year}-${month}-${day}`
+    : null;
+}
+
 export default function StreakCard() {
   const { profile } =
     useAuth();
 
+  const storedStreakDays = Math.max(
+    0,
+    Number(profile?.streak_days ?? 0)
+  );
+
+  const now = new Date();
+  const today = istanbulDateKey(now);
+  const yesterday = istanbulDateKey(
+    new Date(now.getTime() - 24 * 60 * 60 * 1000)
+  );
+
+  const lastStudyDate =
+    profile?.last_study_date ?? null;
+
   const streakDays =
-    Math.max(
-      0,
-      Number(
-        profile?.streak_days ??
-          0
-      )
-    );
+    lastStudyDate === today || lastStudyDate === yesterday
+      ? storedStreakDays
+      : 0;
 
   return (
     <article
@@ -36,7 +63,7 @@ export default function StreakCard() {
         p-5
         shadow-[0_10px_30px_-24px_rgba(249,115,22,0.4)]
         dark:border-[#1657C8]/20
-        dark:from-[#1657C8]/[0.08]0/[0.10]
+        dark:from-[#1657C8]/[0.10]
         dark:via-[#1657C8]/[0.06]
         dark:to-amber-500/[0.04]
       "

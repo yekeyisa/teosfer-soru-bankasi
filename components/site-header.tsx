@@ -38,29 +38,37 @@ export function SiteHeader() {
 
   // Sayfa değiştiğinde açık olan tüm menüleri kapat
   useEffect(() => {
-    setMobileMenuOpen(false);
-    setProfileMenuOpen(false);
+    const timeoutId = window.setTimeout(() => {
+      setMobileMenuOpen(false);
+      setProfileMenuOpen(false);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [pathname]);
 
   // Tema tercihini localStorage ve document class üzerinden oku
   useEffect(() => {
-    setMounted(true);
-
     const savedTheme = localStorage.getItem("theme");
     const prefersDark = window.matchMedia(
       "(prefers-color-scheme: dark)"
     ).matches;
 
-    if (
-      savedTheme === "light" ||
-      (!savedTheme && !prefersDark)
-    ) {
-      setIsDarkMode(false);
-      document.documentElement.classList.remove("dark");
-    } else {
-      setIsDarkMode(true);
+    const initialIsDark =
+      savedTheme !== "light" &&
+      (Boolean(savedTheme) || prefersDark);
+
+    if (initialIsDark) {
       document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
     }
+
+    const initializeStateTimer = window.setTimeout(() => {
+      setMounted(true);
+      setIsDarkMode(initialIsDark);
+    }, 0);
 
     const handleThemeChange = (event: Event) => {
       const detail = (
@@ -81,11 +89,13 @@ export function SiteHeader() {
       handleThemeChange
     );
 
-    return () =>
+    return () => {
+      window.clearTimeout(initializeStateTimer);
       window.removeEventListener(
         "teosfer:theme-change",
         handleThemeChange
       );
+    };
   }, []);
 
   // Profil menüsü dışına tıklandığında menüyü kapat

@@ -18,7 +18,6 @@ import {
   Upload,
   XCircle,
 } from "lucide-react";
-// @ts-ignore
 import { supabase } from "@/lib/supabaseClient";
 
 type JsonRecord = Record<string, unknown>;
@@ -57,11 +56,6 @@ type ParsedQuestion = {
   duplicateReason: string | null;
   isValid: boolean;
   errors: string[];
-};
-
-type DuplicateLookupRow = {
-  normalized_text: string | null;
-  source_id: number | null;
 };
 
 type ImportResult = {
@@ -103,6 +97,26 @@ const EXAMPLE_JSON = [
     is_active: true,
   },
 ];
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
+  }
+
+  if (
+    error &&
+    typeof error === "object" &&
+    "message" in error
+  ) {
+    const message = (error as { message?: unknown }).message;
+
+    if (typeof message === "string" && message.trim()) {
+      return message;
+    }
+  }
+
+  return fallback;
+}
 
 function normalizeQuestionText(value: string): string {
   return value
@@ -584,7 +598,7 @@ export default function TopluSoruYuklePage() {
 
   const [search, setSearch] = useState("");
 
-  const [duplicateRows, setDuplicateRows] =
+  const [, setDuplicateRows] =
     useState<Set<number>>(new Set());
 
   const subjectMapByName = useMemo(() => {
@@ -685,7 +699,7 @@ export default function TopluSoruYuklePage() {
           ? (data as Subject[])
           : []
       );
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(
         "Subjects yüklenemedi:",
         error
@@ -693,8 +707,10 @@ export default function TopluSoruYuklePage() {
 
       setAnalysisError(
         "Branşlar yüklenemedi: " +
-          (error?.message ||
-            "Bilinmeyen hata")
+          getErrorMessage(
+            error,
+            "Bilinmeyen hata"
+          )
       );
     } finally {
       setLoadingSubjects(false);
@@ -702,7 +718,13 @@ export default function TopluSoruYuklePage() {
   }, []);
 
   React.useEffect(() => {
-    void loadSubjects();
+    const timeoutId = window.setTimeout(() => {
+      void loadSubjects();
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [loadSubjects]);
 
   const handleJsonChange = (
@@ -749,7 +771,7 @@ export default function TopluSoruYuklePage() {
       setImportError(null);
       setImportProgress(0);
       setImportProgressMessage("");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(
         "JSON dosyası okunamadı:",
         error
@@ -757,8 +779,10 @@ export default function TopluSoruYuklePage() {
 
       setAnalysisError(
         "JSON dosyası okunamadı: " +
-          (error?.message ||
-            "Bilinmeyen hata")
+          getErrorMessage(
+            error,
+            "Bilinmeyen hata"
+          )
       );
     } finally {
       if (fileInputRef.current) {
@@ -896,7 +920,7 @@ export default function TopluSoruYuklePage() {
           duplicateCount +
           "."
       );
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(
         "Soru analizi başarısız:",
         error
@@ -906,8 +930,10 @@ export default function TopluSoruYuklePage() {
       setDuplicateRows(new Set());
 
       setAnalysisError(
-        error?.message ||
+        getErrorMessage(
+          error,
           "Soru analizi sırasında bilinmeyen bir hata oluştu."
+        )
       );
     } finally {
       setAnalyzing(false);
@@ -1284,15 +1310,17 @@ export default function TopluSoruYuklePage() {
           allErrors.join("\n")
         );
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(
         "Toplu soru içe aktarma hatası:",
         error
       );
 
       setImportError(
-        error?.message ||
+        getErrorMessage(
+          error,
           "Toplu soru içe aktarma sırasında bilinmeyen bir hata oluştu."
+        )
       );
     } finally {
       setImporting(false);
@@ -1609,7 +1637,7 @@ export default function TopluSoruYuklePage() {
                 </p>
 
                 <p>
-                  • 500 ve üzeri yüklemeler 200'lük
+                  • 500 ve üzeri yüklemeler 200’lük
                   paketlere ayrılır.
                 </p>
 

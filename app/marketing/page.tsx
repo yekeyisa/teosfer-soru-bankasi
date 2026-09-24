@@ -3,10 +3,6 @@
 import React from "react";
 import Link from "next/link";
 import { 
-  Sparkles, 
-  ShieldCheck, 
-  Zap, 
-  BookOpen, 
   ArrowRight, 
   CheckCircle2 
 } from "lucide-react";
@@ -49,7 +45,6 @@ export default function MarketingPage() {
       {/* Hero Alanı */}
       <div className="text-center max-w-3xl mx-auto space-y-4">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C1A15D]/10 border border-[#C1A15D]/20 text-[#C1A15D] text-xs font-semibold">
-          <Sparkles className="w-3.5 h-3.5" />
           Yeni Nesil Sınav Simülasyonu
         </div>
         <h1 className="text-4xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">
