@@ -10,6 +10,7 @@ import "./globals.css";
 import { AuthProvider } from "./context/AuthContext";
 import { ExamProvider } from "./context/ExamContext";
 
+import AndroidBackButtonController from "@/components/mobile/AndroidBackButtonController";
 import { CreditProvider } from "@/components/credit-context";
 import MobileBottomNav from "@/components/panel/MobileBottomNav";
 
@@ -83,8 +84,8 @@ export default function RootLayout({
         <AuthProvider>
           <ExamProvider>
             <CreditProvider>
+              <AndroidBackButtonController />
               {children}
-
               <MobileBottomNav />
             </CreditProvider>
           </ExamProvider>

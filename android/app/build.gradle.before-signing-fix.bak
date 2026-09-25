@@ -1,0 +1,682 @@
+apply plugin: 'com.android.application'
+
+
+// ============================================================================
+// TEOSFER — Environment / Gradle property helpers
+// ============================================================================
+
+def envValue = { String name ->
+    def value = System.getenv(name)
+
+    if (value == null) {
+        return null
+    }
+
+    def normalized = value.toString().trim()
+
+    return normalized.isEmpty()
+        ? null
+        : normalized
+}
+
+
+def gradlePropertyValue = { String name ->
+    def value = project.findProperty(name)
+
+    if (value == null) {
+        return null
+    }
+
+    def normalized = value.toString().trim()
+
+    return normalized.isEmpty()
+        ? null
+        : normalized
+}
+
+
+// ============================================================================
+// Version metadata
+//
+// Release gate aşağıda production build için bu iki environment variable'ın
+// explicit olarak verilmesini zorunlu tutar.
+//
+// Default değerler yalnız Gradle configuration'ın güvenli biçimde ayağa
+// kalkabilmesi içindir; Play release gate bunları env olmadan kabul etmez.
+// ============================================================================
+
+def rawTeosferVersionCode =
+    envValue('TEOSFER_VERSION_CODE')
+
+def rawTeosferVersionName =
+    envValue('TEOSFER_VERSION_NAME')
+
+
+def teosferVersionCode =
+    (
+        rawTeosferVersionCode != null &&
+        rawTeosferVersionCode ==~ /\d+/ &&
+        rawTeosferVersionCode.toLong() > 0 &&
+        rawTeosferVersionCode.toLong() <= Integer.MAX_VALUE
+    )
+        ? rawTeosferVersionCode.toInteger()
+        : 1
+
+
+def teosferVersionName =
+    rawTeosferVersionName
+        ?: '1.0.0'
+
+
+// ============================================================================
+// TEOSFER environment-controlled signing
+//
+// Preferred existing variable:
+//   TEOSFER_UPLOAD_STORE_FILE
+//
+// Compatibility alias:
+//   TEOSFER_UPLOAD_KEYSTORE_PATH
+//
+// Passwords / alias source code'a yazılmaz.
+// ============================================================================
+
+def uploadStoreFile =
+    envValue('TEOSFER_UPLOAD_STORE_FILE')
+        ?: envValue('TEOSFER_UPLOAD_KEYSTORE_PATH')
+
+def uploadStorePassword =
+    envValue('TEOSFER_UPLOAD_STORE_PASSWORD')
+
+def uploadKeyAlias =
+    envValue('TEOSFER_UPLOAD_KEY_ALIAS')
+
+def uploadKeyPassword =
+    envValue('TEOSFER_UPLOAD_KEY_PASSWORD')
+
+
+def hasTeosferEnvSigning = [
+    uploadStoreFile,
+    uploadStorePassword,
+    uploadKeyAlias,
+    uploadKeyPassword,
+].every {
+    it != null &&
+    !it.isEmpty()
+}
+
+
+// ============================================================================
+// Android Studio — Generate Signed Bundle injected signing
+//
+// Android Studio signing wizard bu property'leri Gradle invocation'a inject
+// eder.
+//
+// Böylece TEOSFER signing env'leri tanımlı olmasa bile Android Studio'nun
+// görsel signing ekranı kullanılabilir.
+// ============================================================================
+
+def injectedStoreFile =
+    gradlePropertyValue(
+        'android.injected.signing.store.file'
+    )
+
+def injectedStorePassword =
+    gradlePropertyValue(
+        'android.injected.signing.store.password'
+    )
+
+def injectedKeyAlias =
+    gradlePropertyValue(
+        'android.injected.signing.key.alias'
+    )
+
+def injectedKeyPassword =
+    gradlePropertyValue(
+        'android.injected.signing.key.password'
+    )
+
+
+def hasAndroidStudioInjectedSigning = [
+    injectedStoreFile,
+    injectedStorePassword,
+    injectedKeyAlias,
+    injectedKeyPassword,
+].every {
+    it != null &&
+    !it.isEmpty()
+}
+
+
+def hasReleaseSigning =
+    hasTeosferEnvSigning ||
+    hasAndroidStudioInjectedSigning
+
+
+// ============================================================================
+// AdMob
+//
+// Debug:
+//   Google resmi test application ID.
+//
+// Release:
+//   TEOSFER_ADMOB_ANDROID_APP_ID environment variable zorunludur.
+// ============================================================================
+
+def debugAdMobAppId =
+    'ca-app-pub-3940256099942544~3347511713'
+
+def releaseAdMobAppId =
+    envValue(
+        'TEOSFER_ADMOB_ANDROID_APP_ID'
+    )
+
+
+// ============================================================================
+// Compile-only escape hatch
+//
+// Yalnız release derlemesinin teknik olarak compile edilmesini test etmek için.
+// Bu modda üretilen bundle Play Console'a yüklenmemelidir.
+// ============================================================================
+
+def releaseCompileOnly =
+    gradlePropertyValue(
+        'teosferReleaseCompileOnly'
+    ) == 'true'
+
+
+// ============================================================================
+// Android
+// ============================================================================
+
+android {
+    namespace = "com.teosfer.app"
+
+    compileSdk =
+        rootProject.ext.compileSdkVersion
+
+
+    defaultConfig {
+        applicationId "com.teosfer.app"
+
+        minSdkVersion(
+            rootProject.ext.minSdkVersion
+        )
+
+        targetSdkVersion(
+            rootProject.ext.targetSdkVersion
+        )
+
+        versionCode(
+            teosferVersionCode
+        )
+
+        versionName(
+            teosferVersionName
+        )
+
+        testInstrumentationRunner(
+            "androidx.test.runner.AndroidJUnitRunner"
+        )
+
+
+        aaptOptions {
+            /*
+             * Files and dirs to omit from the packaged assets dir,
+             * modified to accommodate modern web apps.
+             *
+             * Default:
+             * https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+             */
+            ignoreAssetsPattern =
+                '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+
+
+    // ========================================================================
+    // Signing
+    //
+    // Burada yalnız environment-controlled signing için explicit Gradle
+    // signingConfig oluşturulur.
+    //
+    // Android Studio GUI kullanılıyorsa Studio signing parametrelerini kendi
+    // Gradle invocation'ına inject eder; burada ikinci bir config oluşturulmaz.
+    // ========================================================================
+
+    signingConfigs {
+        if (hasTeosferEnvSigning) {
+            release {
+                storeFile(
+                    file(
+                        uploadStoreFile
+                    )
+                )
+
+                storePassword(
+                    uploadStorePassword
+                )
+
+                keyAlias(
+                    uploadKeyAlias
+                )
+
+                keyPassword(
+                    uploadKeyPassword
+                )
+            }
+        }
+    }
+
+
+    // ========================================================================
+    // Build types
+    // ========================================================================
+
+    buildTypes {
+
+        // --------------------------------------------------------------------
+        // DEBUG
+        // --------------------------------------------------------------------
+
+        debug {
+            manifestPlaceholders = [
+                usesCleartextTraffic: "true"
+            ]
+
+            resValue(
+                "string",
+                "admob_app_id",
+                debugAdMobAppId
+            )
+        }
+
+
+        // --------------------------------------------------------------------
+        // RELEASE
+        // --------------------------------------------------------------------
+
+        release {
+            /*
+             * Production release cleartext HTTP kabul etmez.
+             */
+            manifestPlaceholders = [
+                usesCleartextTraffic: "false"
+            ]
+
+
+            /*
+             * Gradle configuration aşamasında resource mutlaka üretilsin.
+             *
+             * Production gate aşağıda releaseAdMobAppId eksik/test/geçersiz
+             * ise release build'i durdurur.
+             */
+            resValue(
+                "string",
+                "admob_app_id",
+                (
+                    releaseAdMobAppId
+                        ?: debugAdMobAppId
+                )
+            )
+
+
+            /*
+             * Environment signing kullanılıyorsa explicit config atanır.
+             *
+             * Android Studio Generate Signed Bundle kullanılıyorsa signing
+             * Android Studio tarafından android.injected.signing.* property'leri
+             * üzerinden build invocation'a aktarılır.
+             */
+            if (hasTeosferEnvSigning) {
+                signingConfig(
+                    signingConfigs.release
+                )
+            }
+
+
+            minifyEnabled false
+
+
+            proguardFiles(
+                getDefaultProguardFile(
+                    'proguard-android.txt'
+                ),
+                'proguard-rules.pro'
+            )
+        }
+    }
+}
+
+
+// ============================================================================
+// TEOSFER production release gate
+//
+// Release build şu şartlar sağlanmadıkça fail-closed:
+//
+//   1. Explicit valid versionCode
+//   2. Explicit versionName
+//   3. Signing:
+//        a) TEOSFER environment signing
+//        VEYA
+//        b) Android Studio Generate Signed Bundle injected signing
+//   4. Gerçek production AdMob Android Application ID
+//
+// Debug build etkilenmez.
+// ============================================================================
+
+tasks.register(
+    'verifyTeosferReleaseConfig'
+) {
+    group =
+        'verification'
+
+    description =
+        'Validates release signing, version metadata and production AdMob configuration before a TEOSFER release build.'
+
+
+    doLast {
+
+        // --------------------------------------------------------------------
+        // Compile-only development escape hatch
+        // --------------------------------------------------------------------
+
+        if (releaseCompileOnly) {
+            logger.lifecycle(
+                'TEOSFER release compile-only mode: signing and production release checks intentionally skipped. Output MUST NOT be uploaded to Play Console.'
+            )
+
+            return
+        }
+
+
+        def failures = []
+
+
+        // ====================================================================
+        // Version code
+        // ====================================================================
+
+        if (
+            rawTeosferVersionCode == null
+        ) {
+            failures <<
+                'TEOSFER_VERSION_CODE must be explicitly set.'
+        } else if (
+            !(rawTeosferVersionCode ==~ /\d+/)
+        ) {
+            failures <<
+                'TEOSFER_VERSION_CODE must be a positive integer.'
+        } else if (
+            rawTeosferVersionCode.toLong() <= 0
+        ) {
+            failures <<
+                'TEOSFER_VERSION_CODE must be greater than zero.'
+        } else if (
+            rawTeosferVersionCode.toLong() > Integer.MAX_VALUE
+        ) {
+            failures <<
+                'TEOSFER_VERSION_CODE exceeds the supported Android integer range.'
+        }
+
+
+        // ====================================================================
+        // Version name
+        // ====================================================================
+
+        if (
+            rawTeosferVersionName == null ||
+            rawTeosferVersionName.isEmpty()
+        ) {
+            failures <<
+                'TEOSFER_VERSION_NAME must be explicitly set.'
+        }
+
+
+        // ====================================================================
+        // Signing
+        //
+        // Either:
+        //
+        //   TEOSFER environment signing
+        //
+        // or:
+        //
+        //   Android Studio Generate Signed Bundle injected signing
+        //
+        // must exist.
+        // ====================================================================
+
+        if (!hasReleaseSigning) {
+            failures <<
+                'Release signing is incomplete. Either use Android Studio Generate Signed Bundle or set TEOSFER_UPLOAD_STORE_FILE (or TEOSFER_UPLOAD_KEYSTORE_PATH), TEOSFER_UPLOAD_STORE_PASSWORD, TEOSFER_UPLOAD_KEY_ALIAS and TEOSFER_UPLOAD_KEY_PASSWORD.'
+        }
+
+
+        // --------------------------------------------------------------------
+        // Environment signing path must point to a real file.
+        // --------------------------------------------------------------------
+
+        if (
+            hasTeosferEnvSigning &&
+            !file(
+                uploadStoreFile
+            ).isFile()
+        ) {
+            failures <<
+                "TEOSFER upload keystore file does not exist: ${uploadStoreFile}"
+        }
+
+
+        // ====================================================================
+        // Production AdMob App ID
+        // ====================================================================
+
+        if (
+            releaseAdMobAppId == null ||
+            releaseAdMobAppId.isEmpty()
+        ) {
+            failures <<
+                'TEOSFER_ADMOB_ANDROID_APP_ID is missing.'
+        } else if (
+            releaseAdMobAppId ==
+                debugAdMobAppId
+        ) {
+            failures <<
+                'TEOSFER_ADMOB_ANDROID_APP_ID still uses the Google test application ID.'
+        } else if (
+            !(
+                releaseAdMobAppId ==~
+                /ca-app-pub-\d+~\d+/
+            )
+        ) {
+            failures <<
+                'TEOSFER_ADMOB_ANDROID_APP_ID has an invalid format. Expected: ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY'
+        }
+
+
+        // ====================================================================
+        // Fail closed
+        // ====================================================================
+
+        if (
+            !failures.isEmpty()
+        ) {
+            throw new GradleException(
+                'TEOSFER release configuration is incomplete:\n- ' +
+                failures.join(
+                    '\n- '
+                )
+            )
+        }
+
+
+        // ====================================================================
+        // Safe informational logs
+        //
+        // Secret/password values are never printed.
+        // ====================================================================
+
+        if (
+            hasTeosferEnvSigning
+        ) {
+            logger.lifecycle(
+                'TEOSFER release signing: environment-controlled signing configuration detected.'
+            )
+        } else if (
+            hasAndroidStudioInjectedSigning
+        ) {
+            logger.lifecycle(
+                'TEOSFER release signing: Android Studio injected signing configuration detected.'
+            )
+        }
+
+
+        logger.lifecycle(
+            "TEOSFER release version: ${teosferVersionName} (${teosferVersionCode})"
+        )
+
+
+        logger.lifecycle(
+            'TEOSFER production AdMob application ID is configured.'
+        )
+
+
+        logger.lifecycle(
+            'TEOSFER release configuration verification PASSED.'
+        )
+    }
+}
+
+
+// ============================================================================
+// Release builds are fail-closed.
+//
+// Android Studio Generate Signed Bundle -> preReleaseBuild
+// CLI bundleRelease                  -> preReleaseBuild
+//
+// ikisi de aynı doğrulama task'ından geçer.
+// ============================================================================
+
+afterEvaluate {
+    tasks.matching { task ->
+        task.name ==
+            'preReleaseBuild'
+    }.configureEach {
+        dependsOn(
+            tasks.named(
+                'verifyTeosferReleaseConfig'
+            )
+        )
+    }
+}
+
+
+// ============================================================================
+// Capacitor repositories
+// ============================================================================
+
+repositories {
+    flatDir {
+        dirs(
+            '../capacitor-cordova-android-plugins/src/main/libs',
+            'libs'
+        )
+    }
+}
+
+
+// ============================================================================
+// Dependencies
+// ============================================================================
+
+dependencies {
+    implementation(
+        fileTree(
+            include: [
+                '*.jar'
+            ],
+            dir:
+                'libs'
+        )
+    )
+
+
+    implementation(
+        "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    )
+
+
+    implementation(
+        "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    )
+
+
+    implementation(
+        "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    )
+
+
+    implementation(
+        project(
+            ':capacitor-android'
+        )
+    )
+
+
+    testImplementation(
+        "junit:junit:$junitVersion"
+    )
+
+
+    androidTestImplementation(
+        "androidx.test.ext:junit:$androidxJunitVersion"
+    )
+
+
+    androidTestImplementation(
+        "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    )
+
+
+    implementation(
+        project(
+            ':capacitor-cordova-android-plugins'
+        )
+    )
+}
+
+
+// ============================================================================
+// Capacitor-generated Android configuration
+// ============================================================================
+
+apply from:
+    'capacitor.build.gradle'
+
+
+// ============================================================================
+// Optional Google Services
+//
+// google-services.json yoksa build devam eder.
+// Push notification kullanılıyorsa dosya ayrıca sağlanmalıdır.
+// ============================================================================
+
+try {
+    def servicesJSON =
+        file(
+            'google-services.json'
+        )
+
+    if (
+        servicesJSON.text
+    ) {
+        apply plugin:
+            'com.google.gms.google-services'
+    }
+} catch (
+    Exception e
+) {
+    logger.info(
+        "google-services.json not found, google-services plugin not applied. Push Notifications won't work"
+    )
+}
