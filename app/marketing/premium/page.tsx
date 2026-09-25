@@ -62,7 +62,8 @@ export default function PremiumPage() {
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
   const [restoreLoading, setRestoreLoading] = useState(false);
-  const [nativeAndroid, setNativeAndroid] = useState(false);
+  const [commercePlatform, setCommercePlatform] =
+    useState<"checking" | "web" | "android-native">("checking");
   const [nativeStoreState, setNativeStoreState] = useState<RevenueCatReadyState | null>(null);
   const [webBuyer, setWebBuyer] = useState<IyzicoBuyerInput>(EMPTY_IYZICO_BUYER_INPUT);
   const [nativeCatalog, setNativeCatalog] = useState<NativePremiumCatalog>({
@@ -71,6 +72,8 @@ export default function PremiumPage() {
   });
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
 
+  const nativeAndroid = commercePlatform === "android-native";
+  const commercePlatformResolved = commercePlatform !== "checking";
   const hasActivePremium = profile?.is_premium === true;
 
   useEffect(() => {
@@ -135,7 +138,7 @@ export default function PremiumPage() {
   useEffect(() => {
     let mounted = true;
     const isNative = isAndroidNativeApp();
-    setNativeAndroid(isNative);
+    setCommercePlatform(isNative ? "android-native" : "web");
 
     if (!isNative || !user) {
       setNativeStoreState(null);
@@ -167,7 +170,7 @@ export default function PremiumPage() {
   }, [user]);
 
   const handlePremiumCheckout = async (planId: string) => {
-    if (checkoutPlanId || hasActivePremium) return;
+    if (checkoutPlanId || hasActivePremium || !commercePlatformResolved) return;
 
     if (!user) {
       window.location.assign("/sign-in");
@@ -212,7 +215,10 @@ export default function PremiumPage() {
 
       const response = await fetch("/api/premium/checkout", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Teosfer-Client-Platform": "web",
+        },
         body: JSON.stringify({ planId, buyer: webBuyer }),
       });
 
@@ -324,7 +330,7 @@ export default function PremiumPage() {
             </div>
           )}
 
-          {!nativeAndroid && !hasActivePremium && (
+          {commercePlatform === "web" && !hasActivePremium && (
             <div className="mb-5">
               <IyzicoBuyerForm
                 value={webBuyer}
@@ -413,18 +419,22 @@ export default function PremiumPage() {
 
                       <div className="mt-6">
                         <span className="text-4xl font-black text-[#C1A15D] dark:text-[#C1A15D]">
-                          {nativePriceString ??
-                            (Number.isFinite(price)
-                              ? `${price.toLocaleString("tr-TR", {
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2,
-                                })} TL`
-                              : "—")}
+                          {!commercePlatformResolved
+                            ? "—"
+                            : nativePriceString ??
+                              (Number.isFinite(price)
+                                ? `${price.toLocaleString("tr-TR", {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                  })} TL`
+                                : "—")}
                         </span>
                         <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                          {nativeAndroid
-                            ? `${durationMonths} aylık Premium erişimi · Google Play`
-                            : `${durationMonths} aylık Premium erişimi · tek ödeme`}
+                          {!commercePlatformResolved
+                            ? "Ödeme yöntemi kontrol ediliyor"
+                            : nativeAndroid
+                              ? `${durationMonths} aylık Premium erişimi · Google Play`
+                              : `${durationMonths} aylık Premium erişimi · tek ödeme`}
                         </p>
                       </div>
 
@@ -470,6 +480,7 @@ export default function PremiumPage() {
                       type="button"
                       onClick={() => handlePremiumCheckout(plan.id)}
                       disabled={
+                        !commercePlatformResolved ||
                         Boolean(checkoutPlanId) ||
                         hasActivePremium ||
                         nativePlanUnavailable
@@ -479,6 +490,11 @@ export default function PremiumPage() {
                       {hasActivePremium ? (
                         <>
                           <CheckCircle2 size={17} /> Üyeliğin Aktif
+                        </>
+                      ) : !commercePlatformResolved ? (
+                        <>
+                          <Loader2 size={17} className="animate-spin" />
+                          Ödeme Yöntemi Hazırlanıyor
                         </>
                       ) : isCheckingOut ? (
                         <>

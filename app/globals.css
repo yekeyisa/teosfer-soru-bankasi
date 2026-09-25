@@ -309,3 +309,37 @@ textarea {
     padding: 0.625rem;
   }
 }
+
+/* Sınav sorularını tarayıcı yazdırma görünümünden kaldır. */
+@media print {
+  .exam-protected-content,
+  .exam-protected-content * {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}
+
+.exam-question-watermark {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.exam-question-watermark span {
+  display: block;
+  max-width: 90%;
+  overflow-wrap: anywhere;
+  text-align: center;
+  transform: rotate(-22deg);
+  color: var(--ts-text);
+  opacity: 0.055;
+  font-size: clamp(0.8rem, 2vw, 1.2rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}

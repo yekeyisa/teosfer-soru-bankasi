@@ -1,6 +1,6 @@
 "use client";
 
-import { parseQuestionPresentation } from "@/lib/questions/presentation";
+import { parseQuestionPresentation, parseStructuredParagraph, protectNameBindings } from "@/lib/questions/presentation";
 
 type QuestionTextContentProps = {
   text: string;
@@ -8,18 +8,37 @@ type QuestionTextContentProps = {
   compact?: boolean;
 };
 
-function normalizeQuestionRawText(raw: string): string {
-  if (!raw) return "";
-
-  return raw
-    .replace(/\s*([•\-\*])\s*([I|V|X]+\.|\d+\.)/gi, "\n\n$2")
-    .replace(/\s*([•\-\*])\s+/g, "\n\n• ")
-    .replace(/([^\n])\s+([I|V|X]+\.\s*)/g, "$1\n\n$2")
-    .replace(
-      /([^\n])\s*(Buna göre[,:\s]|Aşağıdakilerden hangisi|Yukarıdakilerden hangisi)/gi,
-      "$1\n\n$2"
-    )
-    .trim();
+function StructuredText({ text, compact = false }: { text: string; compact?: boolean }) {
+  const blocks = parseStructuredParagraph(text);
+  const size = compact
+    ? "text-[16px] leading-[1.72]"
+    : "text-[17px] leading-[1.78] sm:text-[18px] sm:leading-[1.8]";
+  return (
+    <div className={`space-y-3 font-normal tracking-[-0.006em] text-[var(--ts-text)] [overflow-wrap:anywhere] ${size}`}>
+      {blocks.map((block, index) => {
+        if (block.kind === "bullets") return (
+          <ul key={index} className="list-disc space-y-2 pl-6 marker:text-[var(--ts-brand)]">
+            {block.items.map((item, itemIndex) => <li key={itemIndex} className="pl-1">{protectNameBindings(item)}</li>)}
+          </ul>
+        );
+        if (block.kind === "numbered") return (
+          <ol key={index} className="list-decimal space-y-2 pl-6 marker:font-semibold marker:text-[var(--ts-brand-strong)]">
+            {block.items.map((item) => <li key={item.number} value={item.number} className="pl-1">{protectNameBindings(item.text)}</li>)}
+          </ol>
+        );
+        if (block.kind === "scenarios") return (
+          <div key={index} className="space-y-3" role="list">
+            {block.items.map((item, itemIndex) => (
+              <div key={`${item.label}-${itemIndex}`} role="listitem" className="rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-4 py-3">
+                <span className="font-semibold text-[var(--ts-brand-strong)]">{item.label}:</span>{" "}{protectNameBindings(item.text)}
+              </div>
+            ))}
+          </div>
+        );
+        return <p key={index}>{protectNameBindings(block.text)}</p>;
+      })}
+    </div>
+  );
 }
 
 export default function QuestionTextContent({
@@ -27,7 +46,8 @@ export default function QuestionTextContent({
   options,
   compact = false,
 }: QuestionTextContentProps) {
-  const cleanText = normalizeQuestionRawText(text || "Soru bulunamadı.");
+  // The parser handles existing breaks; never inject breaks before Roman numerals.
+  const cleanText = text || "Soru bulunamadı.";
   const parsed = parseQuestionPresentation(cleanText, options);
   const hasBody = parsed.intro.length > 0 || parsed.premises.length > 0;
 
@@ -36,17 +56,7 @@ export default function QuestionTextContent({
       {parsed.intro.length > 0 ? (
         <div className="space-y-3">
           {parsed.intro.map((paragraph, index) => (
-            <p
-              key={`intro-${index}`}
-              className={[
-                "font-normal tracking-[-0.006em] text-[var(--ts-text)]",
-                compact
-                  ? "text-[16px] leading-[1.72]"
-                  : "text-[17px] leading-[1.78] sm:text-[18px] sm:leading-[1.8]",
-              ].join(" ")}
-            >
-              {paragraph}
-            </p>
+            <StructuredText key={`intro-${index}`} text={paragraph} compact={compact} />
           ))}
         </div>
       ) : null}
@@ -68,38 +78,30 @@ export default function QuestionTextContent({
                 {premise.numeral}
               </span>
 
-              <p
-                className={
-                  compact
-                    ? "pt-1 text-[16px] font-medium leading-[1.7]"
-                    : "pt-1 text-[17px] font-medium leading-[1.76]"
-                }
-              >
-                {premise.text}
-              </p>
+              <div className="min-w-0 pt-1">
+                <StructuredText text={premise.text} compact={compact} />
+              </div>
             </div>
           ))}
         </div>
       ) : null}
 
       {parsed.prompt ? (
-        <div className={hasBody ? "mt-2" : ""}>
+        <div className={hasBody ? "mt-4" : ""}>
           <p
             className={
               compact
-                ? "text-[16px] font-extrabold leading-[1.58] tracking-[-0.012em]"
-                : "text-[17px] font-extrabold leading-[1.62] tracking-[-0.014em] sm:text-[18px]"
+                ? "text-[16px] font-bold leading-[1.65] tracking-[-0.012em] [overflow-wrap:anywhere]"
+                : "text-[17px] font-bold leading-[1.68] tracking-[-0.014em] [overflow-wrap:anywhere] sm:text-[18px]"
             }
           >
-            {parsed.prompt}
+            {protectNameBindings(parsed.prompt)}
           </p>
         </div>
       ) : null}
 
       {!hasBody && !parsed.prompt ? (
-        <p className="text-[17px] font-normal leading-[1.78] text-[var(--ts-text)] sm:text-[18px] sm:leading-[1.8]">
-          {cleanText}
-        </p>
+        <StructuredText text={cleanText} compact={compact} />
       ) : null}
     </article>
   );

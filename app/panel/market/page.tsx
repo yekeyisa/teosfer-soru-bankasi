@@ -68,10 +68,13 @@ export default function MarketPage() {
   const [nativeCatalogReady, setNativeCatalogReady] = useState(false);
   const [premiumBonusPercentage, setPremiumBonusPercentage] = useState(0);
   const [hasActivePremium, setHasActivePremium] = useState(false);
-  const [nativeAndroid, setNativeAndroid] = useState(false);
+  const [commercePlatform, setCommercePlatform] =
+    useState<"checking" | "web" | "android-native">("checking");
   const [webBuyer, setWebBuyer] = useState<IyzicoBuyerInput>(EMPTY_IYZICO_BUYER_INPUT);
   const [selectedWebPackageId, setSelectedWebPackageId] = useState<string | null>(null);
 
+  const nativeAndroid = commercePlatform === "android-native";
+  const commercePlatformResolved = commercePlatform !== "checking";
   const credits = Math.max(0, Number(authProfile?.credits ?? 0));
   const selectedWebPackage = useMemo(
     () => packages.find((pkg) => pkg.id === selectedWebPackageId) ?? null,
@@ -79,7 +82,7 @@ export default function MarketPage() {
   );
 
   useEffect(() => {
-    setNativeAndroid(isAndroidNativeApp());
+    setCommercePlatform(isAndroidNativeApp() ? "android-native" : "web");
   }, []);
 
   useEffect(() => {
@@ -247,12 +250,12 @@ export default function MarketPage() {
   }, [searchParams]);
 
   const handleCheckout = async (packageId: string, buyerConfirmed = false) => {
-    if (!user || checkoutPackageId) return;
+    if (!user || checkoutPackageId || !commercePlatformResolved) return;
 
     setCheckoutError(null);
     setCheckoutNotice(null);
 
-    if (!nativeAndroid && !buyerConfirmed) {
+    if (commercePlatform === "web" && !buyerConfirmed) {
       setSelectedWebPackageId(packageId);
       return;
     }
@@ -318,7 +321,10 @@ export default function MarketPage() {
     try {
       const response = await fetch("/api/checkout", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Teosfer-Client-Platform": "web",
+        },
         body: JSON.stringify({ packageId, buyer: webBuyer }),
       });
 
@@ -555,15 +561,16 @@ export default function MarketPage() {
                       )}
 
                       <p className="mt-2 text-lg font-black text-[var(--ts-brand)] sm:text-xl">
-                        {nativeAndroid
-                          ? nativeProduct?.priceString ||
-                            "Google Play"
-                          : Number.isFinite(price)
-                            ? `${price.toLocaleString("tr-TR", {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })} TL`
-                            : "—"}
+                        {!commercePlatformResolved
+                          ? "—"
+                          : nativeAndroid
+                            ? nativeProduct?.priceString || "Google Play"
+                            : Number.isFinite(price)
+                              ? `${price.toLocaleString("tr-TR", {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                })} TL`
+                              : "—"}
                       </p>
                     </div>
                   </div>
@@ -572,12 +579,18 @@ export default function MarketPage() {
                     type="button"
                     onClick={() => handleCheckout(pkg.id)}
                     disabled={
+                      !commercePlatformResolved ||
                       Boolean(checkoutPackageId) ||
                       (nativeAndroid && (!nativeProductReady || nativeCatalogLoading))
                     }
                     className="mt-auto inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-[var(--ts-brand-pressed)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {nativeAndroid ? (
+                    {!commercePlatformResolved ? (
+                      <>
+                        <ShieldCheck size={16} />
+                        Ödeme Yöntemi Hazırlanıyor
+                      </>
+                    ) : nativeAndroid ? (
                       <>
                         <ShieldCheck size={16} />
                         {nativeProductReady ? "Google Play ile Satın Al" : "Google Play Kullanılamıyor"}
@@ -625,7 +638,7 @@ export default function MarketPage() {
         </div>
       </section>
 
-      {!nativeAndroid && selectedWebPackage && (
+      {commercePlatform === "web" && selectedWebPackage && (
         <div
           className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           role="presentation"

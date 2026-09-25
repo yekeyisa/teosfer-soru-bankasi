@@ -24,6 +24,7 @@ import { examBranchDisplayName, examBranches } from "@/lib/exams";
 import QuestionAnnotationPad from "@/components/tests/QuestionAnnotationPad";
 import QuestionNotePad from "@/components/tests/QuestionNotePad";
 import QuestionTextContent from "@/components/tests/QuestionTextContent";
+import SolutionTextContent from "@/components/tests/SolutionTextContent";
 import BottomSheet from "@/components/ui/BottomSheet";
 import QuestionMetaBar from "@/components/questions/QuestionMetaBar";
 import QuestionOptions from "@/components/questions/QuestionOptions";
@@ -111,6 +112,7 @@ type Solution = {
   correct_answer: string | null;
   explanation: string | null;
 };
+
 
 type ReviewFilter = "all" | "wrong" | "empty" | "correct" | "marked";
 type ReviewAnswerState = "correct" | "wrong" | "empty";
@@ -2218,9 +2220,7 @@ export default function DenemeDetailPage() {
                               id={`question-explanation-${item.session_question_id}`}
                               className="border-t border-[var(--ts-border)] bg-[var(--ts-brand-soft)]/45 px-5 py-4"
                             >
-                              <p className="whitespace-pre-wrap text-sm font-medium leading-6 text-[var(--ts-text-secondary)]">
-                                {item.question.explanation}
-                              </p>
+                              <SolutionTextContent text={item.question.explanation} />
                             </div>
                           ) : null}
                         </div>
@@ -2341,12 +2341,21 @@ export default function DenemeDetailPage() {
                 compact
               />
 
-              <QuestionTextContent
-                text={
-                  currentQuestion?.question?.text ||
-                  "Soru bulunamadı."
-                }
-              />
+              <div className="relative isolate">
+                {sessionId && (
+                  <div className="exam-question-watermark" aria-hidden="true">
+                    <span>{authSession.user.email || sessionId}</span>
+                  </div>
+                )}
+                <div className="relative z-10">
+                  <QuestionTextContent
+                    text={
+                      currentQuestion?.question?.text ||
+                      "Soru bulunamadı."
+                    }
+                  />
+                </div>
+              </div>
 
               <div className="mt-8">
                 <QuestionOptions
@@ -2447,9 +2456,7 @@ export default function DenemeDetailPage() {
                     {solution.explanation?.trim() ? (
                       <div className="mt-4 rounded-xl bg-white/70 p-4 dark:bg-slate-950/30">
                         <div className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-400">Açıklama</div>
-                        <p className="mt-2 whitespace-pre-wrap text-sm font-medium leading-6 text-slate-700 dark:text-slate-200">
-                          {solution.explanation}
-                        </p>
+                        <SolutionTextContent text={solution.explanation} className="mt-2 text-slate-700 dark:text-slate-200" />
                       </div>
                     ) : (
                       <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Bu soru için henüz açıklama eklenmemiş.</p>

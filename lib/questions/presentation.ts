@@ -13,20 +13,136 @@ export type QuestionPresentation = {
   };
 };
 
+export type DisplayBlock =
+  | { kind: "paragraph"; text: string }
+  | { kind: "bullets"; items: string[] }
+  | { kind: "numbered"; items: { number: number; text: string }[] }
+  | { kind: "scenarios"; items: { label: string; text: string }[] };
+
+/** Only known legacy TeX arrow escapes are decoded. Other markup stays text. */
+export function normalizeLegacySymbols(value: string): string {
+  return value.replace(/\\+\(\s*\\*(?:longrightarrow|rightarrow|→)\s*\\+\)/gu, "→");
+}
+
+/** Repair only known title/name line breaks before paragraph segmentation. */
+export function joinBrokenNameLines(value: string): string {
+  return value
+    .replace(/\b(b\.|ibn)[ \t]*\n+[ \t]*(?=\p{L})/giu, "$1 ")
+    .replace(/\b(Kral)[ \t]*\n+[ \t]*(?=[IVXLCDM]+\.)/giu, "$1 ")
+    .replace(/\b([IVXLCDM]+\.)[ \t]*\n+[ \t]*(?=Mehmed\b|Henry\b)/giu, "$1 ");
+}
+
+/** U+00A0 is inserted only for display; persisted question text is untouched. */
+export function protectNameBindings(value: string): string {
+  return value
+    .replace(/\b(b\.|ibn)\s+(?=\p{L})/giu, "$1\u00a0")
+    .replace(/\b(Kral)\s+(?=[IVXLCDM]+\.)/giu, "$1\u00a0")
+    .replace(/\b([IVXLCDM]+\.)\s+(?=Mehmed\b|Henry\b)/giu, "$1\u00a0");
+}
+
+/** An inline list boundary must be outside double quotes. Apostrophes in
+ * Turkish names and Arabic transliterations are ordinary characters. */
+function outsideQuotes(text: string, position: number): boolean {
+  let straight = false;
+  let curly = false;
+  for (let index = 0; index < position; index++) {
+    if (text[index] === '"') straight = !straight;
+    else if (text[index] === "“") curly = true;
+    else if (text[index] === "”") curly = false;
+  }
+  return !straight && !curly;
+}
+
+/** Keeps all original words; only unambiguous item separators become structure. */
+export function parseStructuredParagraph(raw: string): DisplayBlock[] {
+  const text = cleanText(raw);
+  if (!text) return [];
+  const cases = [...text.matchAll(/(?:^|\s)(Vaka)\s+(\d{1,2})\s*:/giu)]
+    .filter((match) => outsideQuotes(text, match.index ?? 0));
+  if (cases.length >= 2 && cases.every((match, index) => Number(match[2]) === index + 1)) {
+    const starts = cases.map((match) => (match.index ?? 0) + match[0].indexOf(match[1]));
+    const before = text.slice(0, starts[0]).trim();
+    const items = cases.map((match, index) => ({
+      label: `${match[1]} ${match[2]}`,
+      text: text.slice((match.index ?? 0) + match[0].length, starts[index + 1] ?? text.length).trim(),
+    }));
+    return [...(before ? [{ kind: "paragraph" as const, text: before }] : []), { kind: "scenarios", items }];
+  }
+  const prefixedNumbers = [...text.matchAll(/(?:^|\s)-\s*(\d{1,2})\.\s+(?=\p{L})/gu)]
+    .filter((match) => outsideQuotes(text, match.index ?? 0));
+  if (prefixedNumbers.length >= 2 && prefixedNumbers.every(
+    (match, index) => Number(match[1]) === index + 1
+  )) {
+    const firstStart = (prefixedNumbers[0].index ?? 0) + prefixedNumbers[0][0].indexOf("-");
+    const before = text.slice(0, firstStart).trim();
+    const items = prefixedNumbers.map((match, index) => ({
+      number: Number(match[1]),
+      text: text.slice((match.index ?? 0) + match[0].length,
+        prefixedNumbers[index + 1]
+          ? (prefixedNumbers[index + 1].index ?? 0) + prefixedNumbers[index + 1][0].indexOf("-")
+          : text.length).trim(),
+    }));
+    return [...(before ? [{ kind: "paragraph" as const, text: before }] : []), { kind: "numbered", items }];
+  }
+  const labelled = [...text.matchAll(/(?:^|\s)(\d{1,2})\.\s+(Örnek|Madde|Durum)\s*:/giu)]
+    .filter((match) => outsideQuotes(text, match.index ?? 0));
+  const numbered = labelled.length >= 2 ? labelled :
+    [...text.matchAll(/(?:^|\s)(\d{1,2})\.[ \t]+(?=\p{L})/gu)]
+      .filter((match) => outsideQuotes(text, match.index ?? 0));
+  if (numbered.length >= 2 && numbered[0][1] === "1" && numbered.every(
+    (match, index) => Number(match[1]) === index + 1
+  )) {
+    const start = (numbered[0].index ?? 0) + numbered[0][0].indexOf(numbered[0][1]);
+    const before = text.slice(0, start).trim();
+    const items = numbered.map((match, index) => {
+      const itemStart = (match.index ?? 0) + match[0].indexOf(match[1]);
+      const next = numbered[index + 1];
+      const itemEnd = next ? (next.index ?? 0) + next[0].indexOf(next[1]) : text.length;
+      return { number: Number(match[1]), text: text.slice(itemStart + match[1].length + 1, itemEnd).trim() };
+    });
+    return [...(before ? [{ kind: "paragraph" as const, text: before }] : []), { kind: "numbered", items }];
+  }
+
+  const separators = [...text.matchAll(/(?:^|\s)(•|-)(?=\s+\S)/gu)]
+    .filter((match) => {
+      const start = (match.index ?? 0) + match[0].indexOf(match[1]);
+      const next = text.slice(start + 1).trimStart();
+      // Arithmetic, numeric ranges and Arabic-script inline expressions are
+      // not reliable list boundaries, even within an existing list.
+      return outsideQuotes(text, start) &&
+        !(match[1] === "-" && (/^\d/u.test(next) || /^\p{Script=Arabic}/u.test(next)));
+    })
+    .map((match) => ({ start: (match.index ?? 0) + match[0].indexOf(match[1]), symbol: match[1] }));
+  const first = separators[0];
+  if (!first) return [{ kind: "paragraph", text: text.replace(/\s*\n\s*/g, " ") }];
+  const prefix = text.slice(0, first.start);
+  const before = prefix.trim();
+  // A spaced hyphen in running prose is not automatically a list marker.
+  if (first.symbol === "-" && before && !/[:;.!?]\s*$/u.test(before) && !/\n[ \t]*$/u.test(prefix)) {
+    return [{ kind: "paragraph", text: text.replace(/\s*\n\s*/g, " ") }];
+  }
+  const items = separators.map((separator, index) =>
+    text.slice(separator.start + 1, separators[index + 1]?.start ?? text.length)
+      .replace(/\s*\n\s*/g, " ").trim()
+  ).filter(Boolean);
+  if (!items.length) return [{ kind: "paragraph", text }];
+  return [...(before ? [{ kind: "paragraph" as const, text: before }] : []), { kind: "bullets", items }];
+}
+
 const ROMAN_ORDER = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
 const ROMAN_INDEX = new Map<string, number>(ROMAN_ORDER.map((value, index) => [value, index]));
-const ROMAN_MARKER = /(^|[\s:;])(VIII|VII|VI|IV|III|II|IX|X|V|I)\.\s+/g;
+const ROMAN_MARKER = /^[ \t]*(VIII|VII|VI|IV|III|II|IX|X|V|I)\.[ \t]+([^\n]*)/gm;
 const ROMAN_REFERENCE = /\b(VIII|VII|VI|IV|III|II|IX|X|V|I)\b/g;
 
-const QUESTION_CUE = /(?:hangisidir|hangileridir|hangisiyle|hangisi|hangileri|kimdir|kimlerdir|kaç|hangi|nedir|nelerdir|nasıldır|nerededir|neresidir|doğrudur|yanlıştır|değildir|verilebilir|verilemez|söylenebilir|söylenemez|ulaşılabilir|ulaşılamaz|çıkarılabilir|çıkarılamaz|ifade eder|ifade etmez|örtüşmektedir|örtüşür|uygundur|uygun değildir|ilgilidir|ilgili değildir)/i;
+const QUESTION_CUE = /(?:ne ad verilir|hangisidir|hangileridir|hangisiyle|hangisi|hangileri|kimdir|kimlerdir|kaç|hangi|nedir|nelerdir|nasıldır|nerededir|neresidir|doğrudur|yanlıştır|değildir|verilebilir|verilemez|söylenebilir|söylenemez|ulaşılabilir|ulaşılamaz|çıkarılabilir|çıkarılamaz|ifade eder|ifade etmez|örtüşmektedir|örtüşür|uygundur|uygun değildir|ilgilidir|ilgili değildir)/i;
 const QUESTION_START = /^(?:buna göre|buna dayanarak|bu durumda|bu bilgiler(?:e göre|den hareketle)?|bu açıklamalar(?:a göre)?|bu parça(?:ya göre)?|bu metin(?:e göre)?|bu karşılaştırma(?:ya göre)?|bu yargılar(?:dan|a göre)?|bu değerlendirmeler(?:den|e göre)?|bu özellikler(?:e göre|den hareketle)?|bu ifadeler(?:e göre|den hareketle)?|bu öncüller(?:e göre|den hareketle)?|bu veriler(?:e göre|den hareketle)?|bu bulgular(?:a göre|dan hareketle)?|aşağıdakilerden|aşağıdaki|yukarıdakilerden|yukarıdaki|hangisi|hangileri|hangi|kaç)(?=\s|[?.!,;:]|$)/i;
 
 function cleanText(value: string) {
-  return String(value ?? "")
-    .replace(/\r\n?/g, "\n")
+  return joinBrokenNameLines(normalizeLegacySymbols(String(value ?? "")).replace(/\r\n?/g, "\n"))
+    .replace(/<br\s*\/?>/gi, "\n")
     .replace(/\u00a0/g, " ")
     .replace(/[ \t]+/g, " ")
-    .replace(/\s*•\s*/g, "\n• ")
+    .replace(/[ \t]*\n[ \t]*/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
@@ -87,7 +203,7 @@ function isProtectedPeriodBoundary(
   const before = text.slice(0, periodIndex + 1);
 
   if (
-    /\b(?:Hz|Dr|Prof|Doç|Yrd|Sn|St|Bkz|vb|vd|vs|örn|No|md|s|MÖ|MS)\.$/iu.test(
+    /\b(?:Hz|Dr|Prof|Doç|Yrd|Sn|St|Bkz|vb|vd|vs|örn|No|md|s|b|MÖ|MS|[IVXLCDM]+)\.$/iu.test(
       before
     )
   ) {
@@ -135,6 +251,7 @@ function splitIntoSafeSentences(value: string) {
 
 function toReadableParagraphs(value: string) {
   const explicit = value
+    .replace(/([^\n])\n(?!\n|•\s)/g, "$1 ")
     .split(/\n+/)
     .map(cleanSegment)
     .filter((item) => item && item !== "•");
@@ -180,62 +297,35 @@ function looksLikePromptOnly(value: string) {
 }
 
 /**
- * Split a final premise body from a trailing question prompt without ever
- * discarding the premise. If no safe split can be proven and the whole value
- * is itself a coherent question, keep the full sentence together as prompt.
- */
-function findCommaBoundariesOutsideQuotes(value: string) {
-  const positions: number[] = [];
-  let straightDoubleOpen = false;
-  let curlyDoubleOpen = false;
-
-  for (let index = 0; index < value.length; index += 1) {
-    const char = value[index];
-
-    if (char === '"') {
-      straightDoubleOpen = !straightDoubleOpen;
-      continue;
-    }
-
-    if (char === "“") {
-      curlyDoubleOpen = true;
-      continue;
-    }
-
-    if (char === "”") {
-      curlyDoubleOpen = false;
-      continue;
-    }
-
-    if (char === "," && !straightDoubleOpen && !curlyDoubleOpen) {
-      positions.push(index);
-    }
-  }
-
-  return positions;
-}
-
-/**
  * Split the explanatory/context part of a question from its actual prompt.
- *
- * The function is deliberately conservative:
- * - explicit prompt starters ("Aşağıdaki...", "Buna göre...") are preferred;
- * - punctuation/newline boundaries are preferred over heuristics;
- * - for single-sentence stems, the last safe comma outside quoted material
- *   may be used when the trailing clause is itself unmistakably a question;
- * - if a safe split cannot be proven, the full sentence stays as the prompt.
- *
- * This keeps contextual text regular-weight while the actual question clause
- * can be emphasized by QuestionTextContent without changing stored question data.
+ * When the boundary is ambiguous, retain the text as ordinary body copy.
  */
 function splitPromptTail(value: string): { body: string; prompt: string | null } {
   const text = cleanSegment(value);
   if (!looksLikeQuestion(text)) return { body: text, prompt: null };
 
+  // Direct definition questions carry their context before the final request.
+  // Emphasize only that request, e.g. "... ne ad verilir?".
+  const definitionPrompt = text.match(/\s+(ne ad verilir\?)$/iu);
+  if (definitionPrompt?.[1]) {
+    const body = cleanSegment(text.slice(0, -definitionPrompt[1].length));
+    if (body) return { body, prompt: definitionPrompt[1] };
+  }
+
+  const paragraphs = text.split(/\n\n+/);
+  const finalParagraph = paragraphs[paragraphs.length - 1].trim();
+  if (paragraphs.length > 1 && finalParagraph.endsWith("?") && QUESTION_CUE.test(finalParagraph)) {
+    return { body: paragraphs.slice(0, -1).join("\n\n"), prompt: finalParagraph };
+  }
+
   // A direct question that already starts with an established question cue is
   // itself the prompt. Do not split it later at incidental punctuation.
   if (QUESTION_START.test(text)) {
-    return { body: "", prompt: text };
+    // An explicit starter is sufficient only when this is one question,
+    // not a quoted passage followed by another question.
+    return text.includes("\n") || splitIntoSafeSentences(text).length > 1
+      ? { body: text, prompt: null }
+      : { body: "", prompt: text };
   }
 
   // Prefer explicit lexical prompt starters before sentence punctuation.
@@ -300,29 +390,10 @@ function splitPromptTail(value: string): { body: string; prompt: string | null }
     }
   }
 
-  // Some ÖSYM-style stems are a single grammatical sentence without an
-  // explicit cue boundary. As a last structural fallback, use the latest
-  // comma outside quoted material only when the tail is independently
-  // interrogative and both sides are substantial.
-  const commaBoundaries = findCommaBoundariesOutsideQuotes(text);
-
-  for (let index = commaBoundaries.length - 1; index >= 0; index -= 1) {
-    const commaIndex = commaBoundaries[index];
-    const body = cleanSegment(text.slice(0, commaIndex));
-    const prompt = cleanSegment(text.slice(commaIndex + 1));
-
-    if (
-      body.length >= 20 &&
-      prompt.length >= 18 &&
-      looksLikeQuestion(prompt)
-    ) {
-      return { body, prompt };
-    }
-  }
-
   // No safe boundary could be proven. Preserve the full question rather than
   // inventing a split that could change meaning.
-  return { body: "", prompt: text };
+  // Without a proven boundary, do not bold an entire long passage.
+  return { body: text, prompt: null };
 }
 
 type Marker = {
@@ -335,11 +406,13 @@ function findAscendingMarkers(text: string) {
   const candidates: Marker[] = [];
 
   for (const match of text.matchAll(ROMAN_MARKER)) {
-    const prefix = match[1] ?? "";
+    const numeral = match[1];
+    const remainder = match[2].trim();
+    if (/^(?:ve\b|yüzyıl|yy\.?\b|asır\b|İdrîs\b|Idris\b|Elizabeth\b|Henry\b)/iu.test(remainder)) continue;
     candidates.push({
-      numeral: match[2],
-      markerStart: (match.index ?? 0) + prefix.length,
-      contentStart: (match.index ?? 0) + match[0].length,
+      numeral,
+      markerStart: match.index ?? 0,
+      contentStart: (match.index ?? 0) + match[0].length - match[2].length,
     });
   }
 
@@ -364,6 +437,11 @@ function findAscendingMarkers(text: string) {
     }
   }
 
+  // Inconsistent numbering must be rendered as ordinary text rather than
+  // grouping a subsequent premise into the previous badge.
+  if (markers.length !== candidates.length || markers.length < 2) {
+    return { markers: [] as Marker[], tailStart: null as number | null };
+  }
   return { markers, tailStart };
 }
 

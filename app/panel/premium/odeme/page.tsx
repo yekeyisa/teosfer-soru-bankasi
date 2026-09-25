@@ -51,7 +51,8 @@ export default function PremiumCheckoutPage() {
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
   const [restoreLoading, setRestoreLoading] = useState(false);
-  const [nativeAndroid, setNativeAndroid] = useState(false);
+  const [commercePlatform, setCommercePlatform] =
+    useState<"checking" | "web" | "android-native">("checking");
   const [nativeStoreState, setNativeStoreState] = useState<RevenueCatReadyState | null>(null);
   const [nativeCatalog, setNativeCatalog] = useState<NativePremiumCatalog>({
     monthly: null,
@@ -59,6 +60,8 @@ export default function PremiumCheckoutPage() {
   });
   const [webBuyer, setWebBuyer] = useState<IyzicoBuyerInput>(EMPTY_IYZICO_BUYER_INPUT);
 
+  const nativeAndroid = commercePlatform === "android-native";
+  const commercePlatformResolved = commercePlatform !== "checking";
   const hasActivePremium = profile?.is_premium === true;
   const selectedPlan = useMemo(
     () => plans.find((plan) => plan.id === requestedPlanId) ?? null,
@@ -105,7 +108,7 @@ export default function PremiumCheckoutPage() {
   useEffect(() => {
     let mounted = true;
     const isNative = isAndroidNativeApp();
-    setNativeAndroid(isNative);
+    setCommercePlatform(isNative ? "android-native" : "web");
 
     if (!isNative || !user) {
       setNativeStoreState(null);
@@ -137,7 +140,14 @@ export default function PremiumCheckoutPage() {
   }, [user]);
 
   const handlePremiumCheckout = async () => {
-    if (!selectedPlan || checkoutPlanId || hasActivePremium) return;
+    if (
+      !selectedPlan ||
+      checkoutPlanId ||
+      hasActivePremium ||
+      !commercePlatformResolved
+    ) {
+      return;
+    }
 
     if (!user) {
       window.location.assign("/sign-in");
@@ -176,7 +186,10 @@ export default function PremiumCheckoutPage() {
 
       const response = await fetch("/api/premium/checkout", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Teosfer-Client-Platform": "web",
+        },
         body: JSON.stringify({ planId: selectedPlan.id, buyer: webBuyer }),
       });
       const result = (await response.json()) as CheckoutResponse;
@@ -313,13 +326,15 @@ export default function PremiumCheckoutPage() {
             </div>
 
             <p className="mt-4 text-[26px] font-extrabold tracking-[-0.035em] text-[var(--ts-text)]">
-              {nativeAndroid && nativePackage?.product.priceString
-                ? nativePackage.product.priceString
-                : price.toLocaleString("tr-TR", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}{" "}
-              {!nativeAndroid ? (
+              {!commercePlatformResolved
+                ? "—"
+                : nativeAndroid && nativePackage?.product.priceString
+                  ? nativePackage.product.priceString
+                  : price.toLocaleString("tr-TR", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}{" "}
+              {commercePlatform === "web" ? (
                 <span className="text-[12px] font-semibold tracking-normal text-[var(--ts-text-secondary)]">
                   TL / {durationMonths} ay
                 </span>
@@ -366,7 +381,7 @@ export default function PremiumCheckoutPage() {
             <StatusMessage text="Premium üyeliğin zaten aktif. Yeni bir ödeme başlatmana gerek yok." />
           ) : (
             <>
-              {!nativeAndroid ? (
+              {commercePlatform === "web" ? (
                 <div className="mt-4">
                   <IyzicoBuyerForm
                     value={webBuyer}
@@ -385,15 +400,21 @@ export default function PremiumCheckoutPage() {
               <button
                 type="button"
                 onClick={() => void handlePremiumCheckout()}
-                disabled={Boolean(checkoutPlanId) || nativePlanUnavailable}
+                disabled={
+                  !commercePlatformResolved ||
+                  Boolean(checkoutPlanId) ||
+                  nativePlanUnavailable
+                }
                 className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--ts-brand)] px-5 text-sm font-bold text-white hover:bg-[var(--ts-brand-pressed)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/35 disabled:cursor-not-allowed disabled:opacity-55"
               >
                 <CreditCard size={17} strokeWidth={1.8} aria-hidden="true" />
-                {checkoutPlanId
-                  ? "Ödeme sayfası açılıyor"
-                  : nativeAndroid
-                    ? "Google Play ile devam et"
-                    : "Güvenli ödemeye geç"}
+                {!commercePlatformResolved
+                  ? "Ödeme yöntemi hazırlanıyor"
+                  : checkoutPlanId
+                    ? "Ödeme sayfası açılıyor"
+                    : nativeAndroid
+                      ? "Google Play ile devam et"
+                      : "Güvenli ödemeye geç"}
               </button>
 
               {nativeAndroid ? (

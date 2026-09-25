@@ -48,6 +48,12 @@ type ActiveStudy = {
     | null;
 };
 
+interface SessionProgressRpcResult {
+  total_questions: number;
+  total_answered: number;
+  last_answered_at: string | null;
+}
+
 function parseExamType(
   value: string | null | undefined
 ): ExamType | null {
@@ -348,79 +354,71 @@ export default function ContinueStudyCard() {
         }
 
         /*
-         * Progress gerçek server-authoritative session
-         * verilerinden türetilir.
+         * Progress artık iki tabloya doğrudan count sorgusu
+         * göndermek yerine server-authoritative RPC'den gelir.
          *
-         * test_session_questions:
-         * session'ın gerçek toplam soru sayısı.
-         *
-         * question_attempts:
-         * kullanıcının bu session'da cevapladığı
-         * benzersiz sorular.
-         *
-         * DB tarafında (test_session_id, question_id)
-         * UNIQUE garantisi bulunduğu için satır sayısı
-         * cevaplanan benzersiz soru sayısını temsil eder.
+         * get_session_progress:
+         * - session sahipliğini auth.uid() ile doğrular,
+         * - gerçek session soru setini sayar,
+         * - yalnız bu session'a ait geçerli attempt'leri sayar,
+         * - başka kullanıcının session UUID'si ile veri okunmasını engeller.
          */
-        const [
-          questionCountResult,
-          answerCountResult,
-        ] =
-          await Promise.all([
-            supabase
-              .from(
-                "test_session_questions"
-              )
-              .select(
-                "id",
-                {
-                  count: "exact",
-                  head: true,
-                }
-              )
-              .eq(
-                "session_id",
-                session.id
-              ),
+        const {
+          data: progressData,
+          error: progressError,
+        } = await supabase
+          .rpc(
+            "get_session_progress",
+            {
+              p_session_id:
+                session.id,
+            }
+          )
+          .single();
 
-            supabase
-              .from(
-                "question_attempts"
-              )
-              .select(
-                "id",
-                {
-                  count: "exact",
-                  head: true,
-                }
-              )
-              .eq(
-                "test_session_id",
-                session.id
-              )
-              .eq(
-                "user_id",
-                user.id
-              ),
-          ]);
-
-        if (
-          questionCountResult.error
-        ) {
+        if (progressError) {
           console.warn(
-            "Devam eden çalışma toplam soru sayısı yüklenemedi:",
-            questionCountResult.error
+            "Devam eden çalışma ilerlemesi yüklenemedi:",
+            progressError
           );
         }
 
-        if (
-          answerCountResult.error
-        ) {
-          console.warn(
-            "Devam eden çalışma cevap sayısı yüklenemedi:",
-            answerCountResult.error
-          );
-        }
+        /*
+         * supabaseClient generated Database tipiyle oluşturulmadığı için
+         * rpc() dönüşü TypeScript tarafında {} olarak inferred edilebilir.
+         *
+         * Runtime sözleşmesi migration'daki:
+         * total_questions,
+         * total_answered,
+         * last_answered_at
+         * alanlarıdır.
+         */
+        const progressResult:
+          | SessionProgressRpcResult
+          | null =
+          progressError
+            ? null
+            : (
+                progressData as
+                  | SessionProgressRpcResult
+                  | null
+              );
+
+        const totalQuestions =
+          typeof progressResult?.total_questions ===
+            "number"
+            ? progressResult.total_questions
+            : progressError
+              ? null
+              : 0;
+
+        const answeredCount =
+          typeof progressResult?.total_answered ===
+            "number"
+            ? progressResult.total_answered
+            : progressError
+              ? null
+              : 0;
 
         if (!cancelled) {
           setStudy({
@@ -445,16 +443,10 @@ export default function ContinueStudyCard() {
               testNo,
 
             total_questions:
-              questionCountResult.error
-                ? null
-                : questionCountResult.count ??
-                  0,
+              totalQuestions,
 
             answered_count:
-              answerCountResult.error
-                ? null
-                : answerCountResult.count ??
-                  0,
+              answeredCount,
           });
         }
       } catch (error) {
