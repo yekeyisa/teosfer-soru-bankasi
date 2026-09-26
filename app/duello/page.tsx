@@ -267,12 +267,12 @@ export default function DuelloPage() {
       async () => {
         try {
           const {
-            data: {
-              user: currentUser,
-            },
+            data: { session },
             error,
           } =
-            await supabase.auth.getUser();
+            await supabase.auth.getSession();
+
+          const currentUser = session?.user ?? null;
 
           if (error) {
             throw error;
@@ -359,7 +359,7 @@ export default function DuelloPage() {
       },
     } =
       supabase.auth.onAuthStateChange(
-        async (
+        (
           event,
           session
         ) => {
@@ -413,13 +413,20 @@ export default function DuelloPage() {
             event ===
               "USER_UPDATED"
           ) {
-            await Promise.all([
-              loadDuelLives(
-                nextUser.id
-              ),
-              loadLeaderboard(),
-              refreshCredits(),
-            ]);
+            window.setTimeout(() => {
+              if (!mounted) return;
+
+              void Promise.all([
+                loadDuelLives(nextUser.id),
+                loadLeaderboard(),
+                refreshCredits(),
+              ]).catch((error) => {
+                console.error(
+                  "Düello verileri yenilenemedi:",
+                  error
+                );
+              });
+            }, 0);
           }
         }
       );

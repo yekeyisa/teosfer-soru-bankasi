@@ -1,21 +1,29 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
-const remoteUrl = process.env.CAPACITOR_SERVER_URL?.trim();
+const isDevelopment =
+  process.env.CAPACITOR_ENV === "development";
+
+const serverUrl = isDevelopment
+  ? process.env.CAPACITOR_DEV_SERVER_URL?.trim() ||
+    "http://10.0.2.2:3000"
+  : process.env.CAPACITOR_SERVER_URL?.trim();
 
 const config: CapacitorConfig = {
   appId: "com.teosfer.app",
   appName: "Teosfer",
   webDir: "public",
 
-  server: remoteUrl
+  ...(serverUrl
     ? {
-        url: remoteUrl,
-        androidScheme: "https",
-        cleartext: remoteUrl.startsWith("http://"),
+        server: {
+          url: serverUrl,
+          androidScheme: serverUrl.startsWith("https://")
+            ? "https"
+            : "http",
+          cleartext: serverUrl.startsWith("http://"),
+        },
       }
-    : {
-        androidScheme: "https",
-      },
+    : {}),
 };
 
 export default config;

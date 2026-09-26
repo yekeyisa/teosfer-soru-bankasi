@@ -8,7 +8,7 @@ import React, {
   useCallback,
 } from "react";
 
-import {
+import type {
   User,
   Session,
   AuthChangeEvent,

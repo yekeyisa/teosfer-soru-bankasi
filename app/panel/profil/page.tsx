@@ -501,18 +501,32 @@ export default function ProfilPage() {
             </FieldLabel>
 
             <FieldLabel label="Hazırlandığın sınav">
-              <select
-                id="profile-exam-select"
-                value={examType}
-                onChange={(event) =>
-                  setExamType(event.target.value as ExamType)
-                }
-                className="h-12 w-full rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-4 text-[15px] font-semibold text-[var(--ts-text)] outline-none transition focus:border-[var(--ts-brand)] focus:ring-4 focus:ring-[var(--ts-brand-soft)]"
+              <div
+                role="group"
+                aria-label="Hazırlandığın sınav"
+                className="grid w-full grid-cols-1 gap-2 sm:grid-cols-3"
               >
-                <option value="DKAB">DKAB ÖABT</option>
-                <option value="DHBT">DHBT</option>
-                <option value="MBSTS">MBSTS</option>
-              </select>
+                {([
+                  ["DKAB", "DKAB ÖABT"],
+                  ["DHBT", "DHBT"],
+                  ["MBSTS", "MBSTS"],
+                ] as const).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={examType === value}
+                    onClick={() => setExamType(value)}
+                    className={[
+                      "min-h-12 w-full min-w-0 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors",
+                      examType === value
+                        ? "border-[var(--ts-brand)] bg-[var(--ts-brand-soft)] text-[var(--ts-brand-strong)]"
+                        : "border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-[var(--ts-text)] hover:border-[var(--ts-brand)]/50",
+                    ].join(" ")}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </FieldLabel>
 
             <div className="grid grid-cols-2 gap-3">

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/app/context/AuthContext";
+import { supabase } from "@/lib/supabaseClient";
 import CompletedResultInsights from "@/components/tests/CompletedResultInsights";
 import { examBranchDisplayName, examBranches } from "@/lib/exams";
 import QuestionAnnotationPad from "@/components/tests/QuestionAnnotationPad";
@@ -973,8 +974,17 @@ export default function DenemeDetailPage() {
       const task = timeActionChainRef.current
         .catch(() => undefined)
         .then(async () => {
-          if (!accessToken || !sessionId) {
+          if (!sessionId) {
             return null;
+          }
+
+          const {
+            data: { session: currentSession },
+            error: sessionError,
+          } = await supabase.auth.getSession();
+
+          if (sessionError || !currentSession) {
+            throw new Error("Oturum doğrulanamadı. Lütfen yeniden giriş yapın.");
           }
 
           const response = await fetch(
@@ -983,7 +993,7 @@ export default function DenemeDetailPage() {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
-                Authorization: `Bearer ${accessToken}`,
+                Authorization: `Bearer ${currentSession.access_token}`,
               },
               body: JSON.stringify({ action }),
               cache: "no-store",
@@ -1790,7 +1800,7 @@ export default function DenemeDetailPage() {
     const completedDurationSeconds = persistedDurationSeconds;
 
     return (
-      <div className="exam-protected-content min-h-screen bg-slate-50 px-4 py-10 dark:bg-[#070a0f]">
+      <div className="exam-protected-content min-h-screen select-none bg-slate-50 px-4 py-10 dark:bg-[#070a0f] [&_input]:select-text [&_select]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text">
         <div className="mx-auto max-w-5xl space-y-6">
           <section className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-slate-900">
             <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--ts-brand)]/20 bg-[var(--ts-brand-soft)] text-[var(--ts-brand)]">
@@ -2316,7 +2326,7 @@ export default function DenemeDetailPage() {
     remainingSeconds !== null && remainingSeconds <= 60;
 
   return (
-    <div className="exam-protected-content min-h-screen bg-[var(--ts-bg)] text-[var(--ts-text)]">
+    <div className="exam-protected-content min-h-screen select-none bg-[var(--ts-bg)] text-[var(--ts-text)] [&_input]:select-text [&_select]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text">
       <div className="mx-auto max-w-4xl px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))] sm:px-6 lg:px-8 xl:pb-8">
         <QuestionSolverHeader
           current={currentIndex + 1}
