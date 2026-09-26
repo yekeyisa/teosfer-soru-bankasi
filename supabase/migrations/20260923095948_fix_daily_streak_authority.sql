@@ -202,13 +202,9 @@ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
   v_user_id UUID := auth.uid();
-  v_selected_option VARCHAR(10) := UPPER(BTRIM(COALESCE(p_selected_option, '')));
   v_correct_answer VARCHAR(10);
   v_explanation TEXT;
   v_subject VARCHAR(64);
-  v_options JSONB;
-  v_selected_option_valid BOOLEAN := FALSE;
-  v_correct_answer_valid BOOLEAN := FALSE;
   v_is_correct BOOLEAN;
   v_plan_id UUID;
   v_answer_exam_type VARCHAR(20);
@@ -232,11 +228,6 @@ BEGIN
   IF p_client_answer_id IS NULL THEN
     RAISE EXCEPTION 'client_answer_id zorunludur.'
       USING ERRCODE = '23502';
-  END IF;
-
-  IF v_selected_option NOT IN ('A', 'B', 'C', 'D', 'E') THEN
-    RAISE EXCEPTION 'Gecersiz cevap secenegi.'
-      USING ERRCODE = '22000';
   END IF;
 
   PERFORM set_config('TimeZone', 'Europe/Istanbul', TRUE);
@@ -293,7 +284,7 @@ BEGIN
           USING ERRCODE = '23505';
       END IF;
 
-      SELECT UPPER(BTRIM(q.correct_answer)), q.explanation
+      SELECT q.correct_answer, q.explanation
       INTO v_correct_answer, v_explanation
       FROM public.questions q
       WHERE q.id = p_question_id;
@@ -333,7 +324,7 @@ BEGIN
           USING ERRCODE = '55000';
       END IF;
 
-      SELECT UPPER(BTRIM(q.correct_answer)), q.explanation
+      SELECT q.correct_answer, q.explanation
       INTO v_correct_answer, v_explanation
       FROM public.questions q
       WHERE q.id = p_question_id;
@@ -409,7 +400,7 @@ BEGIN
           USING ERRCODE = '23505';
       END IF;
 
-      SELECT UPPER(BTRIM(q.correct_answer)), q.explanation
+      SELECT q.correct_answer, q.explanation
       INTO v_correct_answer, v_explanation
       FROM public.questions q
       WHERE q.id = p_question_id;
@@ -439,16 +430,8 @@ BEGIN
     END IF;
   END IF;
 
-  SELECT
-    UPPER(BTRIM(q.correct_answer)),
-    q.explanation,
-    q.subject,
-    q.options
-  INTO
-    v_correct_answer,
-    v_explanation,
-    v_subject,
-    v_options
+  SELECT q.correct_answer, q.explanation, q.subject
+  INTO v_correct_answer, v_explanation, v_subject
   FROM public.questions q
   WHERE q.id = p_question_id;
 
@@ -456,96 +439,14 @@ BEGIN
     RAISE EXCEPTION 'Soru bulunamadi.';
   END IF;
 
-  IF jsonb_typeof(v_options) = 'object' THEN
-    SELECT EXISTS (
-      SELECT 1
-      FROM jsonb_each(v_options) AS option_entry(option_key, option_value)
-      WHERE UPPER(BTRIM(option_key)) = v_selected_option
-        AND BTRIM(
-          COALESCE(
-            CASE
-              WHEN jsonb_typeof(option_value) = 'string'
-                THEN option_value #>> '{}'
-              WHEN jsonb_typeof(option_value) = 'object'
-                THEN option_value ->> 'text'
-              ELSE NULL
-            END,
-            ''
-          )
-        ) <> ''
-    ) INTO v_selected_option_valid;
-
-    SELECT EXISTS (
-      SELECT 1
-      FROM jsonb_each(v_options) AS option_entry(option_key, option_value)
-      WHERE UPPER(BTRIM(option_key)) = v_correct_answer
-        AND BTRIM(
-          COALESCE(
-            CASE
-              WHEN jsonb_typeof(option_value) = 'string'
-                THEN option_value #>> '{}'
-              WHEN jsonb_typeof(option_value) = 'object'
-                THEN option_value ->> 'text'
-              ELSE NULL
-            END,
-            ''
-          )
-        ) <> ''
-    ) INTO v_correct_answer_valid;
-
-  ELSIF jsonb_typeof(v_options) = 'array' THEN
-    SELECT EXISTS (
-      SELECT 1
-      FROM jsonb_array_elements(v_options) WITH ORDINALITY
-        AS option_entry(option_value, option_position)
-      WHERE (
-        jsonb_typeof(option_value) = 'object'
-        AND UPPER(BTRIM(COALESCE(option_value ->> 'key', ''))) = v_selected_option
-        AND BTRIM(COALESCE(option_value ->> 'text', '')) <> ''
-      ) OR (
-        jsonb_typeof(option_value) = 'string'
-        AND option_position BETWEEN 1 AND 5
-        AND CHR(64 + option_position::INTEGER) = v_selected_option
-        AND BTRIM(COALESCE(option_value #>> '{}', '')) <> ''
-      )
-    ) INTO v_selected_option_valid;
-
-    SELECT EXISTS (
-      SELECT 1
-      FROM jsonb_array_elements(v_options) WITH ORDINALITY
-        AS option_entry(option_value, option_position)
-      WHERE (
-        jsonb_typeof(option_value) = 'object'
-        AND UPPER(BTRIM(COALESCE(option_value ->> 'key', ''))) = v_correct_answer
-        AND BTRIM(COALESCE(option_value ->> 'text', '')) <> ''
-      ) OR (
-        jsonb_typeof(option_value) = 'string'
-        AND option_position BETWEEN 1 AND 5
-        AND CHR(64 + option_position::INTEGER) = v_correct_answer
-        AND BTRIM(COALESCE(option_value #>> '{}', '')) <> ''
-      )
-    ) INTO v_correct_answer_valid;
-  END IF;
-
-  IF NOT v_selected_option_valid THEN
-    RAISE EXCEPTION 'Gecersiz cevap secenegi.'
-      USING ERRCODE = '22000';
-  END IF;
-
-  IF v_correct_answer NOT IN ('A', 'B', 'C', 'D', 'E')
-     OR NOT v_correct_answer_valid THEN
-    RAISE EXCEPTION 'Sorunun dogru cevap verisi gecersiz.'
-      USING ERRCODE = '22000';
-  END IF;
-
-  v_is_correct := (v_selected_option = v_correct_answer);
+  v_is_correct := (p_selected_option = v_correct_answer);
 
   INSERT INTO public.user_performance (
     user_id, question_id, is_correct, topic_name,
-    source_type, client_answer_id, exam_type, created_at
+    source_type, client_answer_id, created_at
   ) VALUES (
     v_user_id, p_question_id, v_is_correct, v_subject,
-    p_source_type, p_client_answer_id, v_answer_exam_type, NOW()
+    p_source_type, p_client_answer_id, NOW()
   );
 
   IF p_source_type = 'daily_plan' THEN

@@ -1,5 +1,5 @@
 -- TEOSFER avatar + profile authority verification.
--- Read-only checks after 20260919193000_avatar_storage_security.sql.
+-- Read-only checks after 20260919175707_avatar_storage_security.sql.
 
 CREATE TEMP TABLE IF NOT EXISTS avatar_profile_security_results (
   test_name TEXT PRIMARY KEY,
@@ -131,7 +131,9 @@ BEGIN
     AND COALESCE(v_definition,'') ILIKE '%NEW.duel_rating IS DISTINCT FROM OLD.duel_rating%'
     AND COALESCE(v_definition,'') ILIKE '%NEW.duel_wins IS DISTINCT FROM OLD.duel_wins%'
     AND COALESCE(v_definition,'') ILIKE '%NEW.duel_draws IS DISTINCT FROM OLD.duel_draws%'
-    AND COALESCE(v_definition,'') ILIKE '%NEW.duel_losses IS DISTINCT FROM OLD.duel_losses%';
+    AND COALESCE(v_definition,'') ILIKE '%NEW.duel_losses IS DISTINCT FROM OLD.duel_losses%'
+    AND COALESCE(v_definition,'') ILIKE '%NEW.streak_days IS DISTINCT FROM OLD.streak_days%'
+    AND COALESCE(v_definition,'') ILIKE '%NEW.last_study_date IS DISTINCT FROM OLD.last_study_date%';
 
   INSERT INTO avatar_profile_security_results
   VALUES (
@@ -145,33 +147,65 @@ $$;
 -- 5) Ownership RLS must remain present and non-recursive.
 DO $$
 DECLARE
-  v_with_check TEXT;
+  v_total_update_policies INTEGER;
+  v_expected_update_policies INTEGER;
+  v_unsafe_update_policies INTEGER;
   v_ok BOOLEAN;
 BEGIN
-  SELECT with_check
-  INTO v_with_check
+  SELECT COUNT(*)
+  INTO v_total_update_policies
   FROM pg_policies
-  WHERE schemaname='public'
-    AND tablename='profiles'
-    AND policyname='Kullanıcılar sadece zararsız alanları güncelleyebilir'
-    AND cmd='UPDATE';
+  WHERE schemaname = 'public'
+    AND tablename = 'profiles'
+    AND cmd = 'UPDATE';
+
+  SELECT COUNT(*)
+  INTO v_expected_update_policies
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename = 'profiles'
+    AND cmd = 'UPDATE'
+    AND policyname IN (
+      'profiles_authenticated_update_own',
+      'profiles_owner_update_guard'
+    )
+    AND roles::text[] @> ARRAY['authenticated']::text[];
+
+  SELECT COUNT(*)
+  INTO v_unsafe_update_policies
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename = 'profiles'
+    AND cmd = 'UPDATE'
+    AND (
+      COALESCE(qual, '') NOT ILIKE '%auth.uid()%'
+      OR COALESCE(qual, '') NOT ILIKE '%id%'
+      OR COALESCE(with_check, '') NOT ILIKE '%auth.uid()%'
+      OR COALESCE(with_check, '') NOT ILIKE '%id%'
+      OR COALESCE(qual, '') ILIKE '%from profiles%'
+      OR COALESCE(qual, '') ILIKE '%from public.profiles%'
+      OR COALESCE(with_check, '') ILIKE '%from profiles%'
+      OR COALESCE(with_check, '') ILIKE '%from public.profiles%'
+    );
 
   v_ok :=
-    v_with_check IS NOT NULL
-    AND lower(v_with_check) NOT LIKE '%from profiles%'
-    AND lower(v_with_check) NOT LIKE '%from public.profiles%'
-    AND lower(v_with_check) LIKE '%auth.uid()%'
-    AND lower(v_with_check) LIKE '%= id%';
+    v_total_update_policies = 2
+    AND v_expected_update_policies = 2
+    AND v_unsafe_update_policies = 0;
 
   INSERT INTO avatar_profile_security_results
   VALUES (
     'profiles_update_policy_ownership_only',
     CASE WHEN v_ok THEN 'PASS' ELSE 'FAIL' END,
-    COALESCE(v_with_check, 'policy missing')
+    format(
+      'total_update=%s, expected=%s, unsafe=%s',
+      v_total_update_policies,
+      v_expected_update_policies,
+      v_unsafe_update_policies
+    )
   );
 END;
 $$;
-
 SELECT test_name, status, detail
 FROM avatar_profile_security_results
 ORDER BY test_name;
