@@ -29,6 +29,20 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
+## Safe Source Export
+
+Do not share this project by directly compressing the working directory. Local files may contain environment snapshots, build outputs, tooling state, or credentials that must not be included in a source archive.
+
+Create a source-only archive from a clean committed Git state with:
+
+```powershell
+.\scripts\export-source.ps1
+```
+
+The export script uses `git archive HEAD` and validates the generated ZIP before accepting it. In particular, it rejects archives containing `.vercel/`, private `.env*` files (`.env.example` is allowed), `node_modules/`, `.next/`, Android build outputs, keystores, or `android/keystore.properties`.
+
+Only the archive produced and successfully validated by this script should be used when sharing the TEOSFER source tree.
+
 ## Deploy on Vercel
 
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
