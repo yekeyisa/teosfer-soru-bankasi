@@ -1017,7 +1017,7 @@ export default function DenemeDetailPage() {
 
       return task;
     },
-    [accessToken, sessionId]
+    [sessionId]
   );
 
   const resumeActiveTime = useCallback(async () => {
