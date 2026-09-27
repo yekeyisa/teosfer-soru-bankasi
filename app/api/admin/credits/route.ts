@@ -45,15 +45,47 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Arama için en az 3 karakter girin." }, { status: 400 });
     }
 
-    const { data, error } = await authorization.admin
+    const { data: profiles, error: profileError } = await authorization.admin
       .from("profiles")
       .select("id,email,full_name,credits")
       .or(`email.ilike.%${query}%,full_name.ilike.%${query}%`)
       .order("created_at", { ascending: false })
       .limit(20);
-    if (error) throw error;
+    if (profileError) throw profileError;
 
-    return NextResponse.json({ users: data ?? [] }, { headers: { "Cache-Control": "no-store" } });
+    const profileRows = profiles ?? [];
+    const userIds = profileRows.map((profile) => profile.id);
+    const refundDebtByUser = new Map<string, number>();
+
+    if (userIds.length > 0) {
+      const { data: refundedPurchases, error: refundError } = await authorization.admin
+        .from("revenuecat_credit_purchases")
+        .select("user_id,granted_credits,revoked_credits")
+        .in("user_id", userIds)
+        .eq("status", "refunded");
+
+      if (refundError) throw refundError;
+
+      for (const purchase of refundedPurchases ?? []) {
+        const granted = Math.max(0, Number(purchase.granted_credits ?? 0));
+        const revoked = Math.max(0, Number(purchase.revoked_credits ?? 0));
+        const outstanding = Math.max(0, granted - revoked);
+
+        if (outstanding <= 0) continue;
+
+        refundDebtByUser.set(
+          purchase.user_id,
+          (refundDebtByUser.get(purchase.user_id) ?? 0) + outstanding
+        );
+      }
+    }
+
+    const users = profileRows.map((profile) => ({
+      ...profile,
+      outstanding_refund_credits: refundDebtByUser.get(profile.id) ?? 0,
+    }));
+
+    return NextResponse.json({ users }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Admin credit search failed:", error);
     return NextResponse.json({ error: "Kullanıcı araması tamamlanamadı." }, { status: 500 });
