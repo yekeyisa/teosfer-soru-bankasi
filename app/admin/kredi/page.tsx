@@ -10,6 +10,7 @@ type AdminCreditUser = {
   email: string | null;
   full_name: string | null;
   credits: number | null;
+  outstanding_refund_credits: number;
 };
 
 type AdjustmentResponse = {
@@ -17,6 +18,9 @@ type AdjustmentResponse = {
   previous_balance: number;
   new_balance: number;
   delta: number;
+  requested_delta: number;
+  effective_delta: number;
+  refund_offset: number;
 };
 
 export default function AdminCreditPage() {
@@ -95,9 +99,33 @@ export default function AdminCreditPage() {
       return;
     }
 
-    const verb = parsedAmount > 0 ? "yüklemek" : "düşürmek";
-    if (!window.confirm(`${selectedUser.email ?? selectedUser.id} kullanıcısının bakiyesini ${Math.abs(parsedAmount)} kredi ${verb} istiyor musunuz?`)) return;
+    const outstandingRefundCredits = Math.max(
+      0,
+      Number(selectedUser.outstanding_refund_credits ?? 0)
+    );
 
+    const potentialRefundOffset =
+      parsedAmount > 0
+        ? Math.min(parsedAmount, outstandingRefundCredits)
+        : 0;
+
+    const confirmationAction =
+      parsedAmount > 0
+        ? `bakiyesine ${parsedAmount} kredi eklemek`
+        : `bakiyesinden ${Math.abs(parsedAmount)} kredi düşürmek`;
+
+    const refundWarning =
+      potentialRefundOffset > 0
+        ? `\n\nBu kullanıcının ${outstandingRefundCredits} kredi açık iade borcu var. Mevcut kayda göre bu işlemin en fazla ${potentialRefundOffset} kredisi iade borcuna mahsup edilebilir. Kesin mahsup işlem sırasında belirlenir.`
+        : "";
+
+    if (
+      !window.confirm(
+        `${selectedUser.email ?? selectedUser.id} kullanıcısının ${confirmationAction} istiyor musunuz?${refundWarning}`
+      )
+    ) {
+      return;
+    }
     setSaving(true);
     setErrorMessage(null);
     setSuccessMessage(null);
@@ -123,13 +151,44 @@ export default function AdminCreditPage() {
         throw new Error(result.error || "Kredi işlemi tamamlanamadı.");
       }
 
-      const updatedUser = { ...selectedUser, credits: result.adjustment.new_balance };
+      const adjustment = result.adjustment;
+      const remainingRefundCredits = Math.max(
+        0,
+        Number(selectedUser.outstanding_refund_credits ?? 0) - adjustment.refund_offset
+      );
+
+      const updatedUser: AdminCreditUser = {
+        ...selectedUser,
+        credits: adjustment.new_balance,
+        outstanding_refund_credits: remainingRefundCredits,
+      };
+
       setSelectedUser(updatedUser);
-      setUsers((current) => current.map((item) => item.id === updatedUser.id ? updatedUser : item));
+      setUsers((current) =>
+        current.map((item) =>
+          item.id === updatedUser.id ? updatedUser : item
+        )
+      );
       setAmount("");
       setReason("");
+
+      const requestedText =
+        adjustment.requested_delta > 0
+          ? `+${adjustment.requested_delta}`
+          : `${adjustment.requested_delta}`;
+
+      const effectiveText =
+        adjustment.effective_delta > 0
+          ? `+${adjustment.effective_delta}`
+          : `${adjustment.effective_delta}`;
+
+      const refundText =
+        adjustment.refund_offset > 0
+          ? `${adjustment.refund_offset} kredi iade borcuna mahsup edildi.`
+          : "İade borcu mahsubu yapılmadı.";
+
       setSuccessMessage(
-        `İşlem tamamlandı. Önceki bakiye: ${result.adjustment.previous_balance}, yeni bakiye: ${result.adjustment.new_balance}.`
+        `İşlem tamamlandı. Talep: ${requestedText} kredi. Net bakiye değişimi: ${effectiveText} kredi. ${refundText} Önceki bakiye: ${adjustment.previous_balance}, yeni bakiye: ${adjustment.new_balance}.`
       );
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Kredi işlemi başarısız.");
@@ -184,6 +243,11 @@ export default function AdminCreditPage() {
                     <p className="font-medium">{item.full_name || "İsimsiz kullanıcı"}</p>
                     <p className="text-sm text-slate-300">{item.email || "E-posta yok"}</p>
                     <p className="text-xs text-slate-400">Bakiye: {item.credits ?? 0} kredi</p>
+                    {item.outstanding_refund_credits > 0 && (
+                      <p className="mt-1 text-xs font-semibold text-amber-300">
+                        Açık iade borcu: {item.outstanding_refund_credits} kredi
+                      </p>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -204,6 +268,15 @@ export default function AdminCreditPage() {
             <p className="mt-1 text-sm text-slate-300">
               {selectedUser.full_name || selectedUser.email || selectedUser.id} · Mevcut bakiye: {selectedUser.credits ?? 0}
             </p>
+            {selectedUser.outstanding_refund_credits > 0 && (
+              <div
+                role="note"
+                className="mt-3 rounded-xl border border-amber-700/60 bg-amber-950/30 p-3 text-sm text-amber-200"
+              >
+                Bu kullanıcıda {selectedUser.outstanding_refund_credits} kredi açık iade borcu var.
+                Pozitif kredi eklemelerinde borç, eklenen krediden otomatik olarak mahsup edilir.
+              </div>
+            )}
             <form onSubmit={adjustCredits} className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="space-y-1 text-sm">
                 <span>Kredi miktarı (+ yükler, − düşürür)</span>
