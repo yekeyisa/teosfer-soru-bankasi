@@ -89,6 +89,26 @@ function verifyHmac(rawBody: string, headerValue: string | null, secret: string)
   );
 }
 
+function parseAllowedEnvironments(rawValue: string | undefined) {
+  const supported = new Set(["PRODUCTION", "SANDBOX"]);
+
+  const values = (rawValue || "PRODUCTION")
+    .split(",")
+    .map((value) => value.trim().toUpperCase())
+    .filter(Boolean);
+
+  if (values.length === 0) return null;
+
+  const environments = new Set<string>();
+
+  for (const value of values) {
+    if (!supported.has(value)) return null;
+    environments.add(value);
+  }
+
+  return environments;
+}
+
 function parseProductPlanMap(rawValue: string | undefined) {
   const map = new Map<string, string>();
   const entries = (rawValue || "")
@@ -119,6 +139,9 @@ export async function POST(req: NextRequest) {
   const hmacSecret = process.env.REVENUECAT_WEBHOOK_HMAC_SECRET?.trim();
   const entitlementKey = process.env.REVENUECAT_ENTITLEMENT_KEY?.trim();
   const allowedAppId = process.env.REVENUECAT_ALLOWED_APP_ID?.trim();
+  const allowedEnvironments = parseAllowedEnvironments(
+    process.env.REVENUECAT_ALLOWED_ENVIRONMENTS
+  );
   const productPlanMap = parseProductPlanMap(
     process.env.REVENUECAT_PRODUCT_PLAN_MAP
   );
@@ -137,6 +160,7 @@ export async function POST(req: NextRequest) {
     !hmacSecret ||
     !entitlementKey ||
     !allowedAppId ||
+    !allowedEnvironments ||
     !productPlanMap
   ) {
     return NextResponse.json(
@@ -223,9 +247,9 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (environment !== "PRODUCTION") {
+  if (!allowedEnvironments.has(environment)) {
     return NextResponse.json(
-      { success: false, error: "RevenueCat production dışı event reddedildi." },
+      { success: false, error: "RevenueCat event ortamı izinli değil." },
       { status: 409 }
     );
   }
