@@ -20,7 +20,7 @@ pass(reset.includes("resetPasswordForEmail"), "Public reset sayfası resetPasswo
 pass(reset.includes("captchaToken,"), "Public reset sayfası CAPTCHA token göndermiyor");
 pass(reset.includes("disabled={loading || !captchaToken}"), "Public reset formu CAPTCHA olmadan fail-closed değil");
 pass(reset.includes('`${window.location.origin}/auth/recovery`'), "Public reset recovery redirect'i aynı origin üzerinde değil");
-pass(reset.includes("Eğer bu e-posta adresi kayıtlıysa"), "Public reset yanıtı hesap var/yok bilgisini gizlemiyor");
+pass(/kayıtlıysa[\s\S]{0,160}gönderildi/.test(reset), "Public reset yanıtı hesap var/yok bilgisini gizlemiyor");
 
 pass(recovery.includes("exchangeCodeForSession(code)"), "PKCE recovery code exchange eksik");
 pass(recovery.includes('type === "recovery"'), "Recovery OTP tipi recovery ile sınırlandırılmamış");
@@ -34,10 +34,10 @@ pass(update.includes("password.length >= 10"), "Yeni şifre sayfası minimum 10 
 pass(update.includes("/[^A-Za-z0-9]/.test(password)"), "Yeni şifre sayfası sembol gereksinimini doğrulamıyor");
 pass(update.includes("newPassword !== confirmPassword"), "Yeni şifre doğrulama eşleşmesi yok");
 pass(update.includes("supabase.auth.updateUser"), "Yeni şifre sayfası updateUser çağırmıyor");
-pass(update.includes('signOut({ scope: "local" })'), "Recovery session başarı sonrası yerel olarak kapatılmıyor");
+pass(/signOut\s*\(\s*\{\s*scope\s*:\s*["']local["']\s*,?\s*\}\s*\)/.test(update), "Recovery session başarı sonrası yerel olarak kapatılmıyor");
 
-pass(settings.includes('`${window.location.origin}/auth/recovery`'), "Ayarlar reset akışı recovery callback'e yönlenmiyor");
-pass(settings.includes("captchaToken: passwordResetCaptchaToken"), "Ayarlar reset CAPTCHA token göndermiyor");
+pass(settings.includes('href="/reset-password"'), "Ayarlar şifre yenileme akışı güvenli public reset sayfasına gitmiyor");
+
 
 if (failures.length) {
   console.error("PASSWORD RECOVERY VERIFY: FAIL");

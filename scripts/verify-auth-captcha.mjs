@@ -22,16 +22,16 @@ pass(component.includes('"expired-callback"'), "Expired CAPTCHA token fail-close
 pass(component.includes('"error-callback"'), "CAPTCHA widget error fail-closed değil");
 pass(!component.includes("TURNSTILE_SECRET") && !component.includes("CLOUDFLARE_SECRET"), "CAPTCHA secret client tarafına sızmış");
 
-pass(signIn.includes("options: { captchaToken }"), "signInWithPassword captchaToken göndermiyor");
+pass(signIn.replace(/\s+/g, "").includes("options:{captchaToken,}"), "signInWithPassword captchaToken göndermiyor");
 pass(signIn.includes("disabled={loading || !captchaToken}"), "Giriş CAPTCHA tokensız fail-closed değil");
 pass(signUp.includes("captchaToken,"), "signUp captchaToken göndermiyor");
 pass(signUp.includes("disabled={loading || !captchaToken}"), "Kayıt CAPTCHA tokensız fail-closed değil");
-pass(signUp.includes("password.length >= 10"), "Kayıt ekranı production parola minimumu ile eşleşmiyor");
+pass(/password\.length\s*<\s*10/.test(signUp), "Kayıt ekranı production parola minimumu ile eşleşmiyor");
 pass(signUp.includes("/[^A-Za-z0-9]/.test(password)"), "Kayıt ekranı sembol gereksinimini doğrulamıyor");
 pass(resetPassword.includes("captchaToken,"), "Public resetPasswordForEmail captchaToken göndermiyor");
 pass(resetPassword.includes("disabled={loading || !captchaToken}"), "Public şifre sıfırlama CAPTCHA tokensız fail-closed değil");
-pass(settings.includes("captchaToken: passwordResetCaptchaToken"), "resetPasswordForEmail captchaToken göndermiyor");
-pass(settings.includes("!passwordResetCaptchaToken"), "Şifre sıfırlama CAPTCHA tokensız fail-closed değil");
+pass(settings.includes('href="/reset-password"'), "Ayarlar şifre yenileme akışı güvenli public reset sayfasına gitmiyor");
+
 pass(releaseCheck.includes("NEXT_PUBLIC_TURNSTILE_SITE_KEY"), "Production release gate Turnstile site key istemiyor");
 pass(releaseCheck.includes("1x00000000000000000000AA"), "Production release gate Cloudflare test key'ini engellemiyor");
 
