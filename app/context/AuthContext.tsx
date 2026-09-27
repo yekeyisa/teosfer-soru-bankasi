@@ -279,14 +279,16 @@ export function AuthProvider({
     };
   }, [fetchProfile]);
 
+  const refreshProfileUserId = user?.id;
+
   const refreshProfile = useCallback(async () => {
-    if (!user?.id) {
+    if (!refreshProfileUserId) {
       setProfile(null);
       return;
     }
 
-    await loadProfile(user.id);
-  }, [loadProfile, user?.id]);
+    await loadProfile(refreshProfileUserId);
+  }, [loadProfile, refreshProfileUserId]);
 
   const signOut = async () => {
     setLoading(true);
