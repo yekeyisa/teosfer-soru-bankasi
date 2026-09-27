@@ -150,7 +150,7 @@ export default function PremiumCheckoutPage() {
     }
 
     if (!user) {
-      window.location.assign("/sign-in");
+      window.location.assign(new URL("/sign-in", window.location.href).toString());
       return;
     }
 
@@ -167,7 +167,7 @@ export default function PremiumCheckoutPage() {
         const serverActivated = await waitForServerPremium();
 
         if (serverActivated) {
-          window.location.assign("/panel/premium?mobile_purchase=success");
+          window.location.assign(new URL("/panel/premium?mobile_purchase=success", window.location.href).toString());
           return;
         }
 
@@ -234,7 +234,7 @@ export default function PremiumCheckoutPage() {
         : false;
 
       if (serverActivated) {
-        window.location.assign("/panel/premium?mobile_restore=success");
+        window.location.assign(new URL("/panel/premium?mobile_restore=success", window.location.href).toString());
         return;
       }
 
