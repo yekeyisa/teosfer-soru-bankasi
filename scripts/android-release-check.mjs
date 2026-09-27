@@ -135,8 +135,29 @@ expect(finalPlayChecklist.includes("Keep with original App User ID"), "RevenueCa
 expect(marketPage.includes("purchaseNativeCreditPackage"), "Android market uses Google Play credit purchase flow");
 expect(fs.existsSync(path.join(root, "supabase/migrations/20260915160000_mobile_credit_console_ready.sql")), "Server-authoritative RevenueCat credit migration is present");
 expect(rootGitignore.includes("*.jks") && androidGitignore.includes("*.jks"), "Upload keystore files are ignored by Git");
-expect(accountDeleteRoute.includes("deleteRevenueCatCustomer"), "RevenueCat customer deletion precedes app-account deletion");
-expect(accountDeleteRoute.includes("auth.admin.deleteUser"), "Server-authoritative account deletion route is present");
+const normalizedAccountDeleteRoute = accountDeleteRoute.replace(/\s+/g, "");
+
+const localAccountDeleteIndex =
+  normalizedAccountDeleteRoute.indexOf(
+    "admin.auth.admin.deleteUser("
+  );
+
+const revenueCatDeleteIndex =
+  normalizedAccountDeleteRoute.indexOf(
+    "deleteRevenueCatCustomer("
+  );
+
+expect(
+  normalizedAccountDeleteRoute.includes("createAdminClient()") &&
+    localAccountDeleteIndex >= 0,
+  "Server-authoritative account deletion route is present"
+);
+
+expect(
+  localAccountDeleteIndex >= 0 &&
+    revenueCatDeleteIndex > localAccountDeleteIndex,
+  "RevenueCat customer deletion runs after app-account deletion"
+);
 expect(settingsPage.includes('/api/account/delete'), "In-app account deletion path is present");
 expect(
   accountDeletePage.includes("Hesap silme") &&
