@@ -56,6 +56,8 @@ export default function NotesPage() {
     return () => { cancelled = true; };
   }, []);
 
+  const personalNotesUserId = user?.id;
+
   useEffect(() => {
     if (authLoading) return;
     let cancelled = false;
@@ -66,7 +68,7 @@ export default function NotesPage() {
     setContent("");
     setPersonalError(null);
 
-    if (!user?.id || !selectedExam) {
+    if (!personalNotesUserId || !selectedExam) {
       setPersonalLoading(false);
       return;
     }
@@ -76,7 +78,7 @@ export default function NotesPage() {
       const { data, error } = await supabase
         .from("student_subject_notes")
         .select("id, title, content, updated_at")
-        .eq("user_id", user!.id)
+        .eq("user_id", personalNotesUserId)
         .eq("exam_type", selectedExam)
         .order("updated_at", { ascending: false });
       if (!cancelled) {
@@ -87,7 +89,7 @@ export default function NotesPage() {
     }
     void loadPersonal();
     return () => { cancelled = true; };
-  }, [authLoading, user?.id, selectedExam]);
+  }, [authLoading, personalNotesUserId, selectedExam]);
 
   const visiblePublished = useMemo(() => {
     if (!selectedExam) return [];
