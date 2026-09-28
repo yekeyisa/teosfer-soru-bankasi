@@ -53,7 +53,12 @@ function getErrorMessage(error: unknown, fallback: string) {
 }
 
 export default function MarketPage() {
-  const { user, profile: authProfile, loading: authLoading } = useAuth();
+  const {
+    user,
+    profile: authProfile,
+    loading: authLoading,
+    refreshProfile,
+  } = useAuth();
   const searchParams = useSearchParams();
 
   const [packages, setPackages] = useState<CreditPackage[]>([]);
@@ -294,7 +299,10 @@ export default function MarketPage() {
         }
 
         if (serverConfirmed) {
-          window.location.reload();
+          await refreshProfile();
+          setCheckoutNotice(
+            "Satın alma tamamlandı. Kredilerin bakiyene eklendi."
+          );
           return;
         }
 
