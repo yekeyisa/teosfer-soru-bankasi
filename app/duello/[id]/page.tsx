@@ -2545,9 +2545,9 @@ export default function DuelGamePage() {
         }
 
         if (
-          isAnsweredRef.current ||
           submittingRef.current ||
-          timeoutProcessingRef.current
+          timeoutProcessingRef.current ||
+          (isAnsweredRef.current && !isSystemOpponent)
         ) {
           return;
         }
