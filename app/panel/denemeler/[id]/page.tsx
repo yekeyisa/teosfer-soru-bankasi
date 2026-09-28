@@ -236,6 +236,7 @@ export default function DenemeDetailPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
+  const [sessionReloadKey, setSessionReloadKey] = useState(0);
   const [saving, setSaving] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [error, setError] = useState("");
@@ -926,7 +927,8 @@ export default function DenemeDetailPage() {
           );
         }
 
-        window.location.reload();
+        setLoading(true);
+        setSessionReloadKey((current) => current + 1);
       } catch (err) {
         completingRef.current = false;
 
@@ -1366,6 +1368,9 @@ export default function DenemeDetailPage() {
         setAnswers(savedAnswers);
 
         if (String(mergedSession?.status ?? "").toLowerCase() === "completed") {
+          completingRef.current = false;
+          setCompleting(false);
+
           const defaultReviewQuestion =
             loadedQuestions.find(
               (item) =>
@@ -1433,7 +1438,7 @@ export default function DenemeDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [accessToken, sessionId]);
+  }, [accessToken, sessionId, sessionReloadKey]);
 
   /*
    * UI aktif süre göstergesi.
