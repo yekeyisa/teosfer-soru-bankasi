@@ -22,6 +22,7 @@ import {
   XCircle,
   Zap,
 } from "lucide-react";
+import { useAuth } from "@/app/context/AuthContext";
 // @ts-ignore
 import { supabase } from "@/lib/supabaseClient";
 import { getDuelLeague } from "@/lib/duelLeague";
@@ -383,7 +384,21 @@ export default function DuelGamePage() {
         ? params.id[0]
         : "";
 
-  const [user, setUser] = useState<any>(null);
+  const {
+    user: authUser,
+    loading: authLoading,
+  } = useAuth();
+
+  const authUserId =
+    authUser?.id ?? null;
+
+  const user = useMemo(
+    () =>
+      authUserId
+        ? { id: authUserId }
+        : null,
+    [authUserId]
+  );
   const [loading, setLoading] = useState(true);
   const [duelState, setDuelState] = useState<DuelState | null>(null);
   const [questions, setQuestions] = useState<DuelQuestion[]>([]);
@@ -588,23 +603,13 @@ export default function DuelGamePage() {
   );
 
   const loadUser = useCallback(async () => {
-    const { data, error: authError } = await supabase.auth.getUser();
-
-    if (authError) {
-      throw authError;
-    }
-
-    if (!data.user) {
+    if (!user) {
       router.replace("/sign-in");
       return null;
     }
 
-    if (mountedRef.current) {
-      setUser(data.user);
-    }
-
-    return data.user;
-  }, [router]);
+    return user;
+  }, [router, user]);
 
   const loadLeaderboard = useCallback(async () => {
     const { data, error: rpcError } = await supabase.rpc(
@@ -699,12 +704,11 @@ export default function DuelGamePage() {
 
   const recoverCanonicalDuel = useCallback(async () => {
     try {
-      const { data: authData, error: authError } = await supabase.auth.getUser();
-      if (authError || !authData?.user?.id) return null;
+      if (!user?.id) return null;
 
       const { data: matchData, error: matchError } = await supabase.rpc(
         "find_duel_match",
-        { p_user_id: authData.user.id }
+        { p_user_id: user.id }
       );
 
       if (matchError) {
@@ -727,7 +731,7 @@ export default function DuelGamePage() {
       console.warn("canonical duel recovery handled:", recoveryError);
       return null;
     }
-  }, [duelId, router]);
+  }, [duelId, router, user]);
 
   const loadState = useCallback(async () => {
     if (!duelId) return null;
@@ -1779,6 +1783,10 @@ export default function DuelGamePage() {
   }, [duelId, loadState, recoverCanonicalDuel, router]);
 
   const initialize = useCallback(async () => {
+    if (authLoading) {
+      return;
+    }
+
     if (!duelId) {
       if (mountedRef.current) {
         setError("Geçersiz düello bağlantısı.");
@@ -1956,6 +1964,7 @@ export default function DuelGamePage() {
       }
     }
   }, [
+    authLoading,
     duelId,
     loadLeaderboard,
     loadQuestions,
