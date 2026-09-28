@@ -38,41 +38,31 @@ const ITEMS = [
   },
 ] as const;
 
-function activeSection(pathname: string | null) {
+type MainSection = (typeof ITEMS)[number]["id"];
+
+function getMainSection(
+  pathname: string | null
+): MainSection | null {
   if (!pathname) {
-    return "";
+    return null;
   }
 
-  if (
-    pathname === "/panel" ||
-    pathname === "/panel/gunluk-10" ||
-    pathname.startsWith("/panel/calisma/bugun")
-  ) {
-    return "bugun";
-  }
+  switch (pathname) {
+    case "/panel":
+      return "bugun";
 
-  if (
-    pathname === "/duello" ||
-    pathname.startsWith("/duello/")
-  ) {
-    return "duello";
-  }
+    case "/panel/kesfet":
+      return "kesfet";
 
-  if (
-    pathname === "/panel/profil" ||
-    pathname.startsWith("/panel/profil/") ||
-    pathname.startsWith("/panel/ayarlar") ||
-    pathname.startsWith("/panel/market") ||
-    pathname === "/panel/premium"
-  ) {
-    return "profil";
-  }
+    case "/duello":
+      return "duello";
 
-  if (pathname.startsWith("/panel/")) {
-    return "kesfet";
-  }
+    case "/panel/profil":
+      return "profil";
 
-  return "";
+    default:
+      return null;
+  }
 }
 
 export default function MobileBottomNav() {
@@ -83,39 +73,14 @@ export default function MobileBottomNav() {
     return null;
   }
 
-  const inStudentApp =
-    pathname === "/panel" ||
-    pathname.startsWith("/panel/") ||
-    pathname === "/duello" ||
-    pathname.startsWith("/duello/");
+  const current = getMainSection(pathname);
 
-  if (!inStudentApp) {
+  // Mobil ana navigasyon yalnızca dört ana sekmede görünür.
+  // Detay, çalışma, ayar, ödeme, sıralama, gelişim vb.
+  // tüm alt ekranlarda görünmez.
+  if (!current) {
     return null;
   }
-
-  if (
-    pathname.startsWith("/duello/") &&
-    pathname !== "/duello"
-  ) {
-    return null;
-  }
-
-  if (pathname.startsWith("/panel/denemeler/")) {
-    return null;
-  }
-
-  if (
-    pathname === "/panel/gunluk-10" ||
-    pathname.startsWith("/panel/calisma/bugun")
-  ) {
-    return null;
-  }
-
-  if (pathname.startsWith("/panel/premium/odeme")) {
-    return null;
-  }
-
-  const current = activeSection(pathname);
 
   return (
     <nav
@@ -131,6 +96,7 @@ export default function MobileBottomNav() {
             <Link
               key={item.id}
               href={item.href}
+              prefetch
               aria-current={active ? "page" : undefined}
               className="relative flex min-h-[68px] flex-col items-center justify-center gap-[5px] px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ts-brand)]/40"
             >

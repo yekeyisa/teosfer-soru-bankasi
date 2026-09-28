@@ -801,7 +801,7 @@ export default function YanlisHavuzuPage() {
   ) {
     return (
       <div className="min-h-screen bg-[var(--ts-bg)] text-[var(--ts-text)]">
-        <div className="mx-auto max-w-4xl px-4 pb-[calc(10rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] sm:px-6 sm:pb-10">
+        <div className="mx-auto max-w-4xl px-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] sm:px-6 sm:pb-10">
           <header className="mb-5">
             <div className="flex items-center justify-between gap-3">
               <button
@@ -1051,7 +1051,7 @@ export default function YanlisHavuzuPage() {
             </section>
           </main>
 
-          <div className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-30 border-t border-[var(--ts-border)] bg-[var(--ts-surface)]/95 px-4 pb-3 pt-3 backdrop-blur sm:static sm:mt-8 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-0 sm:backdrop-blur-none">
+          <div className="mt-8 border-t border-[var(--ts-border)] pt-4">
             <div className="mx-auto flex max-w-4xl justify-end">
               {!feedback ? (
                 <button
@@ -1067,7 +1067,7 @@ export default function YanlisHavuzuPage() {
                       .length ===
                       0
                   }
-                  className="inline-flex min-h-12 min-w-[160px] items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-5 text-sm font-black text-white transition hover:bg-[var(--ts-brand-pressed)] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-5 text-sm font-black text-white transition hover:bg-[var(--ts-brand-pressed)] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:min-w-[160px]"
                 >
                   {submitting
                     ? "Kontrol Ediliyor..."
@@ -1085,7 +1085,7 @@ export default function YanlisHavuzuPage() {
                   onClick={
                     handleNext
                   }
-                  className="inline-flex min-h-12 min-w-[160px] items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-5 text-sm font-black text-white transition hover:bg-[var(--ts-brand-pressed)]"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-5 text-sm font-black text-white transition hover:bg-[var(--ts-brand-pressed)] sm:w-auto sm:min-w-[160px]"
                 >
                   {sessionIndex <
                   sessionQueue.length -

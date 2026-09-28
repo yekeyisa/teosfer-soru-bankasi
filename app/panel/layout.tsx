@@ -58,6 +58,14 @@ function isFocusRoute(pathname: string | null) {
   return false;
 }
 
+function hasMobileBottomNav(pathname: string | null) {
+  return (
+    pathname === "/panel" ||
+    pathname === "/panel/kesfet" ||
+    pathname === "/panel/profil"
+  );
+}
+
 export default function PanelLayout({
   children,
 }: {
@@ -73,7 +81,12 @@ export default function PanelLayout({
 
   const focusMode = isFocusRoute(pathname);
   const homeMode = pathname === "/panel";
-  const premiumCheckoutMode = pathname.startsWith("/panel/premium/odeme");
+
+  const premiumCheckoutMode =
+    pathname.startsWith("/panel/premium/odeme");
+
+  const mobileBottomNavVisible =
+    hasMobileBottomNav(pathname);
 
   const hideMobileTopBar =
     homeMode ||
@@ -130,7 +143,21 @@ export default function PanelLayout({
    * - Branş Denemeleri kataloğu
    * - Gelişim
    * - Profil vb.
+   *
+   * Mobil alt navigasyon yalnızca:
+   * - /panel
+   * - /panel/kesfet
+   * - /panel/profil
+   *
+   * rotalarında yer kaplar.
    */
+  const mobileBottomPadding =
+    premiumCheckoutMode
+      ? "pb-[calc(2rem+env(safe-area-inset-bottom))] md:pb-8"
+      : mobileBottomNavVisible
+        ? "pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-8"
+        : "pb-[calc(2rem+env(safe-area-inset-bottom))] md:pb-8";
+
   return (
     <div className="min-h-screen bg-[var(--ts-bg)] text-[var(--ts-text)] md:flex">
       <div className="teosfer-sidebar-shell hidden shrink-0 md:block">
@@ -153,9 +180,8 @@ export default function PanelLayout({
 
         <main
           className={[
-            premiumCheckoutMode
-              ? "flex-1 overflow-x-hidden pb-[calc(2rem+env(safe-area-inset-bottom))] md:pb-8"
-              : "flex-1 overflow-x-hidden pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-8",
+            "flex-1 overflow-x-hidden",
+            mobileBottomPadding,
             homeMode
               ? "px-0 pt-0 md:px-6 md:pt-6 xl:px-8"
               : "px-4 pt-5 sm:px-5 md:px-6 md:pt-6 xl:px-8",
