@@ -23,7 +23,7 @@ import {
   X,
 } from "lucide-react";
 
-import type { User } from "@supabase/supabase-js";
+import { useAuth } from "@/app/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
 
 type ExamType = "DHBT" | "MBSTS" | "DKAB";
@@ -34,9 +34,6 @@ interface SubjectRow {
   slug: string | null;
 }
 
-interface AdminProfile {
-  role?: string | null;
-}
 
 interface EligibilityRow {
   exam_type: ExamType;
@@ -281,9 +278,11 @@ function normalizeExamTypes(
 }
 
 export default function AdminSorularPage() {
-  const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<AdminProfile | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const {
+    user,
+    profile,
+    loading: authLoading,
+  } = useAuth();
   const [loadingSubjects, setLoadingSubjects] = useState(true);
   const [loadingQuestions, setLoadingQuestions] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -304,72 +303,6 @@ export default function AdminSorularPage() {
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [updatingQuestionId, setUpdatingQuestionId] = useState<string | null>(null);
-
-  useEffect(() => {
-    let mounted = true;
-
-    const loadAuth = async () => {
-      setAuthLoading(true);
-
-      try {
-        const {
-          data: { user: currentUser },
-          error: authError,
-        } = await supabase.auth.getUser();
-
-        if (!mounted) return;
-
-        if (authError) {
-          throw authError;
-        }
-
-        if (!currentUser) {
-          setUser(null);
-          setProfile(null);
-          return;
-        }
-
-        setUser(currentUser);
-
-        const {
-          data: profileData,
-          error: profileError,
-        } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", currentUser.id)
-          .maybeSingle();
-
-        if (!mounted) return;
-
-        if (profileError) {
-          throw profileError;
-        }
-
-        setProfile(profileData as AdminProfile | null);
-      } catch (err: unknown) {
-        console.error("Auth/profile yükleme hatası:", err);
-        if (mounted) {
-          setError(
-            getErrorMessage(
-              err,
-              "Oturum bilgileri yüklenirken hata oluştu."
-            )
-          );
-        }
-      } finally {
-        if (mounted) {
-          setAuthLoading(false);
-        }
-      }
-    };
-
-    loadAuth();
-
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   const fetchSubjects = useCallback(async () => {
     setLoadingSubjects(true);
