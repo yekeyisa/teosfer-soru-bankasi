@@ -21,6 +21,7 @@ import {
   TeosferDuelIcon,
 } from "@/components/icons/TeosferIcons";
 
+import { useAuth } from "@/app/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
 import { getDuelLeague } from "@/lib/duelLeague";
 import { DUEL_RULES } from "@/lib/exams";
@@ -162,6 +163,14 @@ function RankBadge({
 }
 
 export default function DuelloSiralamaPage() {
+  const {
+    user,
+    loading: authLoading,
+  } = useAuth();
+
+  const userId =
+    user?.id;
+
   const [
     leaderboard,
     setLeaderboard,
@@ -180,24 +189,18 @@ export default function DuelloSiralamaPage() {
   useEffect(() => {
     let cancelled = false;
 
+    if (authLoading) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
     async function loadLeaderboard() {
       try {
         setLoading(true);
         setError("");
 
-        const {
-          data: {
-            user,
-          },
-          error: authError,
-        } =
-          await supabase.auth.getUser();
-
-        if (authError) {
-          throw authError;
-        }
-
-        if (!user) {
+        if (!userId) {
           if (!cancelled) {
             setLeaderboard([]);
             setError(
@@ -254,7 +257,10 @@ export default function DuelloSiralamaPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [
+    authLoading,
+    userId,
+  ]);
 
   const currentUser =
     useMemo(
