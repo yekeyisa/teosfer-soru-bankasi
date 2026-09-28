@@ -24,6 +24,7 @@ import { Capacitor } from "@capacitor/core";
 import {
   AdMob,
   AdmobConsentStatus,
+  RewardAdPluginEvents,
   RewardAdOptions,
 } from "@capacitor-community/admob";
 
@@ -151,6 +152,40 @@ export default function DuelloPage() {
 
   const adSessionRef =
     useRef<string | null>(null);
+
+  const rewardedAdListenerHandlesRef =
+    useRef<
+      Array<{
+        remove: () => Promise<void>;
+      }>
+    >([]);
+
+  const clearRewardedAdListeners =
+    useCallback(async () => {
+      const handles =
+        rewardedAdListenerHandlesRef.current.splice(
+          0
+        );
+
+      await Promise.allSettled(
+        handles.map((handle) =>
+          handle.remove()
+        )
+      );
+    }, []);
+
+  useEffect(() => {
+    return () => {
+      const handles =
+        rewardedAdListenerHandlesRef.current.splice(
+          0
+        );
+
+      for (const handle of handles) {
+        void handle.remove();
+      }
+    };
+  }, []);
 
   /*
    * =========================================================
@@ -617,11 +652,112 @@ export default function DuelloPage() {
           },
         };
 
+        await clearRewardedAdListeners();
+
         await AdMob.prepareRewardVideoAd(
           options
         );
 
-        await AdMob.showRewardVideoAd();
+        try {
+          let rewardEventObserved =
+            false;
+
+          let resolveAdLifecycle:
+            (() => void) | null =
+            null;
+
+          let rejectAdLifecycle:
+            ((error: Error) => void) | null =
+            null;
+
+          const adLifecyclePromise =
+            new Promise<void>(
+              (resolve, reject) => {
+                resolveAdLifecycle =
+                  resolve;
+                rejectAdLifecycle =
+                  reject;
+              }
+            );
+
+          rewardedAdListenerHandlesRef.current.push(
+            await AdMob.addListener(
+              RewardAdPluginEvents.Showed,
+              () => {
+                console.debug(
+                  "Rewarded AdMob lifecycle: showed"
+                );
+              }
+            )
+          );
+
+          rewardedAdListenerHandlesRef.current.push(
+            await AdMob.addListener(
+              RewardAdPluginEvents.Rewarded,
+              () => {
+                rewardEventObserved =
+                  true;
+
+                console.debug(
+                  "Rewarded AdMob lifecycle: rewarded"
+                );
+              }
+            )
+          );
+
+          rewardedAdListenerHandlesRef.current.push(
+            await AdMob.addListener(
+              RewardAdPluginEvents.Dismissed,
+              () => {
+                console.debug(
+                  "Rewarded AdMob lifecycle: dismissed",
+                  {
+                    rewardEventObserved,
+                  }
+                );
+
+                resolveAdLifecycle?.();
+              }
+            )
+          );
+
+          rewardedAdListenerHandlesRef.current.push(
+            await AdMob.addListener(
+              RewardAdPluginEvents.FailedToShow,
+              (error) => {
+                console.error(
+                  "Rewarded AdMob lifecycle: failed_to_show",
+                  error
+                );
+
+                rejectAdLifecycle?.(
+                  new Error(
+                    "Reklam gösterilemedi."
+                  )
+                );
+              }
+            )
+          );
+
+          const showPromise =
+            AdMob.showRewardVideoAd();
+
+          void showPromise.catch(
+            (error: unknown) => {
+              rejectAdLifecycle?.(
+                error instanceof Error
+                  ? error
+                  : new Error(
+                      "Reklam gösterilemedi."
+                    )
+              );
+            }
+          );
+
+          await adLifecyclePromise;
+        } finally {
+          await clearRewardedAdListeners();
+        }
 
         if (ANDROID_REWARDED_IS_TESTING) {
           alert(
@@ -662,6 +798,7 @@ export default function DuelloPage() {
     }, [
       adAvailable,
       adLoading,
+      clearRewardedAdListeners,
       router,
       startRewardedAdSession,
       user,
