@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/app/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
 import { getDuelLeague } from "@/lib/duelLeague";
 import { DUEL_RULES } from "@/lib/exams";
@@ -112,18 +113,13 @@ export default function DuelloPage() {
    * =========================================================
    */
 
-  const [user, setUser] =
-    useState<{
-      id: string;
-      email?: string | null;
-      user_metadata?: {
-        full_name?: string | null;
-        [key: string]: unknown;
-      } | null;
-    } | null>(null);
+  const {
+    user,
+    loading: authLoading,
+  } = useAuth();
 
-  const [authLoading, setAuthLoading] =
-    useState(true);
+  const userId =
+    user?.id;
 
   const [duelLives, setDuelLives] =
     useState<number>(MAX_LIVES);
@@ -256,191 +252,62 @@ export default function DuelloPage() {
 
   /*
    * =========================================================
-   * AUTH
+   * AUTH-DERIVED DATA
    * =========================================================
    */
 
   useEffect(() => {
-    let mounted = true;
+    if (authLoading) {
+      return;
+    }
 
-    const initialize =
-      async () => {
-        try {
-          const {
-            data: { session },
-            error,
-          } =
-            await supabase.auth.getSession();
-
-          const currentUser = session?.user ?? null;
-
-          if (error) {
-            throw error;
-          }
-
-          if (!mounted) {
-            return;
-          }
-
-          setUser(
-            currentUser
-              ? {
-                  id: currentUser.id,
-                  email:
-                    currentUser.email,
-                  user_metadata:
-                    currentUser.user_metadata,
-                }
-              : null
-          );
-
-          setAuthLoading(
-            false
-          );
-
-          if (currentUser) {
-            await Promise.all([
-              loadDuelLives(
-                currentUser.id
-              ),
-              loadLeaderboard(),
-              refreshCredits(),
-            ]);
-          } else {
-            setDuelLives(
-              MAX_LIVES
-            );
-
-            setLoadingLives(
-              false
-            );
-
-            setLeaderboard(
-              []
-            );
-
-          }
-        } catch (error) {
-          console.error(
-            "Düello auth yükleme hatası:",
-            error
-          );
-
-          if (!mounted) {
-            return;
-          }
-
-          setUser(null);
-
-          setDuelLives(
-            MAX_LIVES
-          );
-
-          setLeaderboard(
-            []
-          );
-
-          setAuthLoading(
-            false
-          );
-
-          setLoadingLives(
-            false
-          );
-
-        }
-      };
-
-    void initialize();
-
-    const {
-      data: {
-        subscription,
-      },
-    } =
-      supabase.auth.onAuthStateChange(
-        (
-          event,
-          session
-        ) => {
-          if (!mounted) {
-            return;
-          }
-
-          if (
-            event ===
-            "INITIAL_SESSION"
-          ) {
-            return;
-          }
-
-          const nextUser =
-            session?.user ??
-            null;
-
-          setUser(
-            nextUser
-              ? {
-                  id: nextUser.id,
-                  email:
-                    nextUser.email,
-                  user_metadata:
-                    nextUser.user_metadata,
-                }
-              : null
-          );
-
-          if (!nextUser) {
-            setDuelLives(
-              MAX_LIVES
-            );
-
-            setLeaderboard(
-              []
-            );
-
-            setLoadingLives(
-              false
-            );
-
-
-            return;
-          }
-
-          if (
-            event ===
-              "SIGNED_IN" ||
-            event ===
-              "USER_UPDATED"
-          ) {
-            window.setTimeout(() => {
-              if (!mounted) return;
-
-              void Promise.all([
-                loadDuelLives(nextUser.id),
-                loadLeaderboard(),
-                refreshCredits(),
-              ]).catch((error) => {
-                console.error(
-                  "Düello verileri yenilenemedi:",
-                  error
-                );
-              });
-            }, 0);
-          }
-        }
+    if (!userId) {
+      setDuelLives(
+        MAX_LIVES
       );
 
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
+      setLoadingLives(
+        false
+      );
+
+      setLeaderboard(
+        []
+      );
+
+      return;
+    }
+
+    void Promise.all([
+      loadDuelLives(
+        userId
+      ),
+      loadLeaderboard(),
+      refreshCredits(),
+    ]).catch((error) => {
+      console.error(
+        "Düello verileri yüklenemedi:",
+        error
+      );
+
+      setDuelLives(
+        MAX_LIVES
+      );
+
+      setLeaderboard(
+        []
+      );
+
+      setLoadingLives(
+        false
+      );
+    });
   }, [
+    authLoading,
     loadDuelLives,
     loadLeaderboard,
     refreshCredits,
+    userId,
   ]);
-
   /*
    * =========================================================
    * PLAYER STATS
