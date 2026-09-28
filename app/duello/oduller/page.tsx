@@ -20,6 +20,7 @@ import {
 import {
   TeosferDuelIcon,
 } from "@/components/icons/TeosferIcons";
+import { useAuth } from "@/app/context/AuthContext";
 import { useCredits } from "@/components/credit-context";
 import { supabase } from "@/lib/supabaseClient";
 
@@ -173,6 +174,14 @@ function RewardRuleCard({
 
 export default function DuelloOdullerPage() {
   const {
+    user,
+    loading: authLoading,
+  } = useAuth();
+
+  const userId =
+    user?.id;
+
+  const {
     credits,
     loading: creditsLoading,
     refreshCredits,
@@ -198,24 +207,18 @@ export default function DuelloOdullerPage() {
   useEffect(() => {
     let cancelled = false;
 
+    if (authLoading) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
     async function loadRewards() {
       try {
         setLoading(true);
         setError("");
 
-        const {
-          data: {
-            user,
-          },
-          error: authError,
-        } =
-          await supabase.auth.getUser();
-
-        if (authError) {
-          throw authError;
-        }
-
-        if (!user) {
+        if (!userId) {
           if (!cancelled) {
             setRewards([]);
             setError(
@@ -239,7 +242,7 @@ export default function DuelloOdullerPage() {
             )
             .eq(
               "user_id",
-              user.id
+              userId
             )
             .eq(
               "transaction_type",
@@ -290,7 +293,11 @@ export default function DuelloOdullerPage() {
     return () => {
       cancelled = true;
     };
-  }, [refreshCredits]);
+  }, [
+    authLoading,
+    refreshCredits,
+    userId,
+  ]);
 
   const totalRewardCredits =
     useMemo(
