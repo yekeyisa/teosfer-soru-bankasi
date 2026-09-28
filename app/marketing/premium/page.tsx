@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { ElementType } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -54,7 +55,8 @@ function getErrorMessage(error: unknown, fallback: string) {
 }
 
 export default function PremiumPage() {
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading, refreshProfile } = useAuth();
+  const router = useRouter();
   const [plans, setPlans] = useState<PremiumPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -173,7 +175,7 @@ export default function PremiumPage() {
     if (checkoutPlanId || hasActivePremium || !commercePlatformResolved) return;
 
     if (!user) {
-      window.location.assign(new URL("/sign-in", window.location.href).toString());
+      router.replace("/sign-in");
       return;
     }
 
@@ -196,7 +198,8 @@ export default function PremiumPage() {
 
         const serverActivated = await waitForServerPremium();
         if (serverActivated) {
-          window.location.assign(new URL("/panel/premium?mobile_purchase=success", window.location.href).toString());
+          await refreshProfile();
+          router.replace("/panel/premium?mobile_purchase=success");
           return;
         }
 
@@ -268,7 +271,8 @@ export default function PremiumPage() {
         : false;
 
       if (serverActivated) {
-        window.location.assign(new URL("/panel/premium?mobile_restore=success", window.location.href).toString());
+        await refreshProfile();
+        router.replace("/panel/premium?mobile_restore=success");
         return;
       }
 
