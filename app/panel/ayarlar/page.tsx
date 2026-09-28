@@ -251,10 +251,10 @@ export default function AyarlarPage() {
 
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
-                    Gizlilik ve reklam tercihleri
+                    Reklam izinlerini yönet
                   </span>
                   <span className="mt-1 block text-[12px] leading-[1.35] text-[var(--ts-text-secondary)]">
-                    Reklam rızanı görüntüle veya değiştir
+                    Reklam kişiselleştirme ve rıza tercihlerini değiştir
                   </span>
                 </span>
 
