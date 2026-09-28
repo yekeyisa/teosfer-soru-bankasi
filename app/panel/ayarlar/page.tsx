@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ElementType } from "react";
 import Link from "next/link";
 import {
@@ -22,6 +22,8 @@ import {
 import { useAuth } from "@/app/context/AuthContext";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import { supabase } from "@/lib/supabaseClient";
+import { Capacitor } from "@capacitor/core";
+import { AdMob } from "@capacitor-community/admob";
 
 function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof Error && error.message.trim()) {
@@ -40,8 +42,62 @@ export default function AyarlarPage() {
     useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [isAndroidNative, setIsAndroidNative] = useState(false);
+  const [isOpeningPrivacyOptions, setIsOpeningPrivacyOptions] =
+    useState(false);
+  const [privacyOptionsMessage, setPrivacyOptionsMessage] =
+    useState("");
 
   const displayEmail = profile?.email || user?.email || "";
+
+  useEffect(() => {
+    setIsAndroidNative(
+      Capacitor.isNativePlatform() &&
+        Capacitor.getPlatform() === "android",
+    );
+  }, []);
+
+  const handleOpenPrivacyOptions = async () => {
+    if (!isAndroidNative || isOpeningPrivacyOptions) {
+      return;
+    }
+
+    try {
+      setIsOpeningPrivacyOptions(true);
+      setPrivacyOptionsMessage("");
+
+      await AdMob.initialize();
+
+      const consentInfo =
+        await AdMob.requestConsentInfo();
+
+      if (
+        String(consentInfo.privacyOptionsRequirementStatus) !==
+        "REQUIRED"
+      ) {
+        setPrivacyOptionsMessage(
+          "Bu cihaz için şu anda yönetilmesi gereken reklam gizlilik tercihi bulunmuyor.",
+        );
+        return;
+      }
+
+      await AdMob.showPrivacyOptionsForm();
+    } catch (error: unknown) {
+      console.error(
+        "Reklam gizlilik tercihleri açılamadı:",
+        error,
+      );
+
+      setPrivacyOptionsMessage(
+        getErrorMessage(
+          error,
+          "Reklam gizlilik tercihleri şu anda açılamıyor.",
+        ),
+      );
+    } finally {
+      setIsOpeningPrivacyOptions(false);
+    }
+  };
 
   const handleDeleteAccount = async () => {
     if (
@@ -176,6 +232,50 @@ export default function AyarlarPage() {
             icon={LockKeyhole}
             title="Gizlilik Politikası"
           />
+
+          {isAndroidNative ? (
+            <>
+              <button
+                type="button"
+                onClick={handleOpenPrivacyOptions}
+                disabled={isOpeningPrivacyOptions}
+                className="group flex min-h-[68px] w-full items-center gap-3 rounded-[16px] border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3.5 py-2.5 text-left shadow-sm transition-colors hover:bg-[var(--ts-surface-soft)] disabled:cursor-wait disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--ts-brand-soft)] text-[var(--ts-brand-strong)]">
+                  <ShieldCheck
+                    size={19}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                </span>
+
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
+                    Gizlilik ve reklam tercihleri
+                  </span>
+                  <span className="mt-1 block text-[12px] leading-[1.35] text-[var(--ts-text-secondary)]">
+                    Reklam rızanı görüntüle veya değiştir
+                  </span>
+                </span>
+
+                <ChevronRight
+                  size={17}
+                  strokeWidth={1.9}
+                  aria-hidden="true"
+                  className="shrink-0 text-[var(--ts-muted)]"
+                />
+              </button>
+
+              {privacyOptionsMessage ? (
+                <p
+                  role="status"
+                  className="px-1 text-xs font-semibold leading-5 text-[var(--ts-text-secondary)]"
+                >
+                  {privacyOptionsMessage}
+                </p>
+              ) : null}
+            </>
+          ) : null}
           <QuickLink
             href="/marketing/iade-kosullari"
             icon={RotateCcw}
