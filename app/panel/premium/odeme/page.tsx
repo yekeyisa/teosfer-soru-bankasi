@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, CreditCard, Crown, ShieldCheck } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
@@ -42,7 +43,8 @@ function getErrorMessage(error: unknown, fallback: string) {
 }
 
 export default function PremiumCheckoutPage() {
-  const { user, profile, loading: authLoading } = useAuth();
+  const router = useRouter();
+  const { user, profile, loading: authLoading, refreshProfile } = useAuth();
   const [plans, setPlans] = useState<PremiumPlan[]>([]);
   const [plansLoading, setPlansLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -150,7 +152,7 @@ export default function PremiumCheckoutPage() {
     }
 
     if (!user) {
-      window.location.assign(new URL("/sign-in", window.location.href).toString());
+      router.replace("/sign-in");
       return;
     }
 
@@ -167,7 +169,8 @@ export default function PremiumCheckoutPage() {
         const serverActivated = await waitForServerPremium();
 
         if (serverActivated) {
-          window.location.assign(new URL("/panel/premium?mobile_purchase=success", window.location.href).toString());
+          await refreshProfile();
+          router.replace("/panel/premium?mobile_purchase=success");
           return;
         }
 
@@ -234,7 +237,8 @@ export default function PremiumCheckoutPage() {
         : false;
 
       if (serverActivated) {
-        window.location.assign(new URL("/panel/premium?mobile_restore=success", window.location.href).toString());
+        await refreshProfile();
+        router.replace("/panel/premium?mobile_restore=success");
         return;
       }
 

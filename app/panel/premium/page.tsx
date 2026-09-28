@@ -100,12 +100,12 @@ export default function PanelPremiumPage() {
           Premium alanını görüntülemek için giriş yapmalısın.
         </p>
 
-        <a
+        <Link
           href="/sign-in"
           className="inline-flex h-11 items-center justify-center rounded-xl bg-[var(--ts-brand)] px-5 text-sm font-bold text-white hover:bg-[var(--ts-brand-pressed)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/35"
         >
           Giriş Yap
-        </a>
+        </Link>
       </div>
     );
   }
@@ -265,7 +265,7 @@ export default function PanelPremiumPage() {
               const displayPlanName = plan.name.replace(/^Teosfer\s+/i, "");
 
               return (
-                <a
+                <Link
                   key={plan.id}
                   href={`/panel/premium/odeme?plan=${encodeURIComponent(plan.id)}`}
                   aria-label={`${plan.name} planını seç`}
@@ -363,7 +363,7 @@ export default function PanelPremiumPage() {
                       className="transition-transform group-hover:translate-x-0.5"
                     />
                   </div>
-                </a>
+                </Link>
               );
             })}
           </div>
