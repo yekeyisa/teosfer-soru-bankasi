@@ -76,16 +76,20 @@ export async function proxy(request: NextRequest) {
       }
     );
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const { data: claimsData } =
+      await supabase.auth.getClaims();
+
+    const userId =
+      typeof claimsData?.claims?.sub === "string"
+        ? claimsData.claims.sub
+        : null;
 
     // ==================================================
     // PANEL OTURUM KONTROLÜ
     // ==================================================
 
     if (pathname.startsWith("/panel")) {
-      if (!user) {
+      if (!userId) {
         const redirectUrl =
           request.nextUrl.clone();
 
@@ -107,7 +111,7 @@ export async function proxy(request: NextRequest) {
     // ==================================================
 
     if (pathname.startsWith("/admin")) {
-      if (!user) {
+      if (!userId) {
         const redirectUrl =
           request.nextUrl.clone();
 
@@ -135,7 +139,7 @@ export async function proxy(request: NextRequest) {
       } = await supabase
         .from("profiles")
         .select("role")
-        .eq("id", user.id)
+        .eq("id", userId)
         .maybeSingle();
 
       if (profileError) {
@@ -185,7 +189,7 @@ export async function proxy(request: NextRequest) {
     // ==================================================
 
     if (
-      user &&
+      userId &&
       (pathname === "/sign-in" ||
         pathname === "/sign-up")
     ) {
@@ -216,6 +220,10 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/panel/:path*",
+    "/admin/:path*",
+    "/duello/:path*",
+    "/sign-in",
+    "/sign-up",
   ],
 };
