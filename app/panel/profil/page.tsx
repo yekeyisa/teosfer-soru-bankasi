@@ -24,6 +24,7 @@ import {
 
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/app/context/AuthContext";
+import { useExam } from "@/app/context/ExamContext";
 import { uploadAvatarObject } from "@/lib/storage/avatar";
 
 type ExamType = "DKAB" | "DHBT" | "MBSTS";
@@ -103,6 +104,7 @@ export default function ProfilPage() {
     refreshProfile,
     signOut,
   } = useAuth();
+  const { setSelectedExam } = useExam();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [credits, setCredits] = useState(0);
@@ -291,9 +293,13 @@ export default function ProfilPage() {
       setOriginalExamType(examType);
       setIsEditing(false);
       if (examChanged) {
-        window.setTimeout(() => window.location.reload(), 500);
-        return;
+        window.localStorage.setItem(
+          "teosfer_exam_type",
+          examType.toLowerCase(),
+        );
+        setSelectedExam(examType);
       }
+      await refreshProfile();
     } catch (error) {
       console.error("Profil güncellenemedi:", error);
       setSaveError("Profil güncellenirken bir hata oluştu.");
