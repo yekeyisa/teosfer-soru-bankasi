@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, GraduationCap, Loader2 } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
+import { useExam } from "@/app/context/ExamContext";
 import { supabase } from "@/lib/supabaseClient";
 
 const EXAMS = [
@@ -20,7 +21,8 @@ function normalizeExam(value: string | null | undefined) {
 }
 
 export default function ExamSelector({ compact = false }: ExamSelectorProps) {
-  const { user, profile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
+  const { setSelectedExam } = useExam();
   const [currentExam, setCurrentExam] = useState("dhbt");
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -71,8 +73,13 @@ export default function ExamSelector({ compact = false }: ExamSelectorProps) {
     }
 
     window.localStorage.setItem("teosfer_exam_type", nextExam);
-    window.localStorage.setItem("selectedExam", nextExam.toUpperCase());
-    window.location.reload();
+    setSelectedExam(nextExam.toUpperCase());
+    setCurrentExam(nextExam);
+    setOpen(false);
+
+    await refreshProfile();
+
+    setSaving(false);
   };
 
   const activeExam = EXAMS.find((exam) => exam.id === currentExam) ?? EXAMS[0];
