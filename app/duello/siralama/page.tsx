@@ -262,6 +262,9 @@ export default function DuelloSiralamaPage() {
     userId,
   ]);
 
+  const [showAllLeaderboard, setShowAllLeaderboard] =
+    useState(false);
+
   const currentUser =
     useMemo(
       () =>
@@ -294,6 +297,14 @@ export default function DuelloSiralamaPage() {
       currentUser?.duel_rating ??
         DUEL_RULES.initialRating
     );
+
+  const hiddenLeaderboardCount =
+    Math.max(0, leaderboard.length - 7);
+
+  const visibleLeaderboard =
+    showAllLeaderboard
+      ? leaderboard
+      : leaderboard.slice(0, 7);
 
   return (
     <div className="min-h-full bg-transparent text-[var(--ts-text)]">
@@ -496,7 +507,7 @@ export default function DuelloSiralamaPage() {
             </div>
           ) : (
             <div>
-              {leaderboard.map(
+              {visibleLeaderboard.map(
                 (row) => {
                   const isCurrent =
                     row.is_current_user;
@@ -580,6 +591,24 @@ export default function DuelloSiralamaPage() {
                     </div>
                   );
                 }
+              )}
+
+              {hiddenLeaderboardCount > 0 && (
+                <div className="border-t border-[#E8EDF3] px-4 py-3 sm:px-5 dark:border-white/10">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShowAllLeaderboard(
+                        (previous) => !previous
+                      )
+                    }
+                    className="flex min-h-11 w-full items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-4 text-[12px] font-bold text-[#0E467C] transition-[background-color,transform] hover:bg-[#EEF8FD] active:scale-[0.99] dark:text-[#BFEAF2] dark:hover:bg-white/[0.05]"
+                  >
+                    {showAllLeaderboard
+                      ? "Listeyi daralt"
+                      : `Diğer ${hiddenLeaderboardCount} kişiyi göster`}
+                  </button>
+                </div>
               )}
             </div>
           )}
