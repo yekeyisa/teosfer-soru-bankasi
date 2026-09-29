@@ -1416,7 +1416,7 @@ export default function CalismaBugunPage() {
 
       {showQuestionMode &&
         currentQuestion && (
-          <div className="pb-24 pt-2 sm:pb-8 sm:pt-3">
+          <div className="exam-protected-content select-none pb-24 pt-2 sm:pb-8 sm:pt-3">
             <QuestionMetaBar
               examLabel={
                 examType === "DKAB"

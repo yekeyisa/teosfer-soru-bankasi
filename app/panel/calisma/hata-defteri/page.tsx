@@ -522,7 +522,7 @@ export default function HatalarPage() {
                       </span>
                     </div>
 
-                    <div className="mt-2.5 rounded-xl bg-[var(--ts-surface-soft)] px-3.5 py-2.5">
+                    <div className="exam-protected-content select-none mt-2.5 rounded-xl bg-[var(--ts-surface-soft)] px-3.5 py-2.5">
                       <QuestionPreviewText
                         text={question.text}
                         compact

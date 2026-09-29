@@ -872,7 +872,7 @@ export default function YanlisHavuzuPage() {
             </div>
           </header>
 
-          <main>
+          <main className="exam-protected-content select-none">
             <QuestionMetaBar
               examLabel={
                 currentExamLabel
@@ -1472,7 +1472,7 @@ export default function YanlisHavuzuPage() {
                             )}
                           </div>
 
-                          <div className="max-h-[22px] overflow-hidden">
+                          <div className="exam-protected-content select-none max-h-[22px] overflow-hidden">
                             <QuestionPreviewText
                               text={
                                 item.text
@@ -1904,7 +1904,7 @@ export default function YanlisHavuzuPage() {
                               </span>
                             </div>
 
-                            <div className="max-h-[22px] overflow-hidden">
+                            <div className="exam-protected-content select-none max-h-[22px] overflow-hidden">
                               <QuestionPreviewText
                                 text={
                                   item.text
