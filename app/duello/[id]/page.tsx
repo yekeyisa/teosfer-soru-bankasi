@@ -1348,6 +1348,7 @@ export default function DuelGamePage() {
 
       submittingRef.current = true;
       isAnsweredRef.current = true;
+      questionAdvanceNotBeforeRef.current = Date.now() + 250;
 
       if (mountedRef.current) {
         setSelectedOption(answer);
