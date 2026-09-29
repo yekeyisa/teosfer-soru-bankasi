@@ -124,35 +124,19 @@ export default function HatalarPage() {
         return;
       }
 
-      const { data: results, error } = await supabase
-        .from("error_notebook")
-        .select(
-          "id, question_id, stage, is_resolved, next_review_at, questions(subject, text)"
-        )
-        .eq("user_id", user.id)
-        .eq("exam_type", examType)
-        .order("next_review_at", { ascending: true });
+      const { data: results, error } = await supabase.rpc(
+        "get_error_notebook_items"
+      );
 
       if (error) throw error;
 
       const errors: ErrorQuestion[] = (results || [])
         .map((row: any) => {
-          let question: any = null;
-
-          if (Array.isArray(row?.questions)) {
-            question = row.questions[0];
-          } else if (
-            row?.questions &&
-            typeof row.questions === "object"
-          ) {
-            question = row.questions;
-          }
-
           const subject =
-            String(question?.subject || "Genel").trim() || "Genel";
+            String(row?.subject || "Genel").trim() || "Genel";
 
           const text = String(
-            question?.text || "Soru metni yüklenemedi."
+            row?.question_text || "Soru metni yüklenemedi."
           ).trim();
 
           const stage =
@@ -173,7 +157,7 @@ export default function HatalarPage() {
             nextReviewAt,
           };
         })
-        .filter((item) => item.id.length > 0);
+        .filter((item: ErrorQuestion) => item.id.length > 0);
 
       setErrorQuestions(errors);
     } catch (error) {

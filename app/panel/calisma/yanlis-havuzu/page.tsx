@@ -278,25 +278,9 @@ export default function YanlisHavuzuPage() {
         const {
           data,
           error,
-        } = await supabase
-          .from("error_notebook")
-          .select(
-            "id, question_id, exam_type, stage, next_review_at, is_resolved, questions(subject, text, options)"
-          )
-          .eq(
-            "user_id",
-            userId
-          )
-          .eq(
-            "exam_type",
-            examType
-          )
-          .order(
-            "next_review_at",
-            {
-              ascending: true,
-            }
-          );
+        } = await supabase.rpc(
+          "get_error_notebook_items"
+        );
 
         if (error) {
           throw error;
@@ -308,13 +292,6 @@ export default function YanlisHavuzuPage() {
               if (!row) {
                 return null;
               }
-
-              const q =
-                Array.isArray(
-                  row.questions
-                )
-                  ? row.questions[0]
-                  : row.questions;
 
               return {
                 id: String(
@@ -342,25 +319,24 @@ export default function YanlisHavuzuPage() {
                     row.is_resolved
                   ),
                 subject:
-                  q?.subject ||
+                  row.subject ||
                   "Genel",
                 text:
-                  q?.text ||
+                  row.question_text ||
                   "Soru metni bulunamadı.",
                 options:
                   normalizeOptions(
-                    q?.options
+                    row.options
                   ),
               };
             })
             .filter(
               (
-                item
+                item: ErrorItem | null
               ): item is ErrorItem =>
                 item !== null &&
                 item.id !== ""
             );
-
         setItems(mapped);
       } catch (err: any) {
         console.error(
