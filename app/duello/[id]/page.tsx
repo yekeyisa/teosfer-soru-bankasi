@@ -1350,7 +1350,9 @@ export default function DuelGamePage() {
       isAnsweredRef.current = true;
 
       if (mountedRef.current) {
+        setSelectedOption(answer);
         setAnswerLoading(true);
+        setError("");
       }
 
       try {
@@ -1424,6 +1426,7 @@ export default function DuelGamePage() {
             isAnsweredRef.current = false;
 
             if (mountedRef.current) {
+              setSelectedOption(null);
               setIsAnswered(false);
               setAnswerLoading(false);
               setWaitingForOpponent(false);
@@ -1648,6 +1651,7 @@ export default function DuelGamePage() {
         isAnsweredRef.current = false;
 
         if (mountedRef.current) {
+          setSelectedOption(null);
           setIsAnswered(false);
           setAnswerLoading(false);
           setError(
