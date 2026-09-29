@@ -1284,28 +1284,33 @@ export default function DenemeDetailPage() {
       setError("");
 
       try {
-        const response = await fetch(
-          `/api/test-sessions/${sessionId}`,
+        const {
+          data: bootstrapData,
+          error: bootstrapError,
+        } = await supabase.rpc(
+          "get_test_session_bootstrap",
           {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${accessToken}`,
-            },
-            cache: "no-store",
+            p_session_id: sessionId,
           }
         );
 
-        let result: ApiResponse | null = null;
-
-        try {
-          result = await response.json();
-        } catch {
-          result = null;
+        if (bootstrapError) {
+          throw new Error(
+            bootstrapError.message ||
+              "Test yüklenemedi."
+          );
         }
 
-        if (!response.ok) {
+        const result =
+          bootstrapData &&
+          typeof bootstrapData === "object" &&
+          !Array.isArray(bootstrapData)
+            ? (bootstrapData as unknown as ApiResponse)
+            : null;
+
+        if (!result?.session) {
           throw new Error(
-            (result as any)?.error || "Test yüklenemedi."
+            "Test oturumu yüklenemedi."
           );
         }
 
@@ -1663,7 +1668,7 @@ export default function DenemeDetailPage() {
   if (authLoading || loading) {
     return (
       <div
-        className="min-h-screen bg-slate-50 px-4 py-5 dark:bg-[#070a0f]"
+        className="min-h-screen bg-[var(--ts-bg)] px-4 py-5"
         aria-busy="true"
         aria-label="Test yükleniyor"
       >
@@ -1694,7 +1699,7 @@ export default function DenemeDetailPage() {
    */
   if (!authSession) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-[#070a0f]">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--ts-bg)] px-4">
         <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-slate-900">
           <h1 className="text-xl font-black text-slate-900 dark:text-white">
             Oturum gerekli
@@ -1721,7 +1726,7 @@ export default function DenemeDetailPage() {
    */
   if (error && !testSession) {
     return (
-      <div className="min-h-screen bg-slate-50 px-4 py-10 dark:bg-[#070a0f]">
+      <div className="min-h-screen bg-[var(--ts-bg)] px-4 py-10">
         <div className="mx-auto max-w-2xl rounded-3xl border border-red-200 bg-red-50 p-8 dark:border-red-500/20 dark:bg-red-500/10">
           <h1 className="text-xl font-black text-red-800 dark:text-red-200">
             Test açılamadı
@@ -1753,7 +1758,7 @@ export default function DenemeDetailPage() {
    */
   if (!testSession) {
     return (
-      <div className="min-h-screen bg-slate-50 px-4 py-10 dark:bg-[#070a0f]">
+      <div className="min-h-screen bg-[var(--ts-bg)] px-4 py-10">
         <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-8 text-center dark:border-white/10 dark:bg-slate-900">
           <h1 className="text-xl font-black text-slate-900 dark:text-white">
             Oturum bulunamadı
@@ -1805,7 +1810,7 @@ export default function DenemeDetailPage() {
     const completedDurationSeconds = persistedDurationSeconds;
 
     return (
-      <div className="exam-protected-content min-h-screen select-none bg-slate-50 px-4 py-10 dark:bg-[#070a0f] [&_input]:select-text [&_select]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text">
+      <div className="exam-protected-content min-h-screen select-none bg-[var(--ts-bg)] px-4 py-10 [&_input]:select-text [&_select]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text">
         <div className="mx-auto max-w-5xl space-y-6">
           <section className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-slate-900">
             <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--ts-brand)]/20 bg-[var(--ts-brand-soft)] text-[var(--ts-brand)]">
@@ -2296,7 +2301,7 @@ export default function DenemeDetailPage() {
    */
   if (questions.length === 0) {
     return (
-      <div className="min-h-screen bg-slate-50 px-4 py-10 dark:bg-[#070a0f]">
+      <div className="min-h-screen bg-[var(--ts-bg)] px-4 py-10">
         <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-slate-900">
           <h1 className="text-xl font-black text-slate-900 dark:text-white">
             Bu testte soru bulunamadı

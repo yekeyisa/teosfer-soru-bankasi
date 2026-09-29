@@ -781,7 +781,7 @@ export default function AylikProgramPage() {
             </Link>
 
             <Link
-              href="/panel/denemeler"
+              href="/panel/kesfet"
               className="inline-flex items-center justify-center rounded-xl bg-slate-900 dark:bg-[#195B86] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800 dark:hover:bg-[#176C9F]"
             >
               Denemelere Git

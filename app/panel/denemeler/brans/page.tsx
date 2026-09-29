@@ -32,6 +32,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/app/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
+import { getSharedBranchTestIds } from "@/lib/catalogUserCache";
+import { getActiveCatalogCategories } from "@/lib/catalogStaticCache";
 import {
   examBranchDisplayName,
   examBranches,
@@ -209,12 +211,12 @@ function LoadingSkeleton() {
   return (
     <div className="mx-auto max-w-3xl pb-28 md:pb-6">
       <div className="flex items-start gap-3">
-        <div className="h-10 w-10 shrink-0 rounded-xl bg-slate-200/60 dark:bg-white/[0.06]" />
+        <div className="h-10 w-10 shrink-0 rounded-xl bg-slate-200/60 dark:bg-[var(--ts-surface-soft)]" />
 
         <div className="flex-1">
-          <div className="h-6 w-44 rounded-lg bg-slate-200/70 dark:bg-white/[0.06]" />
+          <div className="h-6 w-44 rounded-lg bg-slate-200/70 dark:bg-[var(--ts-surface-soft)]" />
 
-          <div className="mt-2 h-4 w-56 max-w-full rounded-md bg-slate-200/50 dark:bg-white/[0.04]" />
+          <div className="mt-2 h-4 w-56 max-w-full rounded-md bg-slate-200/50 dark:bg-[var(--ts-surface)]" />
         </div>
       </div>
 
@@ -367,6 +369,12 @@ export default function BranchExamsPage() {
       setError("");
 
       try {
+
+        const sharedBranchPromise =
+          Promise.resolve(
+            getSharedBranchTestIds(userId, activeExam)
+          );
+
         const [
           testsResult,
           categoriesResult,
@@ -383,25 +391,11 @@ export default function BranchExamsPage() {
             .eq(
               "test_type",
               "branch"
-            )
-            .eq(
-              "exam_type",
-              activeExam.toLowerCase()
             ),
 
-          supabase
-            .from("test_categories")
-            .select(
-              "id, scope, exam_type, is_active"
-            )
-            .eq(
-              "scope",
-              "branch_exam"
-            )
-            .eq(
-              "is_active",
-              true
-            ),
+          getActiveCatalogCategories(
+            "branch_exam"
+          ),
         ]);
 
         if (
@@ -462,6 +456,33 @@ export default function BranchExamsPage() {
           );
         }
 
+        const sharedBranchResult =
+          await sharedBranchPromise;
+
+        if (
+          sharedBranchResult.error
+        ) {
+          throw sharedBranchResult.error;
+        }
+
+        const sharedBranchTestIds =
+          new Set<string>(
+            (
+              sharedBranchResult.data ??
+              []
+            ).map(
+              (
+                row: {
+                  exam_test_id:
+                    string;
+                }
+              ) =>
+                String(
+                  row.exam_test_id
+                )
+            )
+          );
+
         const normalizedTests: BranchExamTest[] =
           [];
 
@@ -469,6 +490,14 @@ export default function BranchExamsPage() {
           const item of
             testsResult.data ?? []
         ) {
+          if (
+            !sharedBranchTestIds.has(
+              String(item.id)
+            )
+          ) {
+            continue;
+          }
+
           if (
             !item.subject_id ||
             !item.category_id

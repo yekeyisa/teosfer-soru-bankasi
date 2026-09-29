@@ -81,7 +81,7 @@ export default function AdminContentHubPage() {
   }
 
   const modules = [
-    { href: "/admin", icon: BookOpen, title: "Soru Havuzu", text: "Tekil soruları, durumlarını ve sınav uygunluklarını yönetin.", accent: "cyan" },
+    { href: "/admin/sorular", icon: BookOpen, title: "Soru Havuzu", text: "Tekil soruları, durumlarını ve sınav uygunluklarını yönetin.", accent: "cyan" },
     { href: "/admin/sorular/toplu", icon: UploadCloud, title: "Toplu Soru Aktarımı", text: "JSON ile merkezi havuza çok sayıda soru ekleyin.", accent: "violet" },
     { href: "/admin/kategoriler", icon: FolderTree, title: "Kategori Yönetimi", text: "Kolay, Orta, Zor, ÖSYM Tarzı ve özel kategorileri yönetin.", accent: "amber" },
     { href: "/admin/denemeler", icon: ClipboardList, title: "Deneme ve Testler", text: "Blueprint, branş ve yayınlanmış içerikleri oluşturun.", accent: "emerald" },

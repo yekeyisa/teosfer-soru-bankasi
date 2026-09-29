@@ -143,6 +143,45 @@ export function AuthProvider({
   useEffect(() => {
     let mounted = true;
 
+    /*
+     * getSession() and onAuthStateChange can report the same user
+     * consecutively during application startup.
+     */
+    let hydratedUserId: string | null = null;
+
+    const hydrateUser = (
+      userId: string
+    ) => {
+      if (
+        !mounted ||
+        hydratedUserId === userId
+      ) {
+        return;
+      }
+
+      hydratedUserId = userId;
+
+      void ensureRevenueCatUser(
+        userId
+      ).catch((error) => {
+        console.warn(
+          "RevenueCat kullan\u0131c\u0131 e\u015fleme uyar\u0131s\u0131:",
+          error
+        );
+      });
+
+      setTimeout(() => {
+        if (
+          !mounted ||
+          hydratedUserId !== userId
+        ) {
+          return;
+        }
+
+        void fetchProfile(userId);
+      }, 0);
+    };
+
     const initializeAuth = async () => {
       try {
         const {
@@ -183,23 +222,9 @@ export function AuthProvider({
            * olarak kullanılır. SDK/anahtar henüz kurulmadıysa bu çağrı sessizce
            * hazır-değil durumu döndürür; web oturumunu bloklamaz.
            */
-          void ensureRevenueCatUser(currentSession.user.id).catch((error) => {
-            console.warn("RevenueCat kullanıcı eşleme uyarısı:", error);
-          });
-
-          /*
-           * Profil yüklemesi uygulamanın
-           * açılmasını bloklamaz.
-           */
-          setTimeout(() => {
-            if (!mounted) {
-              return;
-            }
-
-            void fetchProfile(
-              currentSession.user.id
-            );
-          }, 0);
+          hydrateUser(
+            currentSession.user.id
+          );
         } else {
           setProfile(null);
         }
@@ -254,18 +279,9 @@ export function AuthProvider({
             // RevenueCat logout çağrısı bilerek yapılmaz: yalnız custom UUID
             // kimlikleri kullanılır. Hesap değişiminde logIn(new UUID) güvenli
             // biçimde aktif kullanıcıyı değiştirir ve anonim ID üretmez.
-            void ensureRevenueCatUser(userId).catch((error) => {
-              console.warn("RevenueCat kullanıcı eşleme uyarısı:", error);
-            });
-
-            setTimeout(() => {
-              if (!mounted) {
-                return;
-              }
-
-              void fetchProfile(userId);
-            }, 0);
+            hydrateUser(userId);
           } else {
+            hydratedUserId = null;
             setProfile(null);
           }
 

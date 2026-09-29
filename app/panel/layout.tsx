@@ -7,6 +7,7 @@ import { useAuth } from "@/app/context/AuthContext";
 import MobileTopBar from "@/components/panel/MobileTopBar";
 import PanelHeader from "@/components/panel/PanelHeader";
 import PanelSidebar from "@/components/panel/PanelSidebar";
+import PanelRouteLoading from "@/components/panel/PanelRouteLoading";
 
 function isFocusRoute(pathname: string | null) {
   if (!pathname) {
@@ -108,12 +109,8 @@ export default function PanelLayout({
     router,
   ]);
 
-  if (loading) {
-    return null;
-  }
-
-  if (!user) {
-    return null;
+  if (loading || !user) {
+    return <PanelRouteLoading />;
   }
 
   /*

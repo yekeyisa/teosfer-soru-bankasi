@@ -14,6 +14,11 @@ import {
 
 import { useAuth } from "@/app/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
+import { getSharedBranchTestIds } from "@/lib/catalogUserCache";
+import {
+  getActiveCatalogCategories,
+  getActiveSubjectBySlug,
+} from "@/lib/catalogStaticCache";
 import { useCatalogAccessRefresh } from "@/lib/useCatalogAccessRefresh";
 import { examBranches } from "@/lib/exams";
 
@@ -237,12 +242,12 @@ export default function BranchTestsPage() {
     setError("");
 
     try {
-      const { data: subjectData, error: subjectError } = await supabase
-        .from("subjects")
-        .select("id, name, slug")
-        .eq("slug", branch.slug)
-        .eq("is_active", true)
-        .maybeSingle();
+      const {
+        data: subjectData,
+        error: subjectError,
+      } = await getActiveSubjectBySlug(
+        branch.slug
+      );
 
       if (subjectError) {
         throw subjectError;
@@ -254,16 +259,10 @@ export default function BranchTestsPage() {
 
       const resolvedSubject = subjectData as SubjectRow;
       const [categoryResult, sharedTestsResult] = await Promise.all([
-        supabase
-          .from("test_categories")
-          .select(
-            "id, name, slug, scope, exam_type, is_active, sort_order, selection_mode, difficulty, required_tags, easy_percentage, medium_percentage, hard_percentage"
-          )
-          .eq("scope", "branch_test")
-          .eq("is_active", true)
-          .order("sort_order", { ascending: true })
-          .order("name", { ascending: true }),
-        supabase.rpc("shared_branch_test_ids", { p_exam_type: examType }),
+        getActiveCatalogCategories(
+          "branch_test"
+        ),
+        getSharedBranchTestIds(userId, examType),
       ]);
 
       if (categoryResult.error) {

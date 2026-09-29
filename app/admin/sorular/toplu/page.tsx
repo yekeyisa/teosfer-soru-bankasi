@@ -34,8 +34,6 @@ type ParsedQuestion = {
   subject: string;
   subjectId: string | null;
   subjectSlug: string | null;
-  topic: string | null;
-  unitName: string | null;
   options: {
     A: string;
     B: string;
@@ -79,7 +77,6 @@ const EXAM_TYPES = [
 const EXAMPLE_JSON = [
   {
     subject: "Dinler Tarihi",
-    topic: "Yahudilik",
     question: "Örnek soru metni buraya yazılır.",
     options: {
       A: "Birinci seçenek",
@@ -389,8 +386,6 @@ function parseQuestions(
         subject: "",
         subjectId: null,
         subjectSlug: null,
-        topic: null,
-        unitName: null,
         options: {
           A: "",
           B: "",
@@ -445,12 +440,6 @@ function parseQuestions(
           item.explain ??
           null
       );
-
-    const topic = toNullableString(item.topic);
-
-    const unitName = toNullableString(
-      item.unit_name ?? item.unitName
-    );
 
     const category =
       typeof item.category === "string" &&
@@ -515,8 +504,6 @@ function parseQuestions(
       subject: subject ? subject.name : "",
       subjectId: subject ? subject.id : null,
       subjectSlug: subject ? subject.slug : null,
-      topic,
-      unitName,
       options,
       correctAnswer,
       explanation,
@@ -668,13 +655,9 @@ export default function TopluSoruYuklePage() {
       const subject = row.subject
         .toLocaleLowerCase("tr-TR");
 
-      const topic = (row.topic || "")
-        .toLocaleLowerCase("tr-TR");
-
       return (
         text.includes(q) ||
-        subject.includes(q) ||
-        topic.includes(q)
+        subject.includes(q)
       );
     });
   }, [previewRows, search]);
@@ -1037,8 +1020,6 @@ export default function TopluSoruYuklePage() {
       subject_id: row.subjectId,
       subject: row.subject,
       subject_slug: row.subjectSlug,
-      topic: row.topic,
-      unit_name: row.unitName,
       text: row.text,
       options: row.options,
       correct_answer: row.correctAnswer,
@@ -1724,9 +1705,6 @@ export default function TopluSoruYuklePage() {
                       Branş
                     </th>
                     <th className="px-5 py-4">
-                      Konu
-                    </th>
-                    <th className="px-5 py-4">
                       Doğru
                     </th>
                     <th className="px-5 py-4">
@@ -1777,9 +1755,6 @@ export default function TopluSoruYuklePage() {
                             "-"}
                         </td>
 
-                        <td className="px-5 py-4 text-slate-400">
-                          {row.topic || "-"}
-                        </td>
 
                         <td className="px-5 py-4 font-semibold text-slate-200">
                           {row.correctAnswer ||

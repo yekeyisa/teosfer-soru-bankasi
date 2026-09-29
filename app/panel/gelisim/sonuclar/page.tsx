@@ -64,6 +64,47 @@ type ResultStats = {
   durationSeconds: number | null;
 };
 
+type RecentResultItem = {
+  id: string;
+  title: string;
+  examType: ExamType | null;
+  sessionType: SessionType;
+  correct: number;
+  wrong: number;
+  empty: number;
+  net: number;
+  durationSeconds: number | null;
+  completedAt: string | null;
+};
+
+type ResultFilter =
+  | "all"
+  | SessionType;
+
+const RESULTS_PAGE_SIZE = 10;
+
+const RESULT_FILTERS: Array<{
+  value: ResultFilter;
+  label: string;
+}> = [
+  {
+    value: "all",
+    label: "Tümü",
+  },
+  {
+    value: "exam",
+    label: "Genel Deneme",
+  },
+  {
+    value: "branch_exam",
+    label: "Branş Denemesi",
+  },
+  {
+    value: "branch_test",
+    label: "Branş Testi",
+  },
+];
+
 type BranchStat = {
   name: string;
   correct: number;
@@ -102,19 +143,37 @@ function normalizeSessionType(
   return null;
 }
 
-function formatExamLabel(examType: ExamType | null) {
-  if (examType === "dkab") return "DKAB ÖABT";
-  if (examType === "dhbt") return "DHBT";
-  if (examType === "mbsts") return "MBSTS";
+function formatExamLabel(
+  examType: ExamType | null
+) {
+  if (examType === "dkab") {
+    return "DKAB ÖABT";
+  }
+
+  if (examType === "dhbt") {
+    return "DHBT";
+  }
+
+  if (examType === "mbsts") {
+    return "MBSTS";
+  }
+
   return "Sınav";
 }
 
-function formatSessionTypeLabel(sessionType: SessionType) {
-  if (sessionType === "exam") return "Genel Deneme";
-  if (sessionType === "branch_exam") return "Branş Denemesi";
+function formatSessionTypeLabel(
+  sessionType: SessionType
+) {
+  if (sessionType === "exam") {
+    return "Genel Deneme";
+  }
+
+  if (sessionType === "branch_exam") {
+    return "Branş Denemesi";
+  }
+
   return "Branş Testi";
 }
-
 
 function toFiniteNumber(
   value: number | string | null | undefined
@@ -173,6 +232,28 @@ function formatDuration(totalSeconds: number | null) {
     String(minutes).padStart(2, "0"),
     String(seconds).padStart(2, "0"),
   ].join(":");
+}
+
+function formatCompletedAt(
+  value: string | null
+): string {
+  if (!value) {
+    return "?";
+  }
+
+  const date = new Date(value);
+
+  if (!Number.isFinite(date.getTime())) {
+    return "?";
+  }
+
+  return new Intl.DateTimeFormat(
+    "tr-TR",
+    {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }
+  ).format(date);
 }
 
 function getPerformanceTone(successRate: number) {
@@ -265,6 +346,14 @@ function SonuclarContent() {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<ResultStats | null>(null);
   const [branches, setBranches] = useState<BranchStat[]>([]);
+  const [recentResults, setRecentResults] =
+    useState<RecentResultItem[]>([]);
+  const [resultFilter, setResultFilter] =
+    useState<ResultFilter>("all");
+  const [resultPage, setResultPage] =
+    useState(1);
+  const [resultTotal, setResultTotal] =
+    useState(0);
   const [loadMessage, setLoadMessage] = useState("");
 
   useEffect(() => {
@@ -293,6 +382,8 @@ function SonuclarContent() {
         setLoadMessage("");
         setStats(null);
         setBranches([]);
+        setRecentResults([]);
+        setResultTotal(0);
 
         let session: SessionRow | null = null;
 
@@ -329,6 +420,11 @@ function SonuclarContent() {
               "branch_exam",
               "branch_test",
             ])
+            .not(
+              "exam_test_id",
+              "is",
+              null
+            )
             .maybeSingle();
 
           if (error) {
@@ -338,52 +434,314 @@ function SonuclarContent() {
           session = (data as SessionRow | null) ?? null;
         } else {
           /*
-           * Backward-compatible fallback:
-           * no session_id => latest completed result for the active exam.
+           * List mode:
+           * Sonuçlar sunucu tarafında filtrelenir
+           * ve 10 kayıtlık sayfalar halinde yüklenir.
            */
           if (!examTypeForFallback) {
             if (!cancelled) {
               setLoadMessage(
-                "Aktif sınav bilgisi bulunamadığı için sonuç yüklenemedi."
+                "Aktif sınav bilgisi bulunamadığı için sonuçlar yüklenemedi."
               );
             }
             return;
           }
 
-          const { data, error } = await supabase
+          const pageFrom =
+            (resultPage - 1) *
+            RESULTS_PAGE_SIZE;
+
+          const pageTo =
+            pageFrom +
+            RESULTS_PAGE_SIZE -
+            1;
+
+          let sessionsQuery = supabase
             .from("test_sessions")
-            .select(`
-              id,
-              exam_test_id,
-              exam_type,
-              session_type,
-              correct_count,
-              wrong_count,
-              empty_count,
-              net_score,
-              time_spent_seconds,
-              started_at,
-              completed_at
-            `)
-            .eq("user_id", userId)
-            .ilike("exam_type", examTypeForFallback)
-            .eq("status", "completed")
-            .in("session_type", [
-              "exam",
-              "branch_exam",
-              "branch_test",
-            ])
-            .order("completed_at", {
-              ascending: false,
-            })
-            .limit(1)
-            .maybeSingle();
+            .select(
+              `
+                id,
+                exam_test_id,
+                exam_type,
+                session_type,
+                correct_count,
+                wrong_count,
+                empty_count,
+                net_score,
+                time_spent_seconds,
+                started_at,
+                completed_at
+              `,
+              {
+                count: "exact",
+              }
+            )
+            .eq(
+              "user_id",
+              userId
+            )
+            .ilike(
+              "exam_type",
+              examTypeForFallback
+            )
+            .eq(
+              "status",
+              "completed"
+            )
+            .order(
+              "completed_at",
+              {
+                ascending: false,
+              }
+            );
+
+          if (
+            resultFilter === "all"
+          ) {
+            sessionsQuery =
+              sessionsQuery
+                .in(
+                  "session_type",
+                  [
+                    "exam",
+                    "branch_exam",
+                    "branch_test",
+                  ]
+                )
+                .not(
+                  "exam_test_id",
+                  "is",
+                  null
+                );
+          } else if (
+            resultFilter ===
+            "branch_test"
+          ) {
+            sessionsQuery =
+              sessionsQuery
+                .eq(
+                  "session_type",
+                  "branch_test"
+                )
+                .not(
+                  "exam_test_id",
+                  "is",
+                  null
+                );
+          } else {
+            sessionsQuery =
+              sessionsQuery
+                .eq(
+                  "session_type",
+                  resultFilter
+                )
+                .not(
+                  "exam_test_id",
+                  "is",
+                  null
+                );
+          }
+
+          const {
+            data,
+            error,
+            count,
+          } = await sessionsQuery.range(
+            pageFrom,
+            pageTo
+          );
 
           if (error) {
             throw error;
           }
 
-          session = (data as SessionRow | null) ?? null;
+          const rows =
+            (data ?? []) as SessionRow[];
+
+          const totalCount =
+            Math.max(
+              0,
+              Number(count ?? 0)
+            );
+
+          /*
+           * Bir silme/değişiklik nedeniyle mevcut
+           * sayfa artık yoksa son geçerli sayfaya dön.
+           */
+          const availablePages =
+            Math.max(
+              1,
+              Math.ceil(
+                totalCount /
+                  RESULTS_PAGE_SIZE
+              )
+            );
+
+          if (
+            totalCount > 0 &&
+            resultPage > availablePages
+          ) {
+            if (!cancelled) {
+              setResultPage(
+                availablePages
+              );
+            }
+
+            return;
+          }
+
+          const examTestIds =
+            Array.from(
+              new Set(
+                rows
+                  .map(
+                    (row) =>
+                      row.exam_test_id
+                  )
+                  .filter(
+                    (
+                      id
+                    ): id is string =>
+                      Boolean(id)
+                  )
+              )
+            );
+
+          const titlesByTestId:
+            Record<string, string> = {};
+
+          if (
+            examTestIds.length > 0
+          ) {
+            const {
+              data: examTests,
+              error: examTestsError,
+            } = await supabase
+              .from("exam_tests")
+              .select("id, title")
+              .in(
+                "id",
+                examTestIds
+              );
+
+            if (examTestsError) {
+              throw examTestsError;
+            }
+
+            for (
+              const examTest of
+              examTests ?? []
+            ) {
+              if (
+                examTest.id &&
+                examTest.title
+              ) {
+                titlesByTestId[
+                  String(
+                    examTest.id
+                  )
+                ] =
+                  String(
+                    examTest.title
+                  );
+              }
+            }
+          }
+
+          const recent = rows
+            .map(
+              (
+                row
+              ): RecentResultItem | null => {
+                const sessionType =
+                  normalizeSessionType(
+                    row.session_type
+                  );
+
+                if (!sessionType) {
+                  return null;
+                }
+
+                const fallbackTitle =
+                  formatSessionTypeLabel(
+                    sessionType
+                  );
+
+                return {
+                  id:
+                    String(row.id),
+                  title:
+                    row.exam_test_id
+                      ? titlesByTestId[
+                          row.exam_test_id
+                        ] ??
+                        fallbackTitle
+                      : fallbackTitle,
+                  examType:
+                    normalizeExamType(
+                      row.exam_type
+                    ),
+                  sessionType,
+                  correct:
+                    Math.max(
+                      0,
+                      Number(
+                        row.correct_count ??
+                          0
+                      )
+                    ),
+                  wrong:
+                    Math.max(
+                      0,
+                      Number(
+                        row.wrong_count ??
+                          0
+                      )
+                    ),
+                  empty:
+                    Math.max(
+                      0,
+                      Number(
+                        row.empty_count ??
+                          0
+                      )
+                    ),
+                  net:
+                    toFiniteNumber(
+                      row.net_score
+                    ),
+                  durationSeconds:
+                    resolveDurationSeconds(
+                      row
+                    ),
+                  completedAt:
+                    row.completed_at,
+                };
+              }
+            )
+            .filter(
+              (
+                item
+              ): item is RecentResultItem =>
+                item !== null
+            );
+
+          if (!cancelled) {
+            setRecentResults(recent);
+            setResultTotal(totalCount);
+
+            if (
+              totalCount === 0
+            ) {
+              setLoadMessage(
+                resultFilter === "all"
+                  ? "Henüz tamamlanmış sonuç bulunmuyor."
+                  : "Bu türde tamamlanmış sonuç bulunmuyor."
+              );
+            }
+          }
+
+          return;
         }
 
         if (!session) {
@@ -566,6 +924,8 @@ function SonuclarContent() {
     authLoading,
     activeExamType,
     requestedSessionId,
+    resultFilter,
+    resultPage,
     router,
   ]);
 
@@ -581,12 +941,339 @@ function SonuclarContent() {
     router.push("/panel/gelisim");
   };
 
+  const resultTotalPages =
+    Math.max(
+      1,
+      Math.ceil(
+        resultTotal /
+          RESULTS_PAGE_SIZE
+      )
+    );
+
+  const resultRangeStart =
+    resultTotal === 0
+      ? 0
+      : (resultPage - 1) *
+          RESULTS_PAGE_SIZE +
+        1;
+
+  const resultRangeEnd =
+    resultTotal === 0
+      ? 0
+      : Math.min(
+          resultPage *
+            RESULTS_PAGE_SIZE,
+          resultTotal
+        );
+
   if (loading || authLoading) {
     return <ResultSkeleton />;
   }
 
   if (!user) {
     return null;
+  }
+
+  if (!requestedSessionId) {
+    return (
+      <main className="min-h-screen bg-[var(--ts-bg)] px-4 pb-24 pt-4 sm:px-6">
+        <div className="mx-auto w-full max-w-4xl">
+          <header className="flex items-start gap-3">
+            <button
+              type="button"
+              onClick={handleBack}
+              aria-label="Geri"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-sm transition-colors hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/25 dark:border-[#304157] dark:bg-[#152131] dark:text-[#DCE9F7]"
+            >
+              <ArrowLeft
+                size={18}
+                strokeWidth={1.9}
+              />
+            </button>
+
+            <div className="min-w-0 pt-0.5">
+              <h1 className="text-[22px] font-extrabold leading-tight tracking-[-0.035em] text-[var(--ts-text)]">
+                Sınav Sonuçları
+              </h1>
+
+              <p className="mt-1 text-[13px] leading-5 text-[var(--ts-text-secondary)]">
+                Tamamladığın deneme ve branş testlerinin sonuçlarını incele.
+              </p>
+            </div>
+          </header>
+
+          <div className="-mx-1 mt-5 overflow-x-auto px-1 pb-1">
+            <div
+              className="flex min-w-max gap-2"
+              role="group"
+              aria-label="Sonuç türü filtresi"
+            >
+              {RESULT_FILTERS.map(
+                (filter) => {
+                  const isActive =
+                    resultFilter ===
+                    filter.value;
+
+                  return (
+                    <button
+                      key={filter.value}
+                      type="button"
+                      aria-pressed={
+                        isActive
+                      }
+                      onClick={() => {
+                        if (
+                          isActive
+                        ) {
+                          return;
+                        }
+
+                        setResultFilter(
+                          filter.value
+                        );
+                        setResultPage(
+                          1
+                        );
+                      }}
+                      className={`h-9 rounded-full border px-3.5 text-[12px] font-bold transition ${
+                        isActive
+                          ? "border-[var(--ts-brand)] bg-[var(--ts-brand)] text-white shadow-sm"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)] dark:border-[#304157] dark:bg-[#152131] dark:text-[#B6C6D8]"
+                      }`}
+                    >
+                      {
+                        filter.label
+                      }
+                    </button>
+                  );
+                }
+              )}
+            </div>
+          </div>
+
+          {recentResults.length === 0 ? (
+            <section className="mt-4 rounded-2xl border border-slate-100/90 bg-white px-5 py-9 text-center shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] dark:border-[#304157] dark:bg-[#152131]">
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#EBF3FA] text-[var(--ts-brand)] dark:bg-[#203B61] dark:text-[#8FB9FF]">
+                <FileText
+                  size={19}
+                  strokeWidth={1.8}
+                />
+              </div>
+
+              <h2 className="mt-4 text-[16px] font-bold text-[var(--ts-text)]">
+                {resultFilter ===
+                "all"
+                  ? "Henüz sonuç bulunmuyor"
+                  : "Bu türde sonuç bulunmuyor"}
+              </h2>
+
+              <p className="mx-auto mt-2 max-w-md text-[13px] leading-5 text-[var(--ts-text-secondary)]">
+                {loadMessage ||
+                  "Tamamladığın sonuçlar burada görünecek."}
+              </p>
+
+              <Link
+                href="/panel/kesfet"
+                className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-4 text-[13px] font-bold text-white transition hover:bg-[var(--ts-brand-pressed)] active:scale-[0.98]"
+              >
+                Keşfet'e Git
+                <ArrowRight
+                  size={15}
+                />
+              </Link>
+            </section>
+          ) : (
+            <section
+              className="mt-4"
+              aria-label="Sınav sonuçları"
+            >
+              <div className="mb-2.5 flex items-center justify-between gap-3 px-0.5">
+                <h2 className="text-[12px] font-bold uppercase tracking-[0.11em] text-slate-600 dark:text-slate-400">
+                  Sonuçlar
+                </h2>
+
+                <span className="text-[11px] font-medium text-[var(--ts-text-secondary)]">
+                  {resultRangeStart}-
+                  {resultRangeEnd}
+                  {" / "}
+                  {resultTotal}
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                {recentResults.map(
+                  (item) => (
+                    <Link
+                      key={item.id}
+                      href={`/panel/gelisim/sonuclar?session_id=${encodeURIComponent(
+                        item.id
+                      )}`}
+                      className="group block rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:border-[var(--ts-brand)]/20 dark:border-[#304157] dark:bg-[#152131] dark:hover:bg-[#1B2B40]"
+                    >
+                      <div className="flex items-start gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EBF3FA] text-[var(--ts-brand)] dark:bg-[#203B61] dark:text-[#8FB9FF]">
+                          <FileText
+                            size={17}
+                            strokeWidth={1.8}
+                          />
+                        </span>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <h3 className="truncate text-[14px] font-bold text-[var(--ts-text)]">
+                                {
+                                  item.title
+                                }
+                              </h3>
+
+                              <p className="mt-1 truncate text-[11px] font-medium text-[var(--ts-text-secondary)]">
+                                {formatSessionTypeLabel(
+                                  item.sessionType
+                                )}
+                                <span className="mx-1.5 text-slate-300">
+                                  ·
+                                </span>
+                                {formatExamLabel(
+                                  item.examType
+                                )}
+                              </p>
+                            </div>
+
+                            <ArrowRight
+                              size={16}
+                              strokeWidth={1.8}
+                              className="mt-1 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--ts-brand)]"
+                            />
+                          </div>
+
+                          <p className="mt-2 text-[11px] text-slate-500 dark:text-[#B6C6D8]">
+                            {formatCompletedAt(
+                              item.completedAt
+                            )}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-3 grid grid-cols-5 gap-1.5 border-t border-slate-100 pt-3 dark:border-[#304157]">
+                        <div className="text-center">
+                          <div className="text-[13px] font-extrabold text-[var(--ts-brand)] dark:text-[#8FB9FF]">
+                            {item.net.toFixed(
+                              2
+                            )}
+                          </div>
+                          <div className="mt-1 text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                            Net
+                          </div>
+                        </div>
+
+                        <div className="text-center">
+                          <div className="text-[13px] font-extrabold text-emerald-600">
+                            {item.correct}
+                          </div>
+                          <div className="mt-1 text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                            Doğru
+                          </div>
+                        </div>
+
+                        <div className="text-center">
+                          <div className="text-[13px] font-extrabold text-rose-500">
+                            {item.wrong}
+                          </div>
+                          <div className="mt-1 text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                            Yanlış
+                          </div>
+                        </div>
+
+                        <div className="text-center">
+                          <div className="text-[13px] font-extrabold text-slate-600 dark:text-[#DCE9F7]">
+                            {item.empty}
+                          </div>
+                          <div className="mt-1 text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                            Boş
+                          </div>
+                        </div>
+
+                        <div className="text-center">
+                          <div className="truncate text-[12px] font-extrabold text-slate-600 dark:text-[#DCE9F7]">
+                            {formatDuration(
+                              item.durationSeconds
+                            )}
+                          </div>
+                          <div className="mt-1 text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                            Süre
+                          </div>
+                        </div>
+                      </div>
+                    </Link>
+                  )
+                )}
+              </div>
+
+              {resultTotalPages > 1 ? (
+                <nav
+                  className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-2.5 dark:border-[#304157] dark:bg-[#152131]"
+                  aria-label="Sonuç sayfaları"
+                >
+                  <button
+                    type="button"
+                    disabled={
+                      resultPage <= 1
+                    }
+                    onClick={() =>
+                      setResultPage(
+                        (page) =>
+                          Math.max(
+                            1,
+                            page - 1
+                          )
+                      )
+                    }
+                    className="h-9 rounded-xl border border-slate-200 px-3.5 text-[12px] font-bold text-slate-600 transition hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#304157] dark:text-[#B6C6D8]"
+                  >
+                    Önceki
+                  </button>
+
+                  <div className="text-center">
+                    <div className="text-[12px] font-bold text-[var(--ts-text)]">
+                      Sayfa {resultPage}
+                      {" / "}
+                      {
+                        resultTotalPages
+                      }
+                    </div>
+
+                    <div className="mt-0.5 text-[10px] text-[var(--ts-text-secondary)]">
+                      {resultTotal} kayıt
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={
+                      resultPage >=
+                      resultTotalPages
+                    }
+                    onClick={() =>
+                      setResultPage(
+                        (page) =>
+                          Math.min(
+                            resultTotalPages,
+                            page + 1
+                          )
+                      )
+                    }
+                    className="h-9 rounded-xl border border-slate-200 px-3.5 text-[12px] font-bold text-slate-600 transition hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#304157] dark:text-[#B6C6D8]"
+                  >
+                    Sonraki
+                  </button>
+                </nav>
+              ) : null}
+            </section>
+          )}
+        </div>
+      </main>
+    );
   }
 
   if (!stats) {
@@ -633,7 +1320,7 @@ function SonuclarContent() {
 
             {!requestedSessionId ? (
               <Link
-                href="/panel/denemeler"
+                href="/panel/kesfet"
                 className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-4 text-[13px] font-bold text-white transition hover:bg-[var(--ts-brand-pressed)] active:scale-[0.98]"
               >
                 Denemelere Git
@@ -656,7 +1343,9 @@ function SonuclarContent() {
   const primaryBackHref =
     stats.sessionType === "branch_test"
       ? "/panel/brans-testleri"
-      : "/panel/denemeler";
+      : stats.sessionType === "branch_exam"
+        ? "/panel/denemeler/brans"
+        : "/panel/denemeler/genel";
 
   const primaryBackLabel =
     stats.sessionType === "branch_test"

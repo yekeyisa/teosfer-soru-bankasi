@@ -43,8 +43,6 @@ interface QuestionRow {
   id: string;
   subject: string | null;
   subject_id: string | null;
-  topic: string | null;
-  unit_name: string | null;
   text: string;
   options: unknown;
   correct_answer: string;
@@ -68,8 +66,6 @@ interface OptionItem {
 
 interface QuestionForm {
   subjectId: string;
-  topic: string;
-  unitName: string;
   text: string;
   optionA: string;
   optionB: string;
@@ -104,8 +100,6 @@ const PAGE_SIZE = 25;
 
 const INITIAL_FORM: QuestionForm = {
   subjectId: "",
-  topic: "",
-  unitName: "",
   text: "",
   optionA: "",
   optionB: "",
@@ -302,6 +296,7 @@ export default function AdminSorularPage() {
   const [activeOnly, setActiveOnly] = useState(true);
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
+  const [globalTotalCount, setGlobalTotalCount] = useState(0);
   const [updatingQuestionId, setUpdatingQuestionId] = useState<string | null>(null);
 
   const fetchSubjects = useCallback(async () => {
@@ -347,6 +342,24 @@ export default function AdminSorularPage() {
         const from = targetPage * PAGE_SIZE;
         const to = from + PAGE_SIZE - 1;
 
+        if (reset) {
+          const {
+            count: globalCount,
+            error: globalCountError,
+          } = await supabase
+            .from("questions")
+            .select("id", {
+              count: "exact",
+              head: true,
+            });
+
+          if (globalCountError) {
+            throw globalCountError;
+          }
+
+          setGlobalTotalCount(globalCount || 0);
+        }
+
         let query = supabase
           .from("questions")
           .select(
@@ -354,8 +367,6 @@ export default function AdminSorularPage() {
               id,
               subject,
               subject_id,
-              topic,
-              unit_name,
               text,
               options,
               correct_answer,
@@ -593,8 +604,6 @@ export default function AdminSorularPage() {
 
     setForm({
       subjectId: question.subject_id || "",
-      topic: question.topic || "",
-      unitName: question.unit_name || "",
       text: question.text || "",
       optionA: getOptionText("A"),
       optionB: getOptionText("B"),
@@ -685,8 +694,6 @@ export default function AdminSorularPage() {
 
       const payload: Record<string, unknown> = {
         subject_id: form.subjectId,
-        topic: form.topic.trim() || null,
-        unit_name: form.unitName.trim() || null,
         text: form.text.trim(),
         options,
         correct_answer: form.correctAnswer,
@@ -972,6 +979,10 @@ export default function AdminSorularPage() {
             <p className="mt-1 text-xs text-slate-500">
               {examType} · {currentSubjectName}
             </p>
+            <p className="mt-1 text-xs text-slate-600">
+              {"Veritaban\u0131 geneli: "}
+              {globalTotalCount.toLocaleString("tr-TR")}
+            </p>
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
@@ -1048,12 +1059,6 @@ export default function AdminSorularPage() {
                           {question.subject && (
                             <span className="rounded-lg border border-[#C1A15D]/10 bg-[#C1A15D]/5 px-2 py-1 text-[11px] text-[#C1A15D]">
                               {question.subject}
-                            </span>
-                          )}
-
-                          {question.topic && (
-                            <span className="rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1 text-[11px] text-slate-400">
-                              {question.topic}
                             </span>
                           )}
 
@@ -1327,19 +1332,7 @@ export default function AdminSorularPage() {
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-                      <div className="text-xs text-slate-500">Konu</div>
-                      <div className="mt-1 text-sm text-slate-300">
-                        {selectedQuestion.topic || "Yok"}
-                      </div>
-                    </div>
 
-                    <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-                      <div className="text-xs text-slate-500">Ünite</div>
-                      <div className="mt-1 text-sm text-slate-300">
-                        {selectedQuestion.unit_name || "Yok"}
-                      </div>
-                    </div>
 
                     <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
                       <div className="text-xs text-slate-500">Zorluk</div>
@@ -1513,31 +1506,7 @@ export default function AdminSorularPage() {
                       </select>
                     </div>
 
-                    <div>
-                      <label className="mb-2 block text-xs font-medium uppercase tracking-wide text-slate-500">
-                        Konu
-                      </label>
-                      <input
-                        type="text"
-                        value={form.topic}
-                        onChange={(e) => updateForm("topic", e.target.value)}
-                        placeholder="Örn. Yahudilik"
-                        className="h-11 w-full rounded-xl border border-white/10 bg-[#07111f] px-3 text-sm text-white outline-none placeholder:text-slate-600 focus:border-[#C1A15D]/40"
-                      />
-                    </div>
 
-                    <div>
-                      <label className="mb-2 block text-xs font-medium uppercase tracking-wide text-slate-500">
-                        Ünite
-                      </label>
-                      <input
-                        type="text"
-                        value={form.unitName}
-                        onChange={(e) => updateForm("unitName", e.target.value)}
-                        placeholder="İsteğe bağlı"
-                        className="h-11 w-full rounded-xl border border-white/10 bg-[#07111f] px-3 text-sm text-white outline-none placeholder:text-slate-600 focus:border-[#C1A15D]/40"
-                      />
-                    </div>
                   </div>
                 </section>
 

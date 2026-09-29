@@ -79,7 +79,6 @@ export default function AllContentPage() {
   const { profile } = useAuth();
 
   const exam = normalizeExamType(profile?.exam_type);
-  const examKey = exam.toLowerCase();
   const examName = examDisplayName(exam);
 
   const items: CatalogItem[] = [
@@ -92,13 +91,13 @@ export default function AllContentPage() {
     {
       title: "Genel Denemeler",
       description: `${examName} dağılımına uygun tam kapsamlı denemeleri incele.`,
-      href: `/panel/denemeler#${examKey}-genel-denemeler`,
+      href: "/panel/denemeler/genel",
       icon: FileText,
     },
     {
       title: "Branş Denemeleri",
       description: "Tek branşta sınav temposunu ve performansını ölç.",
-      href: `/panel/denemeler#${examKey}-brans-denemeleri`,
+      href: "/panel/denemeler/brans",
       icon: Layers3,
     },
   ];

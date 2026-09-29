@@ -21,6 +21,12 @@ import {
 
 import { useAuth } from "@/app/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
+import { getSharedBranchTestIds } from "@/lib/catalogUserCache";
+import {
+  getActiveCatalogCategories,
+  getActiveSubjectBySlug,
+} from "@/lib/catalogStaticCache";
+import { startExamTestSession } from "@/lib/startExamTestSession";
 import { examBranches } from "@/lib/exams";
 
 type ExamType =
@@ -145,12 +151,12 @@ function LoadingSkeleton() {
   return (
     <div className="mx-auto max-w-3xl pb-28 md:pb-6">
       <div className="flex items-start gap-3">
-        <div className="h-10 w-10 shrink-0 rounded-xl bg-slate-200/60 dark:bg-white/[0.06]" />
+        <div className="h-10 w-10 shrink-0 rounded-xl bg-slate-200/60 dark:bg-[var(--ts-surface-soft)]" />
 
         <div className="flex-1">
-          <div className="h-6 w-40 rounded-lg bg-slate-200/70 dark:bg-white/[0.06]" />
+          <div className="h-6 w-40 rounded-lg bg-slate-200/70 dark:bg-[var(--ts-surface-soft)]" />
 
-          <div className="mt-2 h-4 w-64 max-w-full rounded-md bg-slate-200/50 dark:bg-white/[0.04]" />
+          <div className="mt-2 h-4 w-64 max-w-full rounded-md bg-slate-200/50 dark:bg-[var(--ts-surface)]" />
         </div>
       </div>
 
@@ -508,27 +514,18 @@ export default function BranchExamGroupPage() {
       setError("");
 
       try {
+
+        const sharedBranchPromise =
+          Promise.resolve(
+            getSharedBranchTestIds(userId, activeExam)
+          );
+
         const {
-          data:
-            subjectData,
-          error:
-            subjectError,
-        } = await supabase
-          .from(
-            "subjects"
-          )
-          .select(
-            "id, name, slug"
-          )
-          .eq(
-            "slug",
-            branch.slug
-          )
-          .eq(
-            "is_active",
-            true
-          )
-          .maybeSingle();
+          data: subjectData,
+          error: subjectError,
+        } = await getActiveSubjectBySlug(
+          branch.slug
+        );
 
         if (
           subjectError
@@ -565,21 +562,9 @@ export default function BranchExamGroupPage() {
             categoryRows,
           error:
             categoryError,
-        } = await supabase
-          .from(
-            "test_categories"
-          )
-          .select(
-            "id, name, slug, scope, exam_type, is_active"
-          )
-          .eq(
-            "scope",
-            "branch_exam"
-          )
-          .eq(
-            "is_active",
-            true
-          );
+        } = await getActiveCatalogCategories(
+          "branch_exam"
+        );
 
         if (
           categoryError
@@ -671,10 +656,6 @@ export default function BranchExamGroupPage() {
               "branch"
             )
             .eq(
-              "exam_type",
-              activeExam.toLowerCase()
-            )
-            .eq(
               "subject_id",
               resolvedSubject.id
             )
@@ -704,6 +685,33 @@ export default function BranchExamGroupPage() {
           throw testsResult.error;
         }
 
+        const sharedBranchResult =
+          await sharedBranchPromise;
+
+        if (
+          sharedBranchResult.error
+        ) {
+          throw sharedBranchResult.error;
+        }
+
+        const sharedBranchTestIds =
+          new Set<string>(
+            (
+              sharedBranchResult.data ??
+              []
+            ).map(
+              (
+                row: {
+                  exam_test_id:
+                    string;
+                }
+              ) =>
+                String(
+                  row.exam_test_id
+                )
+            )
+          );
+
         const normalizedTests: BranchExamTest[] =
           [];
 
@@ -712,20 +720,15 @@ export default function BranchExamGroupPage() {
             testsResult.data ??
             []
         ) {
-          const examType =
-            normalizeExamType(
-              item.exam_type
-            );
-
           if (
-            !examType ||
-            examType !==
-              activeExam
+            !sharedBranchTestIds.has(
+              String(item.id)
+            )
           ) {
             continue;
           }
 
-          if (
+if (
             !item.subject_id ||
             !item.category_id
           ) {
@@ -788,7 +791,7 @@ export default function BranchExamGroupPage() {
               false,
 
             exam_type:
-              examType,
+              activeExam,
           });
         }
 
@@ -1049,7 +1052,6 @@ export default function BranchExamGroupPage() {
         router.push(
           "/sign-in"
         );
-
         return;
       }
 
@@ -1060,81 +1062,14 @@ export default function BranchExamGroupPage() {
       setError("");
 
       try {
-        const {
-          data:
-            sessionData,
-          error:
-            sessionError,
-        } =
-          await supabase.auth.getSession();
-
-        if (
-          sessionError
-        ) {
-          throw sessionError;
-        }
-
-        const accessToken =
-          sessionData.session
-            ?.access_token;
-
-        if (
-          !accessToken
-        ) {
-          throw new Error(
-            "Oturumunuz sona ermiş. Lütfen tekrar giriş yapın."
+        const sessionId =
+          await startExamTestSession(
+            user.id,
+            examTest.id
           );
-        }
-
-        const response =
-          await fetch(
-            "/api/exam-tests/start",
-            {
-              method:
-                "POST",
-
-              headers: {
-                "Content-Type":
-                  "application/json",
-
-                Authorization:
-                  `Bearer ${accessToken}`,
-              },
-
-              body:
-                JSON.stringify({
-                  exam_test_id:
-                    examTest.id,
-                }),
-            }
-          );
-
-        const result =
-          await response
-            .json()
-            .catch(
-              () => null
-            );
-
-        if (
-          !response.ok
-        ) {
-          throw new Error(
-            result?.error ??
-              "Deneme başlatılamadı."
-          );
-        }
-
-        if (
-          !result?.session_id
-        ) {
-          throw new Error(
-            "Deneme oturumu oluşturulamadı."
-          );
-        }
 
         router.push(
-          `/panel/denemeler/${result.session_id}`
+          `/panel/denemeler/${sessionId}`
         );
       } catch (err) {
         console.error(

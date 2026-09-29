@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
 
     <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
@@ -18,7 +18,7 @@
 
         <!-- Android 12+ sistem splash:
              burada yalnız kitap amblemi kullanılır. -->
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/teosfer_splash_icon</item>
 
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
