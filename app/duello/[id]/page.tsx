@@ -1348,7 +1348,7 @@ export default function DuelGamePage() {
 
       submittingRef.current = true;
       isAnsweredRef.current = true;
-      questionAdvanceNotBeforeRef.current = Date.now() + 250;
+      questionAdvanceNotBeforeRef.current = Date.now() + 700;
 
       if (mountedRef.current) {
         setSelectedOption(answer);
@@ -1525,7 +1525,7 @@ export default function DuelGamePage() {
           );
           setSelectedOption(answer);
           setIsAnswered(true);
-          questionAdvanceNotBeforeRef.current = Date.now() + 180;
+          questionAdvanceNotBeforeRef.current = Date.now() + 500;
 
           if (streakQuestionRef.current !== question.question_id) {
             streakQuestionRef.current = question.question_id;
@@ -1635,6 +1635,14 @@ export default function DuelGamePage() {
             }
             return;
           }
+        }
+
+        const submittedQuestionStillVisible =
+          questionsRef.current[currentIndexRef.current]?.question_id ===
+          question.question_id;
+
+        if (!submittedQuestionStillVisible) {
+          return;
         }
 
         if (mountedRef.current) {
@@ -2142,7 +2150,10 @@ export default function DuelGamePage() {
               setTimeLeft(QUESTION_TIME);
             }
 
-            if (questionChanged || becameActive) {
+            if (
+              becameActive ||
+              (questionChanged && !submittingRef.current)
+            ) {
               const moved = await syncToServerQuestion(
                 updatedState.current_question,
                 freshTiming
