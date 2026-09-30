@@ -11,6 +11,8 @@ export type CatalogCategoryRow = {
   slug: string | null;
   scope: string | null;
   exam_type: string | null;
+  subject_id: string | null;
+  parent_category_id: string | null;
   is_active: boolean | null;
   sort_order: number | null;
   selection_mode: string | null;
@@ -43,10 +45,23 @@ const categoryPending =
   >();
 
 export async function getActiveCatalogCategories(
-  scope: CatalogCategoryScope
+  scope: CatalogCategoryScope,
+  subjectId?: string
 ): Promise<CatalogCategoryResult> {
+  if (
+    scope === "branch_test" &&
+    !subjectId
+  ) {
+    return {
+      data: null,
+      error: new Error(
+        "Branş Testi kategorileri için subjectId zorunludur."
+      ),
+    };
+  }
+
   const key =
-    `active-categories:${scope}`;
+    `active-categories:${scope}:${subjectId ?? "all"}`;
 
   const now =
     Date.now();
@@ -70,13 +85,10 @@ export async function getActiveCatalogCategories(
 
   const request =
     (async (): Promise<CatalogCategoryResult> => {
-      const {
-        data,
-        error,
-      } = await supabase
+      const baseQuery = supabase
         .from("test_categories")
         .select(
-          "id, name, slug, scope, exam_type, is_active, sort_order, selection_mode, difficulty, required_tags, easy_percentage, medium_percentage, hard_percentage"
+          "id, name, slug, scope, exam_type, subject_id, parent_category_id, is_active, sort_order, selection_mode, difficulty, required_tags, easy_percentage, medium_percentage, hard_percentage"
         )
         .eq(
           "scope",
@@ -85,7 +97,20 @@ export async function getActiveCatalogCategories(
         .eq(
           "is_active",
           true
-        )
+        );
+
+      const scopedQuery =
+        scope === "branch_test"
+          ? baseQuery.eq(
+              "subject_id",
+              subjectId as string
+            )
+          : baseQuery;
+
+      const {
+        data,
+        error,
+      } = await scopedQuery
         .order(
           "sort_order",
           {

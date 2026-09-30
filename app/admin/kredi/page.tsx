@@ -203,13 +203,6 @@ export default function AdminCreditPage() {
     <main className="min-h-screen bg-[#070a0f] px-4 py-5 text-white sm:px-8 sm:py-6">
       <div className="mx-auto max-w-4xl space-y-4">
         <header>
-          <button
-            type="button"
-            onClick={() => router.push("/admin")}
-            className="mb-3 inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-400 no-underline decoration-transparent transition-colors hover:text-white"
-          >
-            Admin ana sayfasına dön
-          </button>
           <h1 className="text-xl font-bold sm:text-2xl">Kredi Yönetimi</h1>
           <p className="mt-1.5 text-sm text-slate-300">
             Kullanıcıyı e-posta adresi veya adıyla bulup gerekçeli kredi düzeltmesi yapın.

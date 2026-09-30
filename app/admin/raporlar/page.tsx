@@ -2,14 +2,12 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import {
-  ArrowLeft,
   Loader2,
   AlertTriangle,
   CheckCircle2,
   XCircle,
   Clock,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 // @ts-ignore
 import { supabase } from "@/lib/supabaseClient";
@@ -34,7 +32,7 @@ interface ReportRow {
   } | null;
 }
 
-type FilterTab = "pending" | "resolved" | "dismissed" | "all";
+type FilterTab = "pending" | "resolved" | "rejected" | "all";
 
 export default function AdminReportsPage() {
   const router = useRouter();
@@ -74,7 +72,7 @@ export default function AdminReportsPage() {
     );
   }
 
-  const updateStatus = async (id: string, newStatus: "resolved" | "dismissed") => {
+  const updateStatus = async (id: string, newStatus: "resolved" | "rejected") => {
     setUpdatingId(id);
     try {
       const { error } = await supabase
@@ -102,28 +100,19 @@ export default function AdminReportsPage() {
   const counts = {
     pending: reports.filter((r) => normalizedStatus(r.status) === "pending").length,
     resolved: reports.filter((r) => normalizedStatus(r.status) === "resolved").length,
-    dismissed: reports.filter((r) => normalizedStatus(r.status) === "dismissed").length,
+    rejected: reports.filter((r) => normalizedStatus(r.status) === "rejected").length,
   };
 
   const TABS: { id: FilterTab; label: string; count?: number }[] = [
     { id: "pending", label: "Bekleyen", count: counts.pending },
     { id: "resolved", label: "Çözüldü", count: counts.resolved },
-    { id: "dismissed", label: "Reddedildi", count: counts.dismissed },
+    { id: "rejected", label: "Reddedildi", count: counts.rejected },
     { id: "all", label: "Tümü" },
   ];
 
   return (
     <div className="min-h-screen bg-[#070a0f] text-white p-4 sm:p-8">
       <main className="max-w-5xl mx-auto space-y-8">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/admin"
-            className="inline-flex items-center gap-2 text-xs font-bold text-slate-400 hover:text-white bg-slate-900 border border-slate-800 px-3.5 py-2 rounded-xl transition-colors"
-          >
-            <ArrowLeft size={15} /> Soru Yönetimine Dön
-          </Link>
-        </div>
-
         <div className="space-y-2">
           <h1 className="text-3xl font-black">Bildirilen Sorular</h1>
           <p className="text-xs sm:text-sm text-slate-400">
@@ -179,7 +168,7 @@ export default function AdminReportsPage() {
                     >
                       {status === "pending" && <Clock size={11} />}
                       {status === "resolved" && <CheckCircle2 size={11} />}
-                      {status === "dismissed" && <XCircle size={11} />}
+                      {status === "rejected" && <XCircle size={11} />}
                       {status === "pending" ? "Bekliyor" : status === "resolved" ? "Çözüldü" : "Reddedildi"}
                     </span>
                     <span className="text-[10px] text-slate-500">
@@ -218,7 +207,7 @@ export default function AdminReportsPage() {
                       Çözüldü Olarak İşaretle
                     </button>
                     <button
-                      onClick={() => updateStatus(r.id, "dismissed")}
+                      onClick={() => updateStatus(r.id, "rejected")}
                       disabled={updatingId === r.id}
                       className="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center gap-1.5 disabled:opacity-50"
                     >

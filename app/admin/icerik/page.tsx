@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, BarChart3, BookOpen, Boxes, CalendarRange, ClipboardList, FilePlus2, FolderTree, Loader2, RefreshCw, ShieldCheck, UploadCloud } from "lucide-react";
+import { BarChart3, BookOpen, Boxes, CalendarRange, ClipboardList, Coins, Crown, FilePlus2, FolderTree, Loader2, RefreshCw, ShieldCheck, UploadCloud } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 // @ts-ignore
@@ -87,13 +87,14 @@ export default function AdminContentHubPage() {
     { href: "/admin/denemeler", icon: ClipboardList, title: "Deneme ve Testler", text: "Blueprint, branş ve yayınlanmış içerikleri oluşturun.", accent: "emerald" },
     { href: "/admin/raporlar", icon: ShieldCheck, title: "Soru Raporları", text: "Öğrenci bildirimlerini inceleyip soru kalitesini koruyun.", accent: "rose" },
     { href: "/admin/yillar", icon: CalendarRange, title: "Test Erişim Yönetimi", text: "İçerikleri koruyarak yıllık krediyle erişim düzenini kontrol edin.", accent: "violet" },
+    { href: "/admin/kredi", icon: Coins, title: "Kredi Yönetimi", text: "Kullanıcı kredilerini güvenli yönetim akışı üzerinden artırın veya azaltın.", accent: "amber" },
+    { href: "/admin/premium", icon: Crown, title: "Premium Yönetimi", text: "Kullanıcılara Premium üyelik tanımlayın ve mevcut durumlarını yönetin.", accent: "cyan" },
   ];
 
   return (
     <div className="min-h-screen bg-[#070a0f] text-white p-4 sm:p-8">
       <main className="max-w-7xl mx-auto space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link href="/admin" className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-300 hover:text-white"><ArrowLeft size={15} /> Soru Yönetimine Dön</Link>
+        <div className="flex justify-end">
           <button type="button" onClick={loadStats} className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-300 hover:text-white"><RefreshCw size={14} /> Verileri Yenile</button>
         </div>
 

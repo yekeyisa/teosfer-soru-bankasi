@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ShieldCheck, LockKeyhole, BookOpen, Loader2 } from "lucide-react";
+import { ShieldCheck, LockKeyhole, BookOpen, Loader2 } from "lucide-react";
 import { useAuth } from "@/app/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
 
@@ -39,7 +39,6 @@ export default function AccessManagementPage() {
   return (
     <div className="min-h-screen bg-[#070a0f] p-4 text-white sm:p-8">
       <main className="mx-auto max-w-5xl space-y-6">
-        <Link href="/admin/icerik" className="inline-flex items-center gap-2 rounded-xl border border-slate-800 px-4 py-2 text-sm text-slate-300"><ArrowLeft size={16} /> İçerik Merkezine Dön</Link>
         <section className="rounded-3xl border border-[#C1A15D]/20 bg-gradient-to-br from-[#0f2231] to-[#0d111b] p-6 sm:p-9">
           <span className="inline-flex items-center gap-2 text-xs font-bold text-[#C1A15D]"><ShieldCheck size={16} /> TEOSFER ADMIN</span>
           <h1 className="mt-4 text-3xl font-black sm:text-4xl">Test Erişim Yönetimi</h1>

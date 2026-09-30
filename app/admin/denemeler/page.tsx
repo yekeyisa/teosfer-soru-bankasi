@@ -10,7 +10,6 @@ import React, {
 import {
   PlusCircle,
   Trash2,
-  ArrowLeft,
   Search,
   Loader2,
   ChevronDown,
@@ -20,7 +19,6 @@ import {
   Database,
   RefreshCw,
 } from "lucide-react";
-import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/app/context/AuthContext";
 
@@ -4170,17 +4168,6 @@ export default function AdminDenemelerPage() {
   return (
     <div className="min-h-screen bg-[#070a0f] text-white p-4 sm:p-8">
       <main className="max-w-5xl mx-auto space-y-8">
-
-        {/* GERİ */}
-        <div className="flex items-center gap-3">
-          <Link
-            href="/admin"
-            className="inline-flex items-center gap-2 text-xs font-bold text-slate-400 hover:text-white bg-slate-900 border border-slate-800 px-3.5 py-2 rounded-xl transition-colors"
-          >
-            <ArrowLeft size={15} />
-            Soru Yönetimine Dön
-          </Link>
-        </div>
 
         {/* BAŞLIK */}
         <div className="space-y-2">

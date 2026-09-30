@@ -2,14 +2,12 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import {
   ArrowLeft,
   BookOpen,
   ChevronRight,
-  Coins,
   Loader2,
-  X,
 } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
@@ -42,6 +40,7 @@ type TestCategory = {
   slug: string;
   scope: "branch_test";
   exam_type: string | null;
+  parent_category_id: string | null;
   is_active: boolean;
   sort_order: number;
   selection_mode:
@@ -198,10 +197,206 @@ function mixedDistributionLabel(category: TestCategory) {
   return `%${category.easy_percentage} kolay · %${category.medium_percentage} orta · %${category.hard_percentage} zor`;
 }
 
+
+function CategorySymbol({ slug }: { slug: string }) {
+  const svgClass = "h-6 w-6";
+
+  switch (slug) {
+    case "dinler-tarihine-giris-ve-temel-kavramlar":
+      return (
+        <BookOpen
+          size={23}
+          strokeWidth={1.8}
+          aria-hidden="true"
+        />
+      );
+
+    case "yahudilik":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          className={svgClass}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.55"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 3.5 20 17.5H4L12 3.5Z" />
+          <path d="M12 20.5 4 6.5h16L12 20.5Z" />
+        </svg>
+      );
+
+    case "hristiyanlik":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          className={svgClass}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M12 3v18" />
+          <path d="M7.5 8h9" />
+        </svg>
+      );
+
+    case "hint-dinleri":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          className={svgClass}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.45"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 19c-3.8-1.8-5.7-4.4-5.7-7.1 2.6.1 4.6 1.1 5.7 3.1" />
+          <path d="M12 19c3.8-1.8 5.7-4.4 5.7-7.1-2.6.1-4.6 1.1-5.7 3.1" />
+          <path d="M12 19c-1.9-3.1-1.9-6.6 0-10 1.9 3.4 1.9 6.9 0 10Z" />
+          <path d="M5 19h14" />
+        </svg>
+      );
+
+    case "cin-ve-japon-dinleri":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          className={svgClass}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.45"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="9" cy="12" r="5.2" />
+          <path d="M9 6.8c2 1 2 3.2 0 4.2s-2 3.2 0 6.2" />
+          <circle cx="9" cy="9" r=".65" fill="currentColor" stroke="none" />
+          <circle cx="9" cy="15" r=".65" fill="currentColor" stroke="none" />
+          <path d="M16.2 7.5h5" />
+          <path d="M17 9h3.4" />
+          <path d="M17.5 9v8.5" />
+          <path d="M19.9 9v8.5" />
+        </svg>
+      );
+
+    case "iran-kokenli-dinler":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          className={svgClass}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.55"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12.2 3.5c1 3-1.8 4.6-.4 7 1.1-1 1.8-2.1 2-3.4 2.6 2.1 4 4.6 3.3 7.5-.6 2.8-2.7 5-5.6 5.4-3.8.5-7-2.3-7-6 0-2.8 1.7-5.4 4.8-7.5-.2 2 .4 3.5 1.5 4.5.1-2.2.4-4.6 1.4-7.5Z" />
+        </svg>
+      );
+
+    case "sabiilik":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          className={svgClass}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 2.5v19" />
+          <path d="M5.5 7h13" />
+
+          <path d="M6.8 7.2c1.5 1.6 3.2 2.4 5.2 2.4s3.7-.8 5.2-2.4" />
+          <path d="M7.3 7.4v4.5c1.4.9 3 1.3 4.7 1.3s3.3-.4 4.7-1.3V7.4" />
+
+          <path d="M7 6 6.2 4.7" />
+          <path d="M8.7 5.9 8.1 4.2" />
+          <path d="M10.5 5.8 10.1 3.9" />
+          <path d="M13.5 5.8 13.9 3.9" />
+          <path d="M15.3 5.9 15.9 4.2" />
+          <path d="M17 6 17.8 4.7" />
+        </svg>
+      );
+
+    case "geleneksel-yerli-dinler":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          className={svgClass}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="9" r="3" />
+          <path d="M12 2.5v2" />
+          <path d="M5.5 5.5 7 7" />
+          <path d="m17 7 1.5-1.5" />
+          <path d="M3.5 12h2" />
+          <path d="M18.5 12h2" />
+          <path d="M7 20c.8-3.1 2.5-5 5-5s4.2 1.9 5 5" />
+          <path d="M4 21h16" />
+        </svg>
+      );
+
+    case "yeni-dini-hareketler":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          className={svgClass}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.45"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="2.2" />
+          <ellipse cx="12" cy="12" rx="8.5" ry="3.6" />
+          <ellipse
+            cx="12"
+            cy="12"
+            rx="8.5"
+            ry="3.6"
+            transform="rotate(60 12 12)"
+          />
+          <ellipse
+            cx="12"
+            cy="12"
+            rx="8.5"
+            ry="3.6"
+            transform="rotate(120 12 12)"
+          />
+        </svg>
+      );
+
+    default:
+      return (
+        <BookOpen
+          size={23}
+          strokeWidth={1.8}
+          aria-hidden="true"
+        />
+      );
+  }
+}
+
 export default function BranchTestsPage() {
   const params = useParams();
-  const router = useRouter();
-  const { user, session, profile, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
 
   const examType = useMemo<ExamType>(
     () => normalizeSelectedExam(profile?.exam_type) ?? "DHBT",
@@ -213,8 +408,8 @@ export default function BranchTestsPage() {
   const [loading, setLoading] = useState(true);
   const userId = user?.id;
   const accessRevision = useCatalogAccessRefresh(userId);
-  const [startingTestId, setStartingTestId] = useState<string | null>(null);
-  const [pendingPaidTest, setPendingPaidTest] = useState<ExamTest | null>(null);
+
+
   const [error, setError] = useState("");
 
   const slug = useMemo(() => {
@@ -260,7 +455,8 @@ export default function BranchTestsPage() {
       const resolvedSubject = subjectData as SubjectRow;
       const [categoryResult, sharedTestsResult] = await Promise.all([
         getActiveCatalogCategories(
-          "branch_test"
+          "branch_test",
+          resolvedSubject.id
         ),
         getSharedBranchTestIds(userId, examType),
       ]);
@@ -363,28 +559,6 @@ export default function BranchTestsPage() {
     };
   }, [authLoading, branch, slug, accessRevision, loadCatalog]);
 
-  useEffect(() => {
-    if (!pendingPaidTest) {
-      return;
-    }
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !startingTestId) {
-        setPendingPaidTest(null);
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [pendingPaidTest, startingTestId]);
-
   const groupedTests = useMemo(() => {
     const map = new Map<string, ExamTest[]>();
 
@@ -407,89 +581,116 @@ export default function BranchTestsPage() {
     return map;
   }, [categories, tests]);
 
-  const publishedCategories = useMemo(
+  const topLevelCategories = useMemo(
     () =>
       categories.filter(
-        (category) => (groupedTests.get(category.id)?.length ?? 0) > 0
+        (category) => !category.parent_category_id
       ),
-    [categories, groupedTests]
+    [categories]
   );
 
-  const startBranchTest = async (test: ExamTest) => {
-    setError("");
+  const childCategoriesByParent = useMemo(() => {
+    const map = new Map<string, TestCategory[]>();
 
-    if (authLoading) {
-      setError("Oturum bilgisi yükleniyor. Lütfen tekrar deneyin.");
-      return;
-    }
-
-    if (!session?.access_token) {
-      setError("Test başlatmak için giriş yapmanız gerekiyor.");
-      return;
-    }
-
-    setStartingTestId(test.id);
-
-    try {
-      const response = await fetch("/api/exam-tests/start", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
-          exam_test_id: test.id,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          result?.error || "Test başlatılırken bir hata oluştu."
-        );
+    for (const category of categories) {
+      if (!category.parent_category_id) {
+        continue;
       }
 
-      if (!result?.session_id) {
-        throw new Error("Test oturumu oluşturulamadı.");
-      }
+      const current =
+        map.get(category.parent_category_id) ?? [];
 
-      router.push(`/panel/denemeler/${result.session_id}`);
-    } catch (err) {
-      console.error("Branş testi başlatılamadı:", err);
+      current.push(category);
+      map.set(category.parent_category_id, current);
+    }
 
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Test başlatılırken beklenmeyen bir hata oluştu."
+    for (const items of map.values()) {
+      items.sort(
+        (a, b) =>
+          a.sort_order - b.sort_order ||
+          a.name.localeCompare(b.name, "tr")
       );
-    } finally {
-      setStartingTestId(null);
-    }
-  };
-
-  const requestStart = (test: ExamTest) => {
-    if (startingTestId || authLoading) {
-      return;
     }
 
-    if (!test.is_free && !test.is_unlocked && test.credit_cost > 0) {
-      setPendingPaidTest(test);
-      return;
+    return map;
+  }, [categories]);
+
+  function renderCategoryCard(
+    category: TestCategory
+  ): React.ReactNode {
+    const categoryTests =
+      groupedTests.get(category.id) ?? [];
+
+    const childCategories =
+      childCategoriesByParent.get(category.id) ?? [];
+
+    const distribution =
+      mixedDistributionLabel(category);
+
+    if (childCategories.length > 0) {
+      return (
+        <Link
+          key={category.id}
+          href={`/panel/brans-testleri/${slug}/${category.slug}`}
+          aria-label={`${category.name} alt kategorilerini a\u00e7`}
+          className="group flex min-h-[82px] w-full items-center gap-3 rounded-[18px] border border-slate-100/90 bg-white p-3.5 shadow-[0_3px_12px_-4px_rgba(15,23,42,0.07)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 dark:border-white/[0.07] dark:bg-[var(--ts-surface)] dark:hover:bg-[var(--ts-surface-soft)]"
+        >
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] border border-[#2464D8]/10 bg-[#EDF4FC] text-[#2464D8] dark:border-[#74A2F2]/10 dark:bg-[#2464D8]/15 dark:text-[#74A2F2]">
+            <CategorySymbol slug={category.slug} />
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[14px] font-extrabold leading-[1.3] tracking-[-0.015em] text-[var(--ts-text)]">
+              {category.name}
+            </h3>
+
+            <p className="mt-1 text-[11px] leading-4 text-[var(--ts-text-secondary)]">
+              {childCategories.length} alt kategori
+            </p>
+          </div>
+
+          <ChevronRight
+            size={18}
+            strokeWidth={1.9}
+            className="shrink-0 text-[#8090A3] transition-transform group-hover:translate-x-0.5 dark:text-slate-500"
+            aria-hidden="true"
+          />
+        </Link>
+      );
     }
 
-    void startBranchTest(test);
-  };
+    return (
+      <Link
+        key={category.id}
+        href={`/panel/brans-testleri/${encodeURIComponent(
+          slug
+        )}/${encodeURIComponent(
+          category.slug
+        )}`}
+        aria-label={category.name}
+        className="group flex min-h-[82px] w-full items-center gap-3 rounded-[18px] border border-slate-100/90 bg-white p-3.5 shadow-[0_3px_12px_-4px_rgba(15,23,42,0.07)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 dark:border-white/[0.07] dark:bg-[var(--ts-surface)] dark:hover:bg-[var(--ts-surface-soft)]"
+      >
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] border border-[#2464D8]/10 bg-[#EDF4FC] text-[#2464D8] dark:border-[#74A2F2]/10 dark:bg-[#2464D8]/15 dark:text-[#74A2F2]">
+          <CategorySymbol
+            slug={category.slug}
+          />
+        </div>
 
-  const confirmPaidStart = () => {
-    if (!pendingPaidTest || startingTestId) {
-      return;
-    }
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[14px] font-extrabold leading-[1.3] tracking-[-0.015em] text-[var(--ts-text)]">
+            {category.name}
+          </h3>
+        </div>
 
-    const test = pendingPaidTest;
-    setPendingPaidTest(null);
-    void startBranchTest(test);
-  };
+        <ChevronRight
+          size={18}
+          strokeWidth={1.9}
+          aria-hidden="true"
+          className="shrink-0 text-[#8090A3] transition-transform group-hover:translate-x-0.5 dark:text-slate-500"
+        />
+      </Link>
+    );
+  }
 
   if (!branch) {
     return (
@@ -572,7 +773,7 @@ export default function BranchTestsPage() {
                 Branş testleri yükleniyor…
               </div>
             </div>
-          ) : publishedCategories.length === 0 ? (
+          ) : categories.length === 0 ? (
             <div className="mt-3 rounded-[16px] border border-slate-100/90 bg-white px-4 py-8 text-center shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] dark:border-white/[0.07] dark:bg-[var(--ts-surface)]">
               <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#EDF4FC] text-[#2464D8]">
                 <BookOpen size={18} strokeWidth={1.8} aria-hidden="true" />
@@ -587,196 +788,15 @@ export default function BranchTestsPage() {
               </p>
             </div>
           ) : (
-            <div className="mt-5 space-y-5">
-              {publishedCategories.map((category) => {
-                const categoryTests = groupedTests.get(category.id) ?? [];
-                const distribution = mixedDistributionLabel(category);
-
-                return (
-                  <section key={category.id} aria-labelledby={`category-${category.id}`}>
-                    <div className="flex items-start justify-between gap-3 px-1">
-                      <div className="min-w-0">
-                        <h3
-                          id={`category-${category.id}`}
-                          className="truncate text-[14px] font-bold tracking-[-0.01em] text-[#40566F] dark:text-slate-300"
-                        >
-                          {category.name}
-                        </h3>
-
-                        {distribution ? (
-                          <p className="mt-1 truncate text-[11px] leading-4 text-[var(--ts-text-secondary)]">
-                            {distribution}
-                          </p>
-                        ) : null}
-                      </div>
-
-                      <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[var(--ts-text-secondary)]">
-                        {categoryTests.length} test
-                      </span>
-                    </div>
-
-                    <div className="mt-2.5 space-y-2.5">
-                      {categoryTests.map((test) => {
-                        const starting = startingTestId === test.id;
-                        const lockedPaid =
-                          !test.is_free &&
-                          !test.is_unlocked &&
-                          test.credit_cost > 0;
-
-                        const statusLabel = test.is_free
-                          ? "Ücretsiz"
-                          : test.is_unlocked
-                            ? "Açıldı"
-                            : `${test.credit_cost} kredi`;
-
-                        const actionLabel = test.is_unlocked
-                          ? "Tekrar çöz"
-                          : lockedPaid
-                            ? "Aç"
-                            : "Başla";
-
-                        const statusClass = test.is_free
-                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
-                          : test.is_unlocked
-                            ? "bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300"
-                            : "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300";
-
-                        return (
-                          <button
-                            key={test.id}
-                            type="button"
-                            onClick={() => requestStart(test)}
-                            disabled={startingTestId !== null || authLoading}
-                            aria-label={`${test.title || `Test ${test.test_no}`}. ${statusLabel}. ${actionLabel}.`}
-                            className="group flex min-h-[78px] w-full items-center gap-3 rounded-[16px] border border-slate-100/90 bg-white px-3.5 py-2.5 text-left shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/[0.07] dark:bg-[var(--ts-surface)] dark:hover:bg-[var(--ts-surface-soft)]"
-                          >
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EDF4FC] text-[11px] font-extrabold tabular-nums text-[#2464D8] dark:bg-[#2464D8]/15 dark:text-[#74A2F2]">
-                              {String(test.test_no).padStart(2, "0")}
-                            </div>
-
-                            <div className="min-w-0 flex-1">
-                              <h4 className="truncate text-[14px] font-bold leading-tight tracking-[-0.012em] text-[var(--ts-text)]">
-                                {test.title || `Test ${test.test_no}`}
-                              </h4>
-
-                              <p className="mt-1 truncate text-[11px] leading-[1.35] text-[var(--ts-text-secondary)]">
-                                Test {test.test_no} · {category.name}
-                              </p>
-                            </div>
-
-                            <div className="shrink-0 text-right">
-                              <span
-                                className={[
-                                  "inline-flex rounded-md px-2 py-1 text-[10px] font-bold leading-none",
-                                  statusClass,
-                                ].join(" ")}
-                              >
-                                {statusLabel}
-                              </span>
-
-                            </div>
-
-                            {starting ? (
-                              <Loader2
-                                size={16}
-                                className="shrink-0 animate-spin text-[#2464D8]"
-                                aria-hidden="true"
-                              />
-                            ) : (
-                              <ChevronRight
-                                size={17}
-                                strokeWidth={1.9}
-                                className="shrink-0 text-[#8090A3] transition-transform group-hover:translate-x-0.5 dark:text-slate-500"
-                                aria-hidden="true"
-                              />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </section>
-                );
-              })}
+            <div className="mt-2.5 space-y-2.5">
+              {topLevelCategories.map((category) =>
+                renderCategoryCard(category)
+              )}
             </div>
           )}
         </section>
       </div>
 
-      {pendingPaidTest ? (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-950/35 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-[2px] sm:items-center sm:py-6">
-          <button
-            type="button"
-            aria-label="Kapat"
-            className="absolute inset-0"
-            onClick={() => {
-              if (!startingTestId) {
-                setPendingPaidTest(null);
-              }
-            }}
-          />
-
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="paid-test-title"
-            className="relative w-full max-w-md rounded-[22px] border border-slate-200/80 bg-white p-5 shadow-[0_24px_70px_-30px_rgba(15,23,42,0.45)] dark:border-white/[0.08] dark:bg-[#111923]"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
-                <Coins size={20} strokeWidth={1.8} aria-hidden="true" />
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setPendingPaidTest(null)}
-                disabled={startingTestId !== null}
-                aria-label="Kapat"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--ts-text-secondary)] transition-colors hover:bg-[var(--ts-surface-soft)] disabled:opacity-50"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
-
-            <h2
-              id="paid-test-title"
-              className="mt-4 text-[18px] font-extrabold tracking-[-0.025em] text-[var(--ts-text)]"
-            >
-              {pendingPaidTest.credit_cost} kredi ile testi aç?
-            </h2>
-
-            <p className="mt-2 text-[13px] leading-5 text-[var(--ts-text-secondary)]">
-              Bu test henüz hesabında açık değil. Onayladığında sunucu kredi bakiyeni kontrol eder ve erişimi güvenli şekilde açar.
-            </p>
-
-            <div className="mt-4 rounded-xl bg-[#F7F9FC] px-3 py-2.5 text-[12px] font-semibold text-[var(--ts-text-secondary)] dark:bg-white/[0.04]">
-              Test: <span className="font-bold text-[var(--ts-text)]">{pendingPaidTest.title || `Test ${pendingPaidTest.test_no}`}</span>
-            </div>
-
-            <div className="mt-5 grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setPendingPaidTest(null)}
-                disabled={startingTestId !== null}
-                className="h-11 rounded-xl border border-slate-200 bg-white text-[13px] font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-200"
-              >
-                Vazgeç
-              </button>
-
-              <button
-                type="button"
-                onClick={confirmPaidStart}
-                disabled={startingTestId !== null}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0B5A86] px-3 text-[13px] font-bold text-white transition-colors hover:bg-[#084C72] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {startingTestId ? (
-                  <Loader2 size={15} className="animate-spin" />
-                ) : null}
-                {pendingPaidTest.credit_cost} kredi ile aç
-              </button>
-            </div>
-          </section>
-        </div>
-      ) : null}
     </>
   );
 }

@@ -80,10 +80,6 @@ export default function AdminPremiumPage() {
     <main className="min-h-screen bg-[#070a0f] px-4 py-5 text-white sm:px-8 sm:py-6">
       <div className="mx-auto max-w-4xl space-y-4">
         <header>
-          <button type="button" onClick={() => router.push("/admin")}
-            className="mb-3 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-400 hover:text-white">
-            Admin ana sayfasına dön
-          </button>
           <h1 className="text-xl font-bold sm:text-2xl">Premium Yönetimi</h1>
           <p className="mt-1.5 text-sm text-slate-300">Kullanıcıya gerekçeli, otomatik yenilenmeyen premium üyelik tanımlayın. Ödeme kaydı oluşturulmaz.</p>
         </header>

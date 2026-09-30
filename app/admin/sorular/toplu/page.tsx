@@ -7,9 +7,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import Link from "next/link";
 import {
-  ArrowLeft,
   CheckCircle2,
   FileJson,
   FileUp,
@@ -1343,14 +1341,6 @@ export default function TopluSoruYuklePage() {
       <div className="mx-auto max-w-7xl px-6 py-8">
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <Link
-              href="/admin/sorular"
-              className="mb-4 inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Soru Havuzuna Dön
-            </Link>
-
             <h1 className="text-2xl font-bold">
               Toplu Soru Yükleme
             </h1>
