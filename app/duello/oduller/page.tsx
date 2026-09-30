@@ -254,7 +254,7 @@ export default function DuelloOdullerPage() {
                 ascending: false,
               }
             )
-            .limit(10);
+            .limit(7);
 
         if (rewardError) {
           throw rewardError;
