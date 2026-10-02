@@ -1,10 +1,8 @@
 "use client";
 
 import {
-  useCallback,
   useEffect,
   useMemo,
-  useState,
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,8 +18,8 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
-import { supabase } from "@/lib/supabaseClient";
-import { getActiveCatalogCategories } from "@/lib/catalogStaticCache";
+import { useCatalogAccessRefresh } from "@/lib/useCatalogAccessRefresh";
+import { useCatalogSnapshot } from "@/lib/useCatalogSnapshot";
 
 type ExamType =
   | "dkab"
@@ -249,164 +247,46 @@ export default function GeneralExamsPage() {
     loading: authLoading,
   } = useAuth();
 
-  const [categories, setCategories] =
-    useState<TestCategory[]>([]);
-
-  const [tests, setTests] =
-    useState<GeneralExamTest[]>([]);
-
-  const [loading, setLoading] =
-    useState(true);
-
-  const [error, setError] =
-    useState("");
-
   const activeExam =
     normalizeExamType(
       profile?.exam_type
     ) ?? "dhbt";
 
   const userId =
-    user?.id ?? null;
+    user?.id;
 
-  const loadData =
-    useCallback(async () => {
-      if (!userId) {
-        return;
-      }
+  const accessRevision =
+    useCatalogAccessRefresh(userId);
 
-      setLoading(true);
-      setError("");
+  const catalogQuery =
+    useCatalogSnapshot({
+      userId,
+      scope: "general_exam",
+      examType: activeExam,
+      subjectSlug: null,
+      accessRevision,
+      enabled:
+        !authLoading &&
+        Boolean(userId),
+    });
 
-      try {
-        const [
-          testsResult,
-          categoriesResult,
-        ] = await Promise.all([
-          supabase
-            .from("exam_tests")
-            .select(
-              "id, test_no, title, category_id, exam_type, test_type, is_active"
-            )
-            .eq(
-              "is_active",
-              true
-            )
-            .eq(
-              "test_type",
-              "blueprint"
-            )
-            .eq(
-              "exam_type",
-              activeExam
-            )
-            .order(
-              "test_no",
-              {
-                ascending: true,
-              }
-            ),
-
-          getActiveCatalogCategories(
-            "general_exam"
-          ),
-        ]);
-
-        if (
-          testsResult.error
-        ) {
-          throw testsResult.error;
-        }
-
-        if (
-          categoriesResult.error
-        ) {
-          throw categoriesResult.error;
-        }
-
-        const normalizedTests: GeneralExamTest[] =
-          [];
-
-        for (
-          const item of
-            testsResult.data ?? []
-        ) {
-          const examType =
-            normalizeExamType(
-              item.exam_type
-            );
-
-          if (
-            !examType ||
-            examType !== activeExam
-          ) {
-            continue;
-          }
-
-          normalizedTests.push({
-            id: String(
-              item.id
-            ),
-            test_no:
-              Number(
-                item.test_no ??
-                  0
-              ),
-            title:
-              item.title ??
-              "Genel Deneme",
-            category_id:
-              item.category_id ??
-              null,
-            exam_type:
-              examType,
-          });
-        }
-
-        const normalizedCategories: TestCategory[] =
-          [];
-
-        for (
-          const item of
-            categoriesResult.data ?? []
-        ) {
-          const scope =
-            String(
-              item.scope ?? ""
-            ).trim();
-
-          if (
-            scope !==
-            "general_exam"
-          ) {
-            continue;
-          }
-
-          const categoryExam =
-            normalizeExamType(
-              item.exam_type
-            );
-
-          if (
-            item.exam_type &&
-            categoryExam !==
-              activeExam
-          ) {
-            continue;
-          }
-
-          normalizedCategories.push({
-            id: String(
-              item.id
-            ),
+  const categories =
+    useMemo<TestCategory[]>(
+      () =>
+        (
+          catalogQuery.data?.categories ??
+          []
+        ).map(
+          (item) => ({
+            id:
+              String(item.id),
             name:
               item.name ??
               "Kategori",
             slug:
-              item.slug ??
-              "",
+              item.slug ?? "",
             scope:
-              "general_exam",
+              "general_exam" as const,
             exam_type:
               item.exam_type ??
               null,
@@ -417,39 +297,67 @@ export default function GeneralExamsPage() {
             sort_order:
               Number(
                 item.sort_order ??
-                  0
+                0
               ),
-          });
-        }
+          })
+        ),
+      [
+        catalogQuery.data?.categories,
+      ]
+    );
 
-        setTests(
-          normalizedTests
-        );
+  const tests =
+    useMemo<GeneralExamTest[]>(
+      () =>
+        (
+          catalogQuery.data?.tests ??
+          []
+        )
+          .map(
+            (item) => ({
+              id:
+                String(item.id),
+              test_no:
+                Number(
+                  item.test_no
+                ),
+              title:
+                item.title ??
+                "Genel Deneme",
+              category_id:
+                item.category_id
+                  ? String(
+                      item.category_id
+                    )
+                  : null,
+              exam_type:
+                activeExam,
+            })
+          )
+          .filter(
+            (item) =>
+              Number.isFinite(
+                item.test_no
+              ) &&
+              item.test_no > 0
+          ),
+      [
+        activeExam,
+        catalogQuery.data?.tests,
+      ]
+    );
 
-        setCategories(
-          normalizedCategories
-        );
-      } catch (err) {
-        console.error(
-          "Genel denemeler yüklenemedi:",
-          err
-        );
+  const loading =
+    !authLoading &&
+    Boolean(userId) &&
+    catalogQuery.isPending;
 
-        setTests([]);
-        setCategories([]);
-
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Genel denemeler yüklenirken bir hata oluştu."
-        );
-      } finally {
-        setLoading(false);
-      }
-    }, [
-      activeExam,
-      userId,
-    ]);
+  const error =
+    catalogQuery.error instanceof Error
+      ? catalogQuery.error.message
+      : catalogQuery.error
+        ? "Genel denemeler yüklenirken bir hata oluştu."
+        : "";
 
   useEffect(() => {
     if (authLoading) {
@@ -460,13 +368,9 @@ export default function GeneralExamsPage() {
       router.push(
         "/sign-in"
       );
-      return;
     }
-
-    void loadData();
   }, [
     authLoading,
-    loadData,
     router,
     userId,
   ]);

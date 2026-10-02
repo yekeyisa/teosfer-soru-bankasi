@@ -6,6 +6,7 @@ import { ArrowLeft, BarChart3 } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
+import { withQuestionSubjects } from "@/lib/question-subjects";
 import { canonicalSubjectDisplayName } from "@/lib/exams";
 
 type ExamType = "DKAB" | "DHBT" | "MBSTS";
@@ -132,15 +133,12 @@ export default function BranslarAnalizPage() {
       try {
         setLoading(true);
 
-        const { data: results, error } = await supabase
+        const { data: rawSubjectRows, error } = await supabase
           .from("user_performance")
           .select(`
             question_id,
             is_correct,
-            source_type,
-            questions (
-              subject
-            )
+            source_type
           `)
           .eq("user_id", userId)
           .eq("exam_type", examType);
@@ -148,6 +146,8 @@ export default function BranslarAnalizPage() {
         if (error) {
           throw error;
         }
+
+        const results = await withQuestionSubjects(rawSubjectRows ?? []);
 
         const topicStats: Record<
           string,

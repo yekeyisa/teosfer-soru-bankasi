@@ -14,6 +14,7 @@ import { useAuth } from "@/app/context/AuthContext";
 import { TeosferShieldIcon } from "@/components/icons/TeosferIcons";
 import { examBranchName } from "@/lib/exams";
 import { supabase } from "@/lib/supabaseClient";
+import { withQuestionSubjects } from "@/lib/question-subjects";
 
 type ExamType =
   | "DKAB"
@@ -134,12 +135,12 @@ export default function WeakBranchesCard() {
          * invalid branch analytics.
          */
         const {
-          data: perfData,
+          data: rawSubjectRows,
           error: perfError,
         } = await supabase
           .from("user_performance")
           .select(
-            "is_correct, questions(subject)"
+            "is_correct, question_id"
           )
           .eq(
             "user_id",
@@ -153,6 +154,8 @@ export default function WeakBranchesCard() {
         if (perfError) {
           throw perfError;
         }
+
+        const perfData = await withQuestionSubjects(rawSubjectRows ?? []);
 
         if (!cancelled) {
           setRows(

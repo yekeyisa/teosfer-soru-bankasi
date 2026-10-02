@@ -6,6 +6,7 @@ import React, {
   useEffect,
   useState,
   useCallback,
+  useRef,
 } from "react";
 
 import type {
@@ -70,6 +71,16 @@ export function AuthProvider({
 
   const [loading, setLoading] =
     useState(true);
+  const activeUserIdRef = useRef<string | null>(null);
+  const profileRequestRef = useRef(0);
+
+  const setActiveUser = useCallback((userId: string | null) => {
+    if (activeUserIdRef.current !== userId) {
+      activeUserIdRef.current = userId;
+      profileRequestRef.current += 1;
+      setProfile(null);
+    }
+  }, []);
 
   const syncPremiumStatus = useCallback(async () => {
     try {
@@ -87,6 +98,11 @@ export function AuthProvider({
   const loadProfile = useCallback(async (
     userId: string
   ) => {
+    if (activeUserIdRef.current !== userId) {
+      return false;
+    }
+
+    const requestId = ++profileRequestRef.current;
     try {
       const {
         data,
@@ -96,6 +112,13 @@ export function AuthProvider({
         .select("*")
         .eq("id", userId)
         .single();
+
+      if (
+        activeUserIdRef.current !== userId ||
+        profileRequestRef.current !== requestId
+      ) {
+        return false;
+      }
 
       if (error) {
         console.error(
@@ -126,7 +149,7 @@ export function AuthProvider({
   ) => {
     const loaded = await loadProfile(userId);
 
-    if (!loaded) {
+    if (!loaded || activeUserIdRef.current !== userId) {
       return;
     }
 
@@ -135,13 +158,19 @@ export function AuthProvider({
      * açılmasını bekletmez.
      */
     void (async () => {
+      if (activeUserIdRef.current !== userId) {
+        return;
+      }
       await syncPremiumStatus();
-      await loadProfile(userId);
+      if (activeUserIdRef.current === userId) {
+        await loadProfile(userId);
+      }
     })();
   }, [loadProfile, syncPremiumStatus]);
 
   useEffect(() => {
     let mounted = true;
+    let authEventObserved = false;
 
     /*
      * getSession() and onAuthStateChange can report the same user
@@ -190,7 +219,7 @@ export function AuthProvider({
         } =
           await supabase.auth.getSession();
 
-        if (!mounted) {
+        if (!mounted || authEventObserved) {
           return;
         }
 
@@ -200,6 +229,7 @@ export function AuthProvider({
             error
           );
 
+          setActiveUser(null);
           setSession(null);
           setUser(null);
           setProfile(null);
@@ -210,6 +240,7 @@ export function AuthProvider({
         const currentSession =
           data?.session ?? null;
 
+        setActiveUser(currentSession?.user.id ?? null);
         setSession(currentSession);
 
         setUser(
@@ -229,7 +260,7 @@ export function AuthProvider({
           setProfile(null);
         }
       } catch (error) {
-        if (!mounted) {
+        if (!mounted || authEventObserved) {
           return;
         }
 
@@ -238,6 +269,7 @@ export function AuthProvider({
           error
         );
 
+        setActiveUser(null);
         setSession(null);
         setUser(null);
         setProfile(null);
@@ -262,6 +294,8 @@ export function AuthProvider({
             return;
           }
 
+          authEventObserved = true;
+          setActiveUser(newSession?.user.id ?? null);
           setSession(newSession);
 
           setUser(
@@ -291,9 +325,11 @@ export function AuthProvider({
 
     return () => {
       mounted = false;
+      activeUserIdRef.current = null;
+      profileRequestRef.current += 1;
       subscription.unsubscribe();
     };
-  }, [fetchProfile]);
+  }, [fetchProfile, setActiveUser]);
 
   const refreshProfileUserId = user?.id;
 
@@ -326,6 +362,7 @@ export function AuthProvider({
        * Önce client auth state kesin olarak temizlenir,
        * sonra tam sayfa navigasyonu yapılır.
        */
+      setActiveUser(null);
       setSession(null);
       setUser(null);
       setProfile(null);

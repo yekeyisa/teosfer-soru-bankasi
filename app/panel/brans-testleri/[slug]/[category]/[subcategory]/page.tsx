@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -16,12 +11,8 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
-import { supabase } from "@/lib/supabaseClient";
-import { getSharedBranchTestIds } from "@/lib/catalogUserCache";
-import {
-  getActiveCatalogCategories,
-  getActiveSubjectBySlug,
-} from "@/lib/catalogStaticCache";
+import { useCatalogAccessRefresh } from "@/lib/useCatalogAccessRefresh";
+import { useCatalogSnapshot } from "@/lib/useCatalogSnapshot";
 
 type ExamType =
   | "DKAB"
@@ -198,252 +189,123 @@ export default function BranchTestSubcategoryPage() {
     [params]
   );
 
-  const [
-    parentCategory,
-    setParentCategory,
-  ] = useState<TestCategory | null>(
-    null
+  const accessRevision =
+    useCatalogAccessRefresh(userId);
+
+  const catalogQuery = useCatalogSnapshot({
+    userId,
+    scope: "branch_test",
+    examType,
+    subjectSlug: branchSlug || null,
+    accessRevision,
+    enabled:
+      !authLoading &&
+      Boolean(branchSlug) &&
+      Boolean(categorySlug) &&
+      Boolean(subcategorySlug),
+  });
+
+  const allCategories = useMemo(
+    () =>
+      (catalogQuery.data?.categories ??
+        []) as TestCategory[],
+    [catalogQuery.data?.categories]
   );
 
-  const [
-    subcategory,
-    setSubcategory,
-  ] = useState<TestCategory | null>(
-    null
+  const parentCategory = useMemo(
+    () =>
+      allCategories.find(
+        (item) =>
+          !item.parent_category_id &&
+          item.slug === categorySlug
+      ) ?? null,
+    [allCategories, categorySlug]
   );
 
-  const [tests, setTests] =
-    useState<ExamTest[]>([]);
-
-  const [loading, setLoading] =
-    useState(true);
-
-  const [error, setError] =
-    useState("");
-
-  const loadCatalog =
-    useCallback(async () => {
-      if (
-        !branchSlug ||
-        !categorySlug ||
-        !subcategorySlug
-      ) {
-        setLoading(false);
-        return;
-      }
-
-      setLoading(true);
-      setError("");
-
-      try {
-        const subjectResult =
-          await getActiveSubjectBySlug(
-            branchSlug
-          );
-
-        if (subjectResult.error) {
-          throw subjectResult.error;
-        }
-
-        if (!subjectResult.data) {
-          throw new Error(
-            "Bran\u015f bulunamad\u0131."
-          );
-        }
-
-        const categoryResult =
-          await getActiveCatalogCategories(
-            "branch_test",
-            subjectResult.data.id
-          );
-
-        if (categoryResult.error) {
-          throw categoryResult.error;
-        }
-
-        const allCategories =
-          (categoryResult.data ??
-            []) as TestCategory[];
-
-        const parent =
-          allCategories.find(
-            (item) =>
-              !item.parent_category_id &&
-              item.slug ===
-                categorySlug
-          );
-
-        if (!parent) {
-          throw new Error(
-            "Ana kategori bulunamad\u0131."
-          );
-        }
-
-        const child =
-          allCategories.find(
+  const subcategory = useMemo(
+    () =>
+      parentCategory
+        ? allCategories.find(
             (item) =>
               item.parent_category_id ===
-                parent.id &&
+                parentCategory.id &&
               item.slug ===
                 subcategorySlug
-          );
-
-        if (!child) {
-          throw new Error(
-            "Alt kategori bulunamad\u0131."
-          );
-        }
-
-        setParentCategory(parent);
-        setSubcategory(child);
-
-        const sharedResult =
-          await getSharedBranchTestIds(
-            userId,
-            examType
-          );
-
-        if (sharedResult.error) {
-          throw sharedResult.error;
-        }
-
-        const sharedIds =
-          new Set(
-            (
-              sharedResult.data ?? []
-            ).map(
-              (row: {
-                exam_test_id: string;
-              }) =>
-                String(
-                  row.exam_test_id
-                )
-            )
-          );
-
-        if (sharedIds.size === 0) {
-          setTests([]);
-          return;
-        }
-
-        const {
-          data: testData,
-          error: testError,
-        } = await supabase
-          .from("exam_tests")
-          .select(
-            "id, test_no, title, category_id"
-          )
-          .eq(
-            "test_type",
-            "branch"
-          )
-          .eq(
-            "is_active",
-            true
-          )
-          .eq(
-            "subject_id",
-            subjectResult.data.id
-          )
-          .eq(
-            "category_id",
-            child.id
-          )
-          .order(
-            "test_no",
-            {
-              ascending: true,
-            }
-          );
-
-        if (testError) {
-          throw testError;
-        }
-
-        const normalizedTests:
-          ExamTest[] = [];
-
-        for (
-          const item of
-            testData ?? []
-        ) {
-          if (
-            !sharedIds.has(
-              String(item.id)
-            )
-          ) {
-            continue;
-          }
-
-          const testNo =
-            Number(
-              item.test_no ?? 0
-            );
-
-          if (
-            !Number.isFinite(
-              testNo
-            ) ||
-            testNo <= 0
-          ) {
-            continue;
-          }
-
-          normalizedTests.push({
-            id: String(item.id),
-            test_no: testNo,
-            title:
-              item.title ??
-              `Test ${testNo}`,
-            category_id:
-              item.category_id
-                ? String(
-                    item.category_id
-                  )
-                : null,
-          });
-        }
-
-        setTests(
-          normalizedTests
-        );
-      } catch (err) {
-        console.error(
-          "Brans testi gruplari yuklenemedi:",
-          err
-        );
-
-        setParentCategory(null);
-        setSubcategory(null);
-        setTests([]);
-
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Test gruplar\u0131 y\u00fcklenirken beklenmeyen bir hata olu\u015ftu."
-        );
-      } finally {
-        setLoading(false);
-      }
-    }, [
-      branchSlug,
-      categorySlug,
+          ) ?? null
+        : null,
+    [
+      allCategories,
+      parentCategory,
       subcategorySlug,
-      examType,
-      userId,
-    ]);
+    ]
+  );
 
-  useEffect(() => {
-    if (authLoading) {
-      return;
-    }
+  const tests = useMemo<ExamTest[]>(
+    () =>
+      subcategory
+        ? (
+            catalogQuery.data?.tests ??
+            []
+          )
+            .filter(
+              (test) =>
+                test.category_id ===
+                subcategory.id
+            )
+            .map((test) => ({
+              id: String(test.id),
+              test_no:
+                Number(test.test_no),
+              title:
+                test.title ??
+                `Test ${test.test_no}`,
+              category_id:
+                test.category_id
+                  ? String(
+                      test.category_id
+                    )
+                  : null,
+            }))
+            .filter(
+              (test) =>
+                Number.isFinite(
+                  test.test_no
+                ) &&
+                test.test_no > 0
+            )
+            .sort(
+              (a, b) =>
+                a.test_no -
+                b.test_no
+            )
+        : [],
+    [
+      catalogQuery.data?.tests,
+      subcategory,
+    ]
+  );
 
-    void loadCatalog();
-  }, [
-    authLoading,
-    loadCatalog,
-  ]);
+  const loading =
+    !authLoading &&
+    Boolean(userId) &&
+    Boolean(branchSlug) &&
+    Boolean(categorySlug) &&
+    Boolean(subcategorySlug) &&
+    catalogQuery.isPending;
+
+  const error =
+    catalogQuery.error instanceof Error
+      ? catalogQuery.error.message
+      : catalogQuery.error
+        ? "Test grupları yüklenirken beklenmeyen bir hata oluştu."
+        : catalogQuery.data &&
+            !parentCategory
+          ? "Ana kategori bulunamad?."
+          : catalogQuery.data &&
+              parentCategory &&
+              !subcategory
+            ? "Alt kategori bulunamad?."
+            : "";
 
   const groups =
     useMemo(() => {

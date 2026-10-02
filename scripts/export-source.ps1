@@ -3,6 +3,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$archiveStarted = $false
 
 $repoRoot = (
   git rev-parse --show-toplevel 2>$null
@@ -66,6 +67,7 @@ try {
   Write-Host $commit
   Write-Host ""
 
+  $archiveStarted = $true
   git archive `
     --format=zip `
     --output="$outputFullPath" `
@@ -139,6 +141,7 @@ try {
 }
 catch {
   if (
+    $archiveStarted -and
     $outputFullPath -and
     (Test-Path $outputFullPath)
   ) {

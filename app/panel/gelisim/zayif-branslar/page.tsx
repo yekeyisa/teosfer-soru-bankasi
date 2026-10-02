@@ -15,6 +15,7 @@ import {
 
 import { useAuth } from "@/app/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
+import { withQuestionSubjects } from "@/lib/question-subjects";
 import { canonicalSubjectDisplayName } from "@/lib/exams";
 
 type ExamType = "DKAB" | "DHBT" | "MBSTS";
@@ -172,13 +173,11 @@ export default function ZayifBranslarPage() {
       try {
         setLoading(true);
 
-        const { data, error } = await supabase
+        const { data: rawSubjectRows, error } = await supabase
           .from("user_performance")
           .select(`
             is_correct,
-            questions (
-              subject
-            )
+            question_id
           `)
           .eq("user_id", userId)
           .eq("exam_type", activeExamType);
@@ -186,6 +185,8 @@ export default function ZayifBranslarPage() {
         if (error) {
           throw error;
         }
+
+        const data = await withQuestionSubjects(rawSubjectRows ?? []);
 
         if (!cancelled) {
           setRows((data ?? []) as PerformanceRow[]);

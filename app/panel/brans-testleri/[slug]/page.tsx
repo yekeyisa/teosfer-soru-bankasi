@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -11,12 +11,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
-import { supabase } from "@/lib/supabaseClient";
-import { getSharedBranchTestIds } from "@/lib/catalogUserCache";
-import {
-  getActiveCatalogCategories,
-  getActiveSubjectBySlug,
-} from "@/lib/catalogStaticCache";
+import { useCatalogSnapshot } from "@/lib/useCatalogSnapshot";
 import { useCatalogAccessRefresh } from "@/lib/useCatalogAccessRefresh";
 import { examBranches } from "@/lib/exams";
 
@@ -403,14 +398,8 @@ export default function BranchTestsPage() {
     [profile?.exam_type]
   );
 
-  const [categories, setCategories] = useState<TestCategory[]>([]);
-  const [tests, setTests] = useState<ExamTest[]>([]);
-  const [loading, setLoading] = useState(true);
   const userId = user?.id;
   const accessRevision = useCatalogAccessRefresh(userId);
-
-
-  const [error, setError] = useState("");
 
   const slug = useMemo(() => {
     const value = params?.slug;
@@ -430,134 +419,37 @@ export default function BranchTestsPage() {
     [slug, examType]
   );
 
-  const loadCatalog = useCallback(async () => {
-    if (!branch) return;
+  const catalogQuery = useCatalogSnapshot({
+    userId,
+    scope: "branch_test",
+    examType,
+    subjectSlug: branch?.slug ?? null,
+    accessRevision,
+    enabled:
+      !authLoading &&
+      Boolean(branch),
+  });
 
-    setLoading(true);
-    setError("");
+  const categories =
+    (catalogQuery.data?.categories ??
+      []) as TestCategory[];
 
-    try {
-      const {
-        data: subjectData,
-        error: subjectError,
-      } = await getActiveSubjectBySlug(
-        branch.slug
-      );
+  const tests =
+    (catalogQuery.data?.tests ??
+      []) as ExamTest[];
 
-      if (subjectError) {
-        throw subjectError;
-      }
+  const loading =
+    !authLoading &&
+    Boolean(userId) &&
+    Boolean(branch) &&
+    catalogQuery.isPending;
 
-      if (!subjectData) {
-        throw new Error("Bu branş sistemde bulunamadı.");
-      }
-
-      const resolvedSubject = subjectData as SubjectRow;
-      const [categoryResult, sharedTestsResult] = await Promise.all([
-        getActiveCatalogCategories(
-          "branch_test",
-          resolvedSubject.id
-        ),
-        getSharedBranchTestIds(userId, examType),
-      ]);
-
-      if (categoryResult.error) {
-        throw categoryResult.error;
-      }
-
-      if (sharedTestsResult.error) {
-        throw sharedTestsResult.error;
-      }
-
-      const availableCategories = (categoryResult.data ?? []) as TestCategory[];
-      const sharedTestIds = new Set(
-        (sharedTestsResult.data ?? []).map(
-          (row: { exam_test_id: string }) => String(row.exam_test_id)
-        )
-      );
-
-      setCategories(availableCategories);
-
-      if (availableCategories.length === 0 || sharedTestIds.size === 0) {
-        setTests([]);
-        return;
-      }
-
-      const categoryIds = availableCategories.map((category) => category.id);
-
-      const { data: testData, error: testError } = await supabase
-        .from("exam_tests")
-        .select(
-          "id, test_no, title, is_active, is_free, credit_cost, test_type, exam_type, subject_id, category_id"
-        )
-        .eq("test_type", "branch")
-        .eq("is_active", true)
-        .eq("subject_id", resolvedSubject.id)
-        .in("category_id", categoryIds)
-        .order("test_no", { ascending: true });
-
-      if (testError) {
-        throw testError;
-      }
-
-      const normalizedTests = (testData ?? [])
-        .filter((test) => sharedTestIds.has(test.id))
-        .map((test) => ({
-          ...(test as ExamTest),
-          is_unlocked: false,
-        }));
-
-      const testIds = normalizedTests.map((test) => test.id);
-
-      if (userId && testIds.length > 0) {
-        const { data: unlockRows, error: unlockError } = await supabase
-          .from("current_catalog_test_unlocks")
-          .select("exam_test_id")
-          .eq("user_id", userId)
-          .in("exam_test_id", testIds);
-
-        if (unlockError) {
-          throw unlockError;
-        }
-
-        const unlockedIds = new Set(
-          (unlockRows ?? []).map((row) => String(row.exam_test_id))
-        );
-
-        for (const test of normalizedTests) {
-          test.is_unlocked = unlockedIds.has(test.id);
-        }
-      }
-
-      setTests(normalizedTests);
-    } catch (err) {
-      console.error("Branş testleri yüklenemedi:", err);
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Branş testleri yüklenirken beklenmeyen bir hata oluştu."
-      );
-
-      setTests([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [branch, examType, userId]);
-
-  useEffect(() => {
-    if (authLoading || !branch || !slug) {
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      void loadCatalog();
-    }, 0);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [authLoading, branch, slug, accessRevision, loadCatalog]);
+  const error =
+    catalogQuery.error instanceof Error
+      ? catalogQuery.error.message
+      : catalogQuery.error
+        ? "Branş testleri yüklenirken beklenmeyen bir hata oluştu."
+        : "";
 
   const groupedTests = useMemo(() => {
     const map = new Map<string, ExamTest[]>();

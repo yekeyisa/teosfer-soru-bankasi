@@ -9,6 +9,7 @@ import "./globals.css";
 
 import { AuthProvider } from "./context/AuthContext";
 import { ExamProvider } from "./context/ExamContext";
+import QueryProvider from "./QueryProvider";
 
 import AndroidBackButtonController from "@/components/mobile/AndroidBackButtonController";
 import { CreditProvider } from "@/components/credit-context";
@@ -82,15 +83,17 @@ export default function RootLayout({
           dark:text-slate-100
         `}
       >
-        <AuthProvider>
-          <ExamProvider>
-            <CreditProvider>
-              <AndroidBackButtonController />
-              {children}
-              <MobileBottomNav />
-            </CreditProvider>
-          </ExamProvider>
-        </AuthProvider>
+        <QueryProvider>
+          <AuthProvider>
+            <ExamProvider>
+              <CreditProvider>
+                <AndroidBackButtonController />
+                {children}
+                <MobileBottomNav />
+              </CreditProvider>
+            </ExamProvider>
+          </AuthProvider>
+        </QueryProvider>
       </body>
     </html>
   );

@@ -1,10 +1,8 @@
 "use client";
 
 import {
-  useCallback,
   useEffect,
   useMemo,
-  useState,
 } from "react";
 import Link from "next/link";
 import {
@@ -19,8 +17,8 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
-import { supabase } from "@/lib/supabaseClient";
-import { getActiveCatalogCategories } from "@/lib/catalogStaticCache";
+import { useCatalogAccessRefresh } from "@/lib/useCatalogAccessRefresh";
+import { useCatalogSnapshot } from "@/lib/useCatalogSnapshot";
 
 type ExamType =
   | "dkab"
@@ -239,34 +237,13 @@ export default function GeneralExamCategoryPage() {
     loading: authLoading,
   } = useAuth();
 
-  const [category, setCategory] =
-    useState<GeneralCategory | null>(
-      null
-    );
-
-  const [tests, setTests] =
-    useState<GeneralExamTest[]>([]);
-
-  const [
-    completedExamTestIds,
-    setCompletedExamTestIds,
-  ] = useState<Set<string>>(
-    new Set()
-  );
-
-  const [loading, setLoading] =
-    useState(true);
-
-  const [error, setError] =
-    useState("");
-
   const activeExam =
     normalizeExamType(
       profile?.exam_type
     ) ?? "dhbt";
 
   const userId =
-    user?.id ?? null;
+    user?.id;
 
   const rawCategoryParam =
     useMemo(() => {
@@ -291,100 +268,33 @@ export default function GeneralExamCategoryPage() {
       params,
     ]);
 
-  const loadData =
-    useCallback(async () => {
-      if (
-        !userId ||
-        !rawCategoryParam
-      ) {
-        return;
-      }
+  const accessRevision =
+    useCatalogAccessRefresh(userId);
 
-      setLoading(true);
-      setError("");
+  const catalogQuery =
+    useCatalogSnapshot({
+      userId,
+      scope: "general_exam",
+      examType: activeExam,
+      subjectSlug: null,
+      accessRevision,
+      enabled:
+        !authLoading &&
+        Boolean(rawCategoryParam),
+    });
 
-      try {
-        const {
-          data: categoryRows,
-          error: categoryError,
-        } = await getActiveCatalogCategories(
-          "general_exam"
-        );
-
-        if (
-          categoryError
-        ) {
-          throw categoryError;
-        }
-
-        let resolvedCategory:
-          | GeneralCategory
-          | null = null;
-
-        for (
-          const item of
-            categoryRows ?? []
-        ) {
-          const categoryExam =
-            normalizeExamType(
-              item.exam_type
-            );
-
-          if (
-            item.exam_type &&
-            categoryExam !==
-              activeExam
-          ) {
-            continue;
-          }
-
-          const id =
-            String(
-              item.id
-            );
-
-          const slug =
-            String(
-              item.slug ?? ""
-            ).trim();
-
-          if (
-            rawCategoryParam !==
-              id &&
-            rawCategoryParam !==
-              slug
-          ) {
-            continue;
-          }
-
-          resolvedCategory = {
-            id,
-            name:
-              item.name ??
-              "Kategori",
-            slug,
-            exam_type:
-              item.exam_type ??
-              null,
-            sort_order:
-              Number(
-                item.sort_order ??
-                  0
-              ),
-          };
-
-          break;
-        }
-
+  const category =
+    useMemo<GeneralCategory | null>(
+      () => {
         if (
           rawCategoryParam ===
           "legacy"
         ) {
-          resolvedCategory = {
+          return {
             id:
               "__legacy__",
             name:
-              "Diğer",
+              "Di?er",
             slug:
               "legacy",
             exam_type:
@@ -394,242 +304,143 @@ export default function GeneralExamCategoryPage() {
           };
         }
 
-        if (
-          !resolvedCategory
-        ) {
-          throw new Error(
-            "Deneme kategorisi bulunamadı."
+        const item =
+          (
+            catalogQuery.data?.categories ??
+            []
+          ).find(
+            (value) =>
+              rawCategoryParam ===
+                String(value.id) ||
+              rawCategoryParam ===
+                String(
+                  value.slug ?? ""
+                ).trim()
           );
+
+        if (!item) {
+          return null;
         }
 
-        let testsQuery =
-          supabase
-            .from(
-              "exam_tests"
-            )
-            .select(
-              "id, test_no, title, category_id, exam_type, test_type, is_active"
-            )
-            .eq(
-              "is_active",
-              true
-            )
-            .eq(
-              "test_type",
-              "blueprint"
-            )
-            .eq(
-              "exam_type",
-              activeExam
-            )
-            .order(
-              "test_no",
-              {
-                ascending: true,
-              }
-            );
-
-        if (
-          resolvedCategory.id ===
-          "__legacy__"
-        ) {
-          testsQuery =
-            testsQuery.is(
-              "category_id",
-              null
-            );
-        } else {
-          testsQuery =
-            testsQuery.eq(
-              "category_id",
-              resolvedCategory.id
-            );
-        }
-
-        const testsResult =
-          await testsQuery;
-
-        if (
-          testsResult.error
-        ) {
-          throw testsResult.error;
-        }
-
-        const normalizedTests: GeneralExamTest[] =
-          [];
-
-        for (
-          const item of
-            testsResult.data ?? []
-        ) {
-          const examType =
-            normalizeExamType(
-              item.exam_type
-            );
-
-          if (
-            !examType ||
-            examType !==
-              activeExam
-          ) {
-            continue;
-          }
-
-          const testNo =
+        return {
+          id:
+            String(item.id),
+          name:
+            item.name ??
+            "Kategori",
+          slug:
+            item.slug ?? "",
+          exam_type:
+            item.exam_type ??
+            null,
+          sort_order:
             Number(
-              item.test_no ??
-                0
-            );
+              item.sort_order ??
+              0
+            ),
+        };
+      },
+      [
+        activeExam,
+        catalogQuery.data?.categories,
+        rawCategoryParam,
+      ]
+    );
 
-          if (
-            !Number.isFinite(
-              testNo
-            ) ||
-            testNo <= 0
-          ) {
-            continue;
-          }
-
-          normalizedTests.push({
-            id:
-              String(
-                item.id
-              ),
-            test_no:
-              testNo,
-            title:
-              item.title ??
-              `Deneme ${testNo}`,
-            category_id:
-              item.category_id ??
-              null,
-            exam_type:
-              examType,
-          });
+  const tests =
+    useMemo<GeneralExamTest[]>(
+      () => {
+        if (!category) {
+          return [];
         }
 
-        /*
-         * Genel deneme kataloglarında aynı blueprint birden fazla exam_tests
-         * kaydında kullanılabilir. Bu nedenle blueprint_id ile tamamlanma
-         * takibi yapmak, bir denemeyi çözünce aynı blueprint'e bağlı başka
-         * katalog denemelerini de yanlışlıkla tamamlanmış gösterebilir.
-         *
-         * generate_exam_test_session() oturuma exam_test_id yazdığı için
-         * tamamlanma takibi doğrudan exam_tests.id üzerinden yapılır.
-         */
-        const examTestIds =
-          normalizedTests.map(
-            (test) =>
-              test.id
+        return (
+          catalogQuery.data?.tests ??
+          []
+        )
+          .filter((item) =>
+            category.id ===
+            "__legacy__"
+              ? !item.category_id
+              : item.category_id ===
+                category.id
+          )
+          .map(
+            (item) => ({
+              id:
+                String(item.id),
+              test_no:
+                Number(
+                  item.test_no
+                ),
+              title:
+                item.title ??
+                `Deneme ${item.test_no}`,
+              category_id:
+                item.category_id
+                  ? String(
+                      item.category_id
+                    )
+                  : null,
+              exam_type:
+                activeExam,
+            })
+          )
+          .filter(
+            (item) =>
+              Number.isFinite(
+                item.test_no
+              ) &&
+              item.test_no > 0
           );
+      },
+      [
+        activeExam,
+        catalogQuery.data?.tests,
+        category,
+      ]
+    );
 
-        const completedIds =
-          new Set<string>();
-
-        if (
-          examTestIds.length >
-          0
-        ) {
-          const {
-            data: historyRows,
-            error: historyError,
-          } = await supabase
-            .from(
-              "test_sessions"
+  const completedExamTestIds =
+    useMemo(
+      () =>
+        new Set(
+          (
+            catalogQuery.data?.tests ??
+            []
+          )
+            .filter(
+              (item) =>
+                item.is_completed
             )
-            .select(
-              "exam_test_id, status, session_type"
+            .map(
+              (item) =>
+                String(item.id)
             )
-            .eq(
-              "user_id",
-              userId
-            )
-            .eq(
-              "session_type",
-              "exam"
-            )
-            .eq(
-              "status",
-              "completed"
-            )
-            .in(
-              "exam_test_id",
-              examTestIds
-            );
+        ),
+      [
+        catalogQuery.data?.tests,
+      ]
+    );
 
-          if (
-            historyError
-          ) {
-            throw historyError;
-          }
+  const loading =
+    !authLoading &&
+    Boolean(userId) &&
+    Boolean(rawCategoryParam) &&
+    catalogQuery.isPending;
 
-          for (
-            const item of
-              historyRows ?? []
-          ) {
-            if (
-              item.status !==
-                "completed" ||
-              item.session_type !==
-                "exam" ||
-              !item.exam_test_id
-            ) {
-              continue;
-            }
-
-            completedIds.add(
-              String(
-                item.exam_test_id
-              )
-            );
-          }
-        }
-
-        setCategory(
-          resolvedCategory
-        );
-
-        setTests(
-          normalizedTests
-        );
-
-        setCompletedExamTestIds(
-          completedIds
-        );
-      } catch (err) {
-        console.error(
-          "Genel deneme kategorisi yüklenemedi:",
-          err
-        );
-
-        setCategory(
-          null
-        );
-
-        setTests([]);
-
-        setCompletedExamTestIds(
-          new Set()
-        );
-
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Denemeler yüklenirken bir hata oluştu."
-        );
-      } finally {
-        setLoading(false);
-      }
-    }, [
-      activeExam,
-      rawCategoryParam,
-      userId,
-    ]);
+  const error =
+    catalogQuery.error instanceof Error
+      ? catalogQuery.error.message
+      : catalogQuery.error
+        ? "Denemeler yüklenirken bir hata oluştu."
+        : catalogQuery.data &&
+            !category
+          ? "Deneme kategorisi bulunamad?."
+          : "";
 
   useEffect(() => {
-    if (
-      authLoading
-    ) {
+    if (authLoading) {
       return;
     }
 
@@ -637,13 +448,9 @@ export default function GeneralExamCategoryPage() {
       router.push(
         "/sign-in"
       );
-      return;
     }
-
-    void loadData();
   }, [
     authLoading,
-    loadData,
     router,
     userId,
   ]);

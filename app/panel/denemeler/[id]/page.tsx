@@ -37,6 +37,7 @@ type Question = {
   question_id: string;
   order_no: number;
   selected_option: string | null;
+  solution_revealed?: boolean;
   is_correct?: boolean | null;
   question: {
     id: string;
@@ -230,6 +231,7 @@ export default function DenemeDetailPage() {
   const searchParams = useSearchParams();
   const { session: authSession, loading: authLoading } = useAuth();
   const accessToken = authSession?.access_token ?? null;
+  const authenticatedUserId = authSession?.user?.id ?? null;
 
   const [testSession, setTestSession] = useState<TestSession | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -267,6 +269,8 @@ export default function DenemeDetailPage() {
   const pendingSaveCountRef = useRef(0);
   const answerSaveChainsRef = useRef<Record<string, Promise<void>>>({});
   const answerSaveVersionRef = useRef<Record<string, number>>({});
+  const confirmedAnswersRef = useRef<Record<string, string>>({});
+  const failedAnswerIdsRef = useRef<Set<string>>(new Set());
   const completingRef = useRef(false);
 
   /*
@@ -662,6 +666,7 @@ export default function DenemeDetailPage() {
         !accessToken ||
         completingRef.current ||
         sessionStatus !== "in_progress" ||
+        currentQuestion.solution_revealed === true ||
         Boolean(solutions[currentQuestion.question_id])
       ) {
         return;
@@ -670,7 +675,6 @@ export default function DenemeDetailPage() {
       setError("");
 
       const questionId = currentQuestion.question_id;
-      const previousAnswer = answers[questionId] ?? null;
       const version = (answerSaveVersionRef.current[questionId] ?? 0) + 1;
       answerSaveVersionRef.current[questionId] = version;
 
@@ -724,6 +728,10 @@ export default function DenemeDetailPage() {
             throw new Error(result?.error || "Cevap kaydedilemedi.");
           }
 
+          // Only an acknowledged response becomes the rollback baseline.
+          confirmedAnswersRef.current[questionId] = optionKey;
+          failedAnswerIdsRef.current.delete(questionId);
+
           if (result?.session) {
             setTestSession((previous) =>
               previous
@@ -736,6 +744,7 @@ export default function DenemeDetailPage() {
           }
         })
         .catch((err) => {
+          failedAnswerIdsRef.current.add(questionId);
           /*
            * Aynı soru için daha yeni bir seçim yapılmışsa eski isteğin hatası
            * yeni cevabı geri alamaz. Son seçim başarısızsa yalnız o optimistik
@@ -746,10 +755,11 @@ export default function DenemeDetailPage() {
               if (previous[questionId] !== optionKey) return previous;
 
               const next = { ...previous };
-              if (previousAnswer === null) {
+              const confirmedAnswer = confirmedAnswersRef.current[questionId];
+              if (confirmedAnswer === undefined) {
                 delete next[questionId];
               } else {
-                next[questionId] = previousAnswer;
+                next[questionId] = confirmedAnswer;
               }
               return next;
             });
@@ -769,7 +779,6 @@ export default function DenemeDetailPage() {
       answerSaveChainsRef.current[questionId] = task;
     },
     [
-      answers,
       accessToken,
       currentQuestion,
       sessionId,
@@ -809,6 +818,11 @@ export default function DenemeDetailPage() {
           explanation: result?.explanation ?? null,
         },
       }));
+      setQuestions((previous) => previous.map((item) =>
+        item.question_id === questionId
+          ? { ...item, solution_revealed: true }
+          : item
+      ));
     } catch (err) {
       setSolutionError(err instanceof Error ? err.message : "Çözüm yüklenemedi.");
     } finally {
@@ -884,6 +898,16 @@ export default function DenemeDetailPage() {
           if (pendingSaveCountRef.current > 0) {
             throw new Error("Son cevabın kaydı henüz tamamlanmadı. Lütfen birkaç saniye sonra tekrar dene.");
           }
+        }
+
+        // On manual finish, a settled but failed save still needs a retry.
+        // At timeout the test must close using the server's saved answers;
+        // expired sessions can no longer accept a retry.
+        if (reason === "manual" && failedAnswerIdsRef.current.size > 0) {
+          throw new Error(
+            `${failedAnswerIdsRef.current.size} sorunun cevabı kaydedilemedi. ` +
+            "Bitirmeden önce bu soruları yeniden işaretleyip kaydedilmesini bekle."
+          );
         }
 
         const response = await fetch(
@@ -1273,7 +1297,7 @@ export default function DenemeDetailPage() {
    * Testi yükle.
    */
   useEffect(() => {
-    if (!accessToken || !sessionId) {
+    if (!authenticatedUserId || !sessionId) {
       return;
     }
 
@@ -1370,6 +1394,8 @@ export default function DenemeDetailPage() {
 
         setTestSession(mergedSession);
         setQuestions(loadedQuestions);
+        confirmedAnswersRef.current = { ...savedAnswers };
+        failedAnswerIdsRef.current.clear();
         setAnswers(savedAnswers);
 
         if (String(mergedSession?.status ?? "").toLowerCase() === "completed") {
@@ -1443,7 +1469,7 @@ export default function DenemeDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [accessToken, sessionId, sessionReloadKey]);
+  }, [authenticatedUserId, sessionId, sessionReloadKey]);
 
   /*
    * UI aktif süre göstergesi.
@@ -2385,6 +2411,7 @@ export default function DenemeDetailPage() {
                   locked={
                     completing ||
                     testSession.status !== "in_progress" ||
+                    currentQuestion?.solution_revealed === true ||
                     Boolean(currentQuestion && solutions[currentQuestion.question_id])
                   }
                   onSelect={(key) => saveAnswer(key)}
@@ -2402,7 +2429,7 @@ export default function DenemeDetailPage() {
                     className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[var(--ts-brand)]/25 bg-[var(--ts-brand-soft)] px-4 text-sm font-bold text-[var(--ts-brand-strong)] transition-colors hover:border-[var(--ts-brand)]/40 hover:bg-[var(--ts-brand-soft)]/80 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <Lightbulb size={17} aria-hidden="true" />
-                    {solutionLoading ? "Çözüm yükleniyor..." : "Çözümü Gör"}
+                    {solutionLoading ? "Çözüm yükleniyor..." : currentQuestion?.solution_revealed ? "Çözümü Tekrar Gör" : "Çözümü Gör"}
                   </button>
                 </div>
               ) : null}

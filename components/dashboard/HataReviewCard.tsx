@@ -12,6 +12,7 @@ import { ChevronRight } from "lucide-react";
 import { useAuth } from "@/app/context/AuthContext";
 import { TeosferReviewIcon } from "@/components/icons/TeosferIcons";
 import { supabase } from "@/lib/supabaseClient";
+import { withQuestionSubjects } from "@/lib/question-subjects";
 
 type ExamType =
   | "DKAB"
@@ -183,7 +184,7 @@ export default function HataReviewCard() {
           getNextIstanbulMidnightIso();
 
         const {
-          data,
+          data: rawSubjectRows,
           error,
           count,
         } = await supabase
@@ -192,9 +193,7 @@ export default function HataReviewCard() {
             `
               id,
               stage,
-              questions (
-                subject
-              )
+              question_id
             `,
             {
               count: "exact",
@@ -227,6 +226,8 @@ export default function HataReviewCard() {
         if (error) {
           throw error;
         }
+
+        const data = await withQuestionSubjects(rawSubjectRows ?? []);
 
         const normalized =
           (

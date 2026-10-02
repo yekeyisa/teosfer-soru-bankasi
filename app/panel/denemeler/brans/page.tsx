@@ -1,10 +1,8 @@
 "use client";
 
 import {
-  useCallback,
   useEffect,
   useMemo,
-  useState,
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -31,9 +29,8 @@ import {
   Users,
 } from "lucide-react";
 import { useAuth } from "@/app/context/AuthContext";
-import { supabase } from "@/lib/supabaseClient";
-import { getSharedBranchTestIds } from "@/lib/catalogUserCache";
-import { getActiveCatalogCategories } from "@/lib/catalogStaticCache";
+import { useCatalogAccessRefresh } from "@/lib/useCatalogAccessRefresh";
+import { useCatalogSnapshot } from "@/lib/useCatalogSnapshot";
 import {
   examBranchDisplayName,
   examBranches,
@@ -339,275 +336,92 @@ export default function BranchExamsPage() {
     loading: authLoading,
   } = useAuth();
 
-  const [tests, setTests] =
-    useState<BranchExamTest[]>([]);
-
-  const [subjects, setSubjects] =
-    useState<SubjectRow[]>([]);
-
-  const [loading, setLoading] =
-    useState(true);
-
-  const [error, setError] =
-    useState("");
-
   const activeExam =
     normalizeExamType(
       profile?.exam_type
     ) ?? "DHBT";
 
   const userId =
-    user?.id ?? null;
+    user?.id;
 
-  const loadData =
-    useCallback(async () => {
-      if (!userId) {
-        return;
-      }
+  const accessRevision =
+    useCatalogAccessRefresh(userId);
 
-      setLoading(true);
-      setError("");
+  const catalogQuery =
+    useCatalogSnapshot({
+      userId,
+      scope: "branch_exam",
+      examType: activeExam,
+      subjectSlug: null,
+      accessRevision,
+      enabled:
+        !authLoading &&
+        Boolean(userId),
+    });
 
-      try {
-
-        const sharedBranchPromise =
-          Promise.resolve(
-            getSharedBranchTestIds(userId, activeExam)
-          );
-
-        const [
-          testsResult,
-          categoriesResult,
-        ] = await Promise.all([
-          supabase
-            .from("exam_tests")
-            .select(
-              "id, subject_id, category_id, exam_type, test_type, is_active"
-            )
-            .eq(
-              "is_active",
-              true
-            )
-            .eq(
-              "test_type",
-              "branch"
-            ),
-
-          getActiveCatalogCategories(
-            "branch_exam"
-          ),
-        ]);
-
-        if (
-          testsResult.error
-        ) {
-          throw testsResult.error;
-        }
-
-        if (
-          categoriesResult.error
-        ) {
-          throw categoriesResult.error;
-        }
-
-        /*
-         * exam_tests.test_type = "branch" değeri hem Branş Denemeleri
-         * hem de Branş Testleri tarafından kullanılabilir.
-         *
-         * Bu ekran yalnız branch_exam kategorilerine ait denemeleri
-         * göstermelidir; ayrım test_categories.scope üzerinden yapılır.
-         */
-        const branchExamCategoryIds =
-          new Set<string>();
-
-        for (
-          const category of
-            categoriesResult.data ?? []
-        ) {
-          const scope =
-            String(
-              category.scope ?? ""
-            ).trim();
-
-          if (
-            scope !==
-            "branch_exam"
-          ) {
-            continue;
-          }
-
-          const categoryExam =
-            normalizeExamType(
-              category.exam_type
-            );
-
-          if (
-            category.exam_type &&
-            categoryExam !==
-              activeExam
-          ) {
-            continue;
-          }
-
-          branchExamCategoryIds.add(
-            String(
-              category.id
-            )
-          );
-        }
-
-        const sharedBranchResult =
-          await sharedBranchPromise;
-
-        if (
-          sharedBranchResult.error
-        ) {
-          throw sharedBranchResult.error;
-        }
-
-        const sharedBranchTestIds =
-          new Set<string>(
-            (
-              sharedBranchResult.data ??
-              []
-            ).map(
-              (
-                row: {
-                  exam_test_id:
-                    string;
-                }
-              ) =>
-                String(
-                  row.exam_test_id
-                )
-            )
-          );
-
-        const normalizedTests: BranchExamTest[] =
-          [];
-
-        for (
-          const item of
-            testsResult.data ?? []
-        ) {
-          if (
-            !sharedBranchTestIds.has(
-              String(item.id)
-            )
-          ) {
-            continue;
-          }
-
-          if (
-            !item.subject_id ||
-            !item.category_id
-          ) {
-            continue;
-          }
-
-          const categoryId =
-            String(
-              item.category_id
-            );
-
-          if (
-            !branchExamCategoryIds.has(
-              categoryId
-            )
-          ) {
-            continue;
-          }
-
-          normalizedTests.push({
-            id: String(
-              item.id
-            ),
+  const tests =
+    useMemo<BranchExamTest[]>(
+      () =>
+        (
+          catalogQuery.data?.tests ??
+          []
+        )
+          .filter(
+            (test) =>
+              Boolean(
+                test.subject_id
+              ) &&
+              Boolean(
+                test.category_id
+              )
+          )
+          .map((test) => ({
+            id: String(test.id),
             subject_id:
               String(
-                item.subject_id
+                test.subject_id
               ),
             category_id:
-              categoryId,
-          });
-        }
+              test.category_id
+                ? String(
+                    test.category_id
+                  )
+                : null,
+          })),
+      [catalogQuery.data?.tests]
+    );
 
-        const subjectIds =
-          Array.from(
-            new Set(
-              normalizedTests.map(
-                (test) =>
-                  test.subject_id
-              )
-            )
-          );
-
-        const normalizedSubjects: SubjectRow[] =
-          [];
-
-        if (
-          subjectIds.length > 0
-        ) {
-          const subjectsResult =
-            await supabase
-              .from("subjects")
-              .select(
-                "id, name"
-              )
-              .in(
-                "id",
-                subjectIds
-              );
-
-          if (
-            subjectsResult.error
-          ) {
-            throw subjectsResult.error;
-          }
-
-          for (
-            const subject of
-              subjectsResult.data ??
-              []
-          ) {
-            normalizedSubjects.push({
-              id: String(
+  const subjects =
+    useMemo<SubjectRow[]>(
+      () =>
+        (
+          catalogQuery.data?.subjects ??
+          []
+        ).map(
+          (subject) => ({
+            id:
+              String(
                 subject.id
               ),
-              name:
-                subject.name ??
-                "Branş",
-            });
-          }
-        }
+            name:
+              subject.name ??
+              "Branş",
+          })
+        ),
+      [catalogQuery.data?.subjects]
+    );
 
-        setTests(
-          normalizedTests
-        );
+  const loading =
+    !authLoading &&
+    Boolean(userId) &&
+    catalogQuery.isPending;
 
-        setSubjects(
-          normalizedSubjects
-        );
-      } catch (err) {
-        console.error(
-          "Branş denemeleri yüklenemedi:",
-          err
-        );
-
-        setTests([]);
-        setSubjects([]);
-
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Branş denemeleri yüklenirken bir hata oluştu."
-        );
-      } finally {
-        setLoading(false);
-      }
-    }, [
-      activeExam,
-      userId,
-    ]);
+  const error =
+    catalogQuery.error instanceof Error
+      ? catalogQuery.error.message
+      : catalogQuery.error
+        ? "Branş denemeleri yüklenirken bir hata oluştu."
+        : "";
 
   useEffect(() => {
     if (authLoading) {
@@ -618,13 +432,9 @@ export default function BranchExamsPage() {
       router.push(
         "/sign-in"
       );
-      return;
     }
-
-    void loadData();
   }, [
     authLoading,
-    loadData,
     router,
     userId,
   ]);

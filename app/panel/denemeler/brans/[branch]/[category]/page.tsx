@@ -1,10 +1,8 @@
 "use client";
 
 import {
-  useCallback,
   useEffect,
   useMemo,
-  useState,
 } from "react";
 import Link from "next/link";
 import {
@@ -19,12 +17,8 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
-import { supabase } from "@/lib/supabaseClient";
-import { getSharedBranchTestIds } from "@/lib/catalogUserCache";
-import {
-  getActiveCatalogCategories,
-  getActiveSubjectBySlug,
-} from "@/lib/catalogStaticCache";
+import { useCatalogAccessRefresh } from "@/lib/useCatalogAccessRefresh";
+import { useCatalogSnapshot } from "@/lib/useCatalogSnapshot";
 import { examBranches } from "@/lib/exams";
 
 type ExamType =
@@ -247,39 +241,13 @@ export default function BranchExamCategoryGroupPage() {
     loading: authLoading,
   } = useAuth();
 
-  const [subject, setSubject] =
-    useState<SubjectRow | null>(
-      null
-    );
-
-  const [category, setCategory] =
-    useState<BranchExamCategory | null>(
-      null
-    );
-
-  const [tests, setTests] =
-    useState<BranchExamTest[]>([]);
-
-  const [
-    completedExamTestIds,
-    setCompletedExamTestIds,
-  ] = useState<Set<string>>(
-    new Set()
-  );
-
-  const [loading, setLoading] =
-    useState(true);
-
-  const [error, setError] =
-    useState("");
-
   const activeExam =
     normalizeExamType(
       profile?.exam_type
     ) ?? "DHBT";
 
   const userId =
-    user?.id ?? null;
+    user?.id;
 
   const branchSlug =
     useMemo(() => {
@@ -343,416 +311,183 @@ export default function BranchExamCategoryGroupPage() {
       branchSlug,
     ]);
 
-  const loadData =
-    useCallback(async () => {
-      if (
-        !userId ||
-        !branchSlug ||
-        !categoryParam
-      ) {
-        return;
-      }
+  const accessRevision =
+    useCatalogAccessRefresh(userId);
 
-      if (!branch) {
-        setLoading(false);
-
-        setError(
-          "Bu sınav için geçerli bir branş bulunamadı."
-        );
-
-        return;
-      }
-
-      setLoading(true);
-      setError("");
-
-      try {
-
-        const sharedBranchPromise =
-          Promise.resolve(
-            getSharedBranchTestIds(userId, activeExam)
-          );
-
-        const {
-          data: subjectData,
-          error: subjectError,
-        } = await getActiveSubjectBySlug(
-          branch.slug
-        );
-
-        if (
-          subjectError
-        ) {
-          throw subjectError;
-        }
-
-        if (
-          !subjectData
-        ) {
-          throw new Error(
-            "Bu branş sistemde bulunamadı."
-          );
-        }
-
-        const resolvedSubject: SubjectRow =
-          {
-            id: String(
-              subjectData.id
-            ),
-
-            name:
-              subjectData.name ??
-              branch.name,
-
-            slug:
-              subjectData.slug ??
-              branch.slug,
-          };
-
-        const {
-          data: categoryRows,
-          error: categoryError,
-        } = await getActiveCatalogCategories(
-          "branch_exam"
-        );
-
-        if (
-          categoryError
-        ) {
-          throw categoryError;
-        }
-
-        let resolvedCategory:
-          | BranchExamCategory
-          | null = null;
-
-        for (
-          const item of
-            categoryRows ?? []
-        ) {
-          const categoryExam =
-            normalizeExamType(
-              item.exam_type
-            );
-
-          if (
-            item.exam_type &&
-            categoryExam !==
-              activeExam
-          ) {
-            continue;
-          }
-
-          const id =
-            String(
-              item.id
-            );
-
-          const slug =
-            String(
-              item.slug ?? ""
-            ).trim();
-
-          if (
-            categoryParam !==
-              id &&
-            categoryParam !==
-              slug
-          ) {
-            continue;
-          }
-
-          resolvedCategory = {
-            id,
-
-            name:
-              item.name ??
-              "Kategori",
-
-            slug,
-
-            exam_type:
-              item.exam_type ??
-              null,
-          };
-
-          break;
-        }
-
-        if (
-          !resolvedCategory
-        ) {
-          throw new Error(
-            "Deneme türü bulunamadı."
-          );
-        }
-
-        const testsResult =
-          await supabase
-            .from(
-              "exam_tests"
-            )
-            .select(
-              "id, test_no, title, subject_id, category_id, exam_type, test_type, is_active"
-            )
-            .eq(
-              "is_active",
-              true
-            )
-            .eq(
-              "test_type",
-              "branch"
-            )
-            .eq(
-              "subject_id",
-              resolvedSubject.id
-            )
-            .eq(
-              "category_id",
-              resolvedCategory.id
-            )
-            .order(
-              "test_no",
-              {
-                ascending:
-                  true,
-              }
-            );
-
-        if (
-          testsResult.error
-        ) {
-          throw testsResult.error;
-        }
-
-        const sharedBranchResult =
-          await sharedBranchPromise;
-
-        if (
-          sharedBranchResult.error
-        ) {
-          throw sharedBranchResult.error;
-        }
-
-        const sharedBranchTestIds =
-          new Set<string>(
-            (
-              sharedBranchResult.data ??
-              []
-            ).map(
-              (
-                row: {
-                  exam_test_id:
-                    string;
-                }
-              ) =>
-                String(
-                  row.exam_test_id
-                )
-            )
-          );
-
-        const normalizedTests: BranchExamTest[] =
-          [];
-
-        for (
-          const item of
-            testsResult.data ??
-            []
-        ) {
-          if (
-            !sharedBranchTestIds.has(
-              String(item.id)
-            )
-          ) {
-            continue;
-          }
-
-          if (
-            !item.subject_id ||
-            !item.category_id
-          ) {
-            continue;
-          }
-
-          const testNo =
-            Number(
-              item.test_no ??
-                0
-            );
-
-          if (
-            !Number.isFinite(
-              testNo
-            ) ||
-            testNo <= 0
-          ) {
-            continue;
-          }
-
-          normalizedTests.push({
-            id:
-              String(
-                item.id
-              ),
-
-            test_no:
-              testNo,
-
-            title:
-              item.title ??
-              `Deneme ${testNo}`,
-
-            subject_id:
-              String(
-                item.subject_id
-              ),
-
-            category_id:
-              String(
-                item.category_id
-              ),
-          });
-        }
-
-        /*
-         * Branş denemelerinde blueprint_id güvenilir bir tamamlanma anahtarı değildir.
-         * branch exam katalog kayıtları blueprint_id = null olabilir.
-         *
-         * test_sessions.exam_test_id ise oturumu doğrudan çözülen exam_tests
-         * kaydına bağlar. Bu nedenle ilerleme hesabı exam_test_id üzerinden yapılır.
-         */
-        const examTestIds =
-          normalizedTests.map(
-            (test) =>
-              test.id
-          );
-
-        const completedIds =
-          new Set<string>();
-
-        if (
-          examTestIds.length >
-          0
-        ) {
-          const {
-            data: historyRows,
-            error: historyError,
-          } = await supabase
-            .from(
-              "test_sessions"
-            )
-            .select(
-              "exam_test_id, status, session_type, subject_id"
-            )
-            .eq(
-              "user_id",
-              userId
-            )
-            .eq(
-              "session_type",
-              "branch_exam"
-            )
-            .eq(
-              "status",
-              "completed"
-            )
-            .eq(
-              "subject_id",
-              resolvedSubject.id
-            )
-            .in(
-              "exam_test_id",
-              examTestIds
-            );
-
-          if (
-            historyError
-          ) {
-            throw historyError;
-          }
-
-          for (
-            const item of
-              historyRows ?? []
-          ) {
-            if (
-              item.status !==
-                "completed" ||
-              item.session_type !==
-                "branch_exam" ||
-              !item.exam_test_id
-            ) {
-              continue;
-            }
-
-            completedIds.add(
-              String(
-                item.exam_test_id
-              )
-            );
-          }
-        }
-
-        setSubject(
-          resolvedSubject
-        );
-
-        setCategory(
-          resolvedCategory
-        );
-
-        setTests(
-          normalizedTests
-        );
-
-        setCompletedExamTestIds(
-          completedIds
-        );
-      } catch (err) {
-        console.error(
-          "Branş deneme grupları yüklenemedi:",
-          err
-        );
-
-        setSubject(
-          null
-        );
-
-        setCategory(
-          null
-        );
-
-        setTests(
-          []
-        );
-
-        setCompletedExamTestIds(
-          new Set()
-        );
-
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Deneme grupları yüklenirken bir hata oluştu."
-        );
-      } finally {
-        setLoading(
-          false
-        );
-      }
-    }, [
-      activeExam,
-      branch,
-      branchSlug,
-      categoryParam,
+  const catalogQuery =
+    useCatalogSnapshot({
       userId,
-    ]);
+      scope: "branch_exam",
+      examType: activeExam,
+      subjectSlug:
+        branch?.slug ?? null,
+      accessRevision,
+      enabled:
+        !authLoading &&
+        Boolean(branch) &&
+        Boolean(categoryParam),
+    });
+
+  const subject =
+    useMemo<SubjectRow | null>(
+      () => {
+        const item =
+          catalogQuery.data?.subject;
+
+        if (!item) {
+          return null;
+        }
+
+        return {
+          id: String(item.id),
+          name:
+            item.name ??
+            branch?.name ??
+            "Branş",
+          slug:
+            item.slug ??
+            branch?.slug ??
+            "",
+        };
+      },
+      [
+        branch,
+        catalogQuery.data?.subject,
+      ]
+    );
+
+  const category =
+    useMemo<BranchExamCategory | null>(
+      () => {
+        const item =
+          (
+            catalogQuery.data?.categories ??
+            []
+          ).find(
+            (value) =>
+              categoryParam ===
+                String(value.id) ||
+              categoryParam ===
+                String(
+                  value.slug ?? ""
+                ).trim()
+          );
+
+        if (!item) {
+          return null;
+        }
+
+        return {
+          id: String(item.id),
+          name:
+            item.name ??
+            "Kategori",
+          slug:
+            item.slug ?? "",
+          exam_type:
+            item.exam_type ??
+            null,
+        };
+      },
+      [
+        catalogQuery.data?.categories,
+        categoryParam,
+      ]
+    );
+
+  const tests =
+    useMemo<BranchExamTest[]>(
+      () =>
+        category
+          ? (
+              catalogQuery.data?.tests ??
+              []
+            )
+              .filter(
+                (item) =>
+                  item.category_id ===
+                  category.id &&
+                  Boolean(
+                    item.subject_id
+                  )
+              )
+              .map((item) => ({
+                id:
+                  String(item.id),
+                test_no:
+                  Number(
+                    item.test_no
+                  ),
+                title:
+                  item.title ??
+                  `Deneme ${item.test_no}`,
+                subject_id:
+                  String(
+                    item.subject_id
+                  ),
+                category_id:
+                  String(
+                    item.category_id
+                  ),
+              }))
+              .filter(
+                (item) =>
+                  Number.isFinite(
+                    item.test_no
+                  ) &&
+                  item.test_no > 0
+              )
+          : [],
+      [
+        catalogQuery.data?.tests,
+        category,
+      ]
+    );
+
+  const completedExamTestIds =
+    useMemo(
+      () =>
+        new Set(
+          (
+            catalogQuery.data?.tests ??
+            []
+          )
+            .filter(
+              (item) =>
+                item.is_completed
+            )
+            .map(
+              (item) =>
+                String(item.id)
+            )
+        ),
+      [
+        catalogQuery.data?.tests,
+      ]
+    );
+
+  const loading =
+    !authLoading &&
+    Boolean(userId) &&
+    Boolean(branch) &&
+    Boolean(categoryParam) &&
+    catalogQuery.isPending;
+
+  const error =
+    !branch &&
+    branchSlug
+      ? "Bu sınav için geçerli bir branş bulunamadı."
+      : catalogQuery.error instanceof Error
+        ? catalogQuery.error.message
+        : catalogQuery.error
+          ? "Deneme grupları yüklenirken bir hata oluştu."
+          : catalogQuery.data &&
+              !category
+            ? "Deneme t?r? bulunamad?."
+            : "";
 
   useEffect(() => {
-    if (
-      authLoading
-    ) {
+    if (authLoading) {
       return;
     }
 
@@ -760,14 +495,9 @@ export default function BranchExamCategoryGroupPage() {
       router.push(
         "/sign-in"
       );
-
-      return;
     }
-
-    void loadData();
   }, [
     authLoading,
-    loadData,
     router,
     userId,
   ]);

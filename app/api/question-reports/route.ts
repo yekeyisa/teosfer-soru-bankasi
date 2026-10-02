@@ -42,6 +42,9 @@ export async function POST(request: NextRequest) {
 
     const { error: insertError } = await admin.from("question_reports").insert({ user_id: user.id, question_id: questionId, report_reason: reason, status: "pending" });
     if (insertError) {
+      if (insertError.code === "23505") {
+        return NextResponse.json({ error: "Bu soru için bekleyen bir bildiriminiz zaten var." }, { status: 409 });
+      }
       console.error("Question report insert error:", insertError);
       return NextResponse.json({ error: "Bildirim gönderilemedi." }, { status: 500 });
     }

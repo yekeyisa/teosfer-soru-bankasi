@@ -11,6 +11,7 @@ import { ArrowLeft, CircleCheck, CircleMinus, CircleX, Pencil } from "lucide-rea
 
 import { useAuth } from "@/app/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
+import { getMyQuestionSubjects, withQuestionSubjects } from "@/lib/question-subjects";
 
 type ExamType = "DKAB" | "DHBT" | "MBSTS";
 
@@ -72,13 +73,9 @@ async function getBlankQuestionsBySubject(sessionIds: string[]) {
 
     for (let i = 0; i < blankIds.length; i += 150) {
       const segment = blankIds.slice(i, i + 150);
-      const { data, error } = await supabase.from("questions")
-        .select("id, subject")
-        .in("id", [...new Set(segment)]);
-      if (error) throw error;
-      const subjects = new Map((data ?? []).map((row) => [String(row.id), String(row.subject ?? "").trim() || "Diğer"]));
+      const subjects = await getMyQuestionSubjects(segment);
       for (const id of segment) {
-        const subject = subjects.get(id) ?? "Diğer";
+        const subject = String(subjects.get(id) ?? "").trim() || "Diğer";
         blanks.set(subject, (blanks.get(subject) ?? 0) + 1);
       }
     }
@@ -247,14 +244,14 @@ export default function HedefPage() {
         for (let offset = 0; ; offset += 500) {
           const { data, error } = await supabase
             .from("user_performance")
-            .select("is_correct, questions(subject)")
+            .select("question_id, is_correct")
             .eq("user_id", userId)
             .ilike("exam_type", examType)
             .order("created_at", { ascending: false })
             .range(offset, offset + 499);
 
           if (error) throw error;
-          performanceRows.push(...((data ?? []) as PerformanceRow[]));
+          performanceRows.push(...(await withQuestionSubjects(data ?? [])));
           if (!data || data.length < 500) break;
         }
 

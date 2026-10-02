@@ -25,6 +25,7 @@ export async function deleteRevenueCatCustomer(appUserId: string) {
         Accept: "application/json",
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
     }
   );
 

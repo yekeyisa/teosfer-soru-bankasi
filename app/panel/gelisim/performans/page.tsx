@@ -16,6 +16,7 @@ import {
 
 import { useAuth } from "@/app/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
+import { withQuestionSubjects } from "@/lib/question-subjects";
 import {
   canonicalSubjectDisplayName,
   examBranchDisplayName,
@@ -209,15 +210,13 @@ export default function PerformansPage() {
        * user_performance bütün gelişim kaynaklarını birleştirir.
        */
       const {
-        data: performanceRows,
+        data: rawSubjectRows,
         error: performanceError,
       } = await supabase
         .from("user_performance")
         .select(`
           is_correct,
-          questions (
-            subject
-          )
+          question_id
         `)
         .eq("user_id", userId)
         .eq("exam_type", activeExamType);
@@ -225,6 +224,8 @@ export default function PerformansPage() {
       if (performanceError) {
         throw performanceError;
       }
+
+      const performanceRows = await withQuestionSubjects(rawSubjectRows ?? []);
 
       setExamHistory(
         (sessions ?? []) as ExamHistoryRow[]

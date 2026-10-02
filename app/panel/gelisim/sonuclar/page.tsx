@@ -19,6 +19,7 @@ import {
 
 import { useAuth } from "@/app/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
+import { withQuestionSubjects } from "@/lib/question-subjects";
 import { canonicalSubjectDisplayName } from "@/lib/exams";
 
 type ExamType = "dkab" | "dhbt" | "mbsts";
@@ -805,15 +806,13 @@ function SonuclarContent() {
         const net = toFiniteNumber(session.net_score);
         const durationSeconds = resolveDurationSeconds(session);
 
-        const { data: attemptsData, error: attemptsError } =
+        const { data: rawSubjectRows, error: attemptsError } =
           await supabase
             .from("question_attempts")
             .select(`
               user_answer,
               is_correct,
-              questions (
-                subject
-              )
+              question_id
             `)
             .eq("test_session_id", session.id)
             .eq("user_id", userId);
@@ -821,6 +820,8 @@ function SonuclarContent() {
         if (attemptsError) {
           throw attemptsError;
         }
+
+        const attemptsData = await withQuestionSubjects(rawSubjectRows ?? []);
 
         const grouped: Record<
           string,

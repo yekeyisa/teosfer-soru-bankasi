@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useCallback,
   useEffect,
   useMemo,
   useState,
@@ -20,13 +19,8 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
-import { supabase } from "@/lib/supabaseClient";
-import { getSharedBranchTestIds } from "@/lib/catalogUserCache";
-import {
-  getActiveCatalogCategories,
-  getActiveSubjectBySlug,
-} from "@/lib/catalogStaticCache";
 import { useCatalogAccessRefresh } from "@/lib/useCatalogAccessRefresh";
+import { useCatalogSnapshot } from "@/lib/useCatalogSnapshot";
 
 type ExamType =
   | "DKAB"
@@ -172,26 +166,6 @@ export default function BranchTestGroupPage() {
     [rawGroup]
   );
 
-  const [
-    parentCategory,
-    setParentCategory,
-  ] = useState<TestCategory | null>(
-    null
-  );
-
-  const [
-    subcategory,
-    setSubcategory,
-  ] = useState<TestCategory | null>(
-    null
-  );
-
-  const [tests, setTests] =
-    useState<ExamTest[]>([]);
-
-  const [loading, setLoading] =
-    useState(true);
-
   const [error, setError] =
     useState("");
 
@@ -209,335 +183,147 @@ export default function BranchTestGroupPage() {
     null
   );
 
-  const loadCatalog =
-    useCallback(async () => {
-      if (
-        !userId ||
-        !branchSlug ||
-        !categorySlug ||
-        !subcategorySlug ||
-        !groupRange
-      ) {
-        setLoading(false);
+  const catalogQuery = useCatalogSnapshot({
+    userId,
+    scope: "branch_test",
+    examType,
+    subjectSlug: branchSlug || null,
+    accessRevision,
+    enabled:
+      !authLoading &&
+      Boolean(branchSlug) &&
+      Boolean(categorySlug) &&
+      Boolean(subcategorySlug) &&
+      Boolean(groupRange),
+  });
 
-        if (
-          rawGroup &&
-          !groupRange
-        ) {
-          setError(
-            "Test grubu ge\u00e7erli de\u011fil."
-          );
-        }
+  const allCategories = useMemo(
+    () =>
+      (catalogQuery.data?.categories ??
+        []) as TestCategory[],
+    [catalogQuery.data?.categories]
+  );
 
-        return;
-      }
+  const parentCategory = useMemo(
+    () =>
+      allCategories.find(
+        (item) =>
+          !item.parent_category_id &&
+          item.slug === categorySlug
+      ) ?? null,
+    [allCategories, categorySlug]
+  );
 
-      setLoading(true);
-      setError("");
-
-      try {
-        const subjectResult =
-          await getActiveSubjectBySlug(
-            branchSlug
-          );
-
-        if (subjectResult.error) {
-          throw subjectResult.error;
-        }
-
-        if (!subjectResult.data) {
-          throw new Error(
-            "Bran\u015f bulunamad\u0131."
-          );
-        }
-
-        const categoryResult =
-          await getActiveCatalogCategories(
-            "branch_test",
-            subjectResult.data.id
-          );
-
-        if (categoryResult.error) {
-          throw categoryResult.error;
-        }
-
-        const allCategories =
-          (categoryResult.data ??
-            []) as TestCategory[];
-
-        const parent =
-          allCategories.find(
-            (item) =>
-              !item.parent_category_id &&
-              item.slug ===
-                categorySlug
-          );
-
-        if (!parent) {
-          throw new Error(
-            "Ana kategori bulunamad\u0131."
-          );
-        }
-
-        const directChildren =
-          allCategories.filter(
+  const directChildren = useMemo(
+    () =>
+      parentCategory
+        ? allCategories.filter(
             (item) =>
               item.parent_category_id ===
-                parent.id
-          );
-
-        const child =
-          directChildren.find(
-            (item) =>
-              item.slug ===
-                subcategorySlug
-          );
-
-        const isDirectLeafGroup =
-          subcategorySlug === "grup" &&
-          directChildren.length === 0;
-
-        const targetCategory =
-          isDirectLeafGroup
-            ? parent
-            : child;
-
-        if (!targetCategory) {
-          throw new Error(
-            "Alt kategori bulunamad\u0131."
-          );
-        }
-
-        setParentCategory(parent);
-        setSubcategory(
-          targetCategory
-        );
-
-        const sharedResult =
-          await getSharedBranchTestIds(
-            userId,
-            examType
-          );
-
-        if (sharedResult.error) {
-          throw sharedResult.error;
-        }
-
-        const sharedIds =
-          new Set(
-            (
-              sharedResult.data ?? []
-            ).map(
-              (row: {
-                exam_test_id: string;
-              }) =>
-                String(
-                  row.exam_test_id
-                )
-            )
-          );
-
-        if (sharedIds.size === 0) {
-          setTests([]);
-          return;
-        }
-
-        const {
-          data: testData,
-          error: testError,
-        } = await supabase
-          .from("exam_tests")
-          .select(
-            "id, test_no, title, is_free, credit_cost, category_id"
+              parentCategory.id
           )
-          .eq(
-            "test_type",
-            "branch"
-          )
-          .eq(
-            "is_active",
-            true
-          )
-          .eq(
-            "subject_id",
-            subjectResult.data.id
-          )
-          .eq(
-            "category_id",
-            targetCategory.id
-          )
-          .gte(
-            "test_no",
-            groupRange.start
-          )
-          .lte(
-            "test_no",
-            groupRange.end
-          )
-          .order(
-            "test_no",
-            {
-              ascending: true,
-            }
-          );
+        : [],
+    [allCategories, parentCategory]
+  );
 
-        if (testError) {
-          throw testError;
-        }
-
-        const normalizedTests:
-          ExamTest[] = [];
-
-        for (
-          const item of
-            testData ?? []
-        ) {
-          if (
-            !sharedIds.has(
-              String(item.id)
-            )
-          ) {
-            continue;
-          }
-
-          const testNo =
-            Number(
-              item.test_no ?? 0
-            );
-
-          if (
-            !Number.isFinite(
-              testNo
-            ) ||
-            testNo <
-              groupRange.start ||
-            testNo >
-              groupRange.end
-          ) {
-            continue;
-          }
-
-          normalizedTests.push({
-            id: String(item.id),
-            test_no: testNo,
-            title:
-              item.title ??
-              `Test ${testNo}`,
-            is_free:
-              Boolean(
-                item.is_free
-              ),
-            credit_cost:
-              Number(
-                item.credit_cost ??
-                  0
-              ),
-            category_id:
-              item.category_id
-                ? String(
-                    item.category_id
-                  )
-                : null,
-            is_unlocked: false,
-          });
-        }
-
-        const testIds =
-          normalizedTests.map(
-            (test) => test.id
-          );
-
-        if (
-          testIds.length > 0
-        ) {
-          const {
-            data: unlockRows,
-            error: unlockError,
-          } = await supabase
-            .from(
-              "current_catalog_test_unlocks"
-            )
-            .select(
-              "exam_test_id"
-            )
-            .eq(
-              "user_id",
-              userId
-            )
-            .in(
-              "exam_test_id",
-              testIds
-            );
-
-          if (unlockError) {
-            throw unlockError;
-          }
-
-          const unlockedIds =
-            new Set(
-              (
-                unlockRows ?? []
-              ).map(
-                (row) =>
-                  String(
-                    row.exam_test_id
-                  )
-              )
-            );
-
-          for (
-            const test of
-              normalizedTests
-          ) {
-            test.is_unlocked =
-              unlockedIds.has(
-                test.id
-              );
-          }
-        }
-
-        setTests(
-          normalizedTests
-        );
-      } catch (err) {
-        console.error(
-          "Brans testi grubu yuklenemedi:",
-          err
-        );
-
-        setParentCategory(null);
-        setSubcategory(null);
-        setTests([]);
-
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Testler y\u00fcklenirken beklenmeyen bir hata olu\u015ftu."
-        );
-      } finally {
-        setLoading(false);
-      }
-    }, [
-      userId,
-      branchSlug,
-      categorySlug,
-      subcategorySlug,
-      groupRange,
-      rawGroup,
-      examType,
-    ]);
-
-  useEffect(() => {
-    if (authLoading) {
-      return;
+  const subcategory = useMemo(() => {
+    if (!parentCategory) {
+      return null;
     }
 
-    void loadCatalog();
+    if (
+      subcategorySlug === "grup" &&
+      directChildren.length === 0
+    ) {
+      return parentCategory;
+    }
+
+    return (
+      directChildren.find(
+        (item) =>
+          item.slug === subcategorySlug
+      ) ?? null
+    );
   }, [
-    authLoading,
-    accessRevision,
-    loadCatalog,
+    directChildren,
+    parentCategory,
+    subcategorySlug,
   ]);
+
+  const tests = useMemo<ExamTest[]>(() => {
+    if (!subcategory || !groupRange) {
+      return [];
+    }
+
+    return (
+      catalogQuery.data?.tests ?? []
+    )
+      .filter((test) => {
+        const testNo =
+          Number(test.test_no);
+
+        return (
+          test.category_id ===
+            subcategory.id &&
+          Number.isFinite(testNo) &&
+          testNo >= groupRange.start &&
+          testNo <= groupRange.end
+        );
+      })
+      .map((test) => ({
+        id: String(test.id),
+        test_no: Number(test.test_no),
+        title:
+          test.title ??
+          `Test ${test.test_no}`,
+        is_free:
+          Boolean(test.is_free),
+        credit_cost:
+          Number(test.credit_cost ?? 0),
+        category_id:
+          test.category_id
+            ? String(test.category_id)
+            : null,
+        is_unlocked:
+          Boolean(test.is_unlocked),
+      }))
+      .sort(
+        (a, b) =>
+          a.test_no - b.test_no
+      );
+  }, [
+    catalogQuery.data?.tests,
+    subcategory,
+    groupRange,
+  ]);
+
+  const loading =
+    !authLoading &&
+    Boolean(userId) &&
+    Boolean(branchSlug) &&
+    Boolean(categorySlug) &&
+    Boolean(subcategorySlug) &&
+    Boolean(groupRange) &&
+    catalogQuery.isPending;
+
+  const catalogError =
+    rawGroup && !groupRange
+      ? "Test grubu ge?erli de?il."
+      : catalogQuery.error instanceof Error
+        ? catalogQuery.error.message
+        : catalogQuery.error
+          ? "Testler yüklenirken beklenmeyen bir hata oluştu."
+          : catalogQuery.data &&
+              !parentCategory
+            ? "Ana kategori bulunamad?."
+            : catalogQuery.data &&
+                parentCategory &&
+                !subcategory
+              ? "Alt kategori bulunamad?."
+              : "";
+
+  const displayError =
+    error || catalogError;
 
   useEffect(() => {
     if (!pendingPaidTest) {
@@ -743,9 +529,9 @@ export default function BranchTestGroupPage() {
           </p>
         </header>
 
-        {error ? (
+        {displayError ? (
           <div className="mt-5 rounded-[14px] border border-rose-200/80 bg-rose-50 px-3.5 py-3 text-[12px] font-medium leading-5 text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
-            {error}
+            {displayError}
           </div>
         ) : null}
 
