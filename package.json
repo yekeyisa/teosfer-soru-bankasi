@@ -18,7 +18,8 @@
     "verify:auth-captcha": "node scripts/verify-auth-captcha.mjs",
     "verify:password-recovery": "node scripts/verify-password-recovery.mjs",
     "verify:rewarded-ad-ssv": "node scripts/verify-rewarded-ad-ssv-hardening.mjs",
-    "verify:duel-ready-state": "node scripts/verify-duel-ready-state-hardening.mjs"
+    "verify:duel-ready-state": "node scripts/verify-duel-ready-state-hardening.mjs",
+    "verify:braces-hardening": "node scripts/verify-braces-hardening.cjs"
   },
   "dependencies": {
     "@capacitor-community/admob": "^8.1.0",
@@ -27,6 +28,7 @@
     "@capacitor/cli": "^8.5.1",
     "@capacitor/core": "^8.5.1",
     "@capacitor/device": "^8.0.3",
+    "@capacitor/ios": "8.5.1",
     "@capacitor/splash-screen": "^8.0.2",
     "@revenuecat/purchases-capacitor": "^13.5.1",
     "@supabase/ssr": "^0.12.6",
@@ -37,7 +39,7 @@
     "exceljs": "^4.4.0",
     "iyzipay": "^2.0.69",
     "lucide-react": "^1.39.0",
-    "next": "16.3.4",
+    "next": "^16.3.8",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "recharts": "^3.10.1"
@@ -51,10 +53,24 @@
     "@types/react-dom": "^19",
     "autoprefixer": "^10.5.4",
     "eslint": "^9",
-    "eslint-config-next": "16.3.4",
+    "eslint-config-next": "^16.3.8",
     "postcss": "^8.5.26",
     "tailwindcss": "^3.4.19",
     "tsx": "^4.23.13",
-    "typescript": "^5"
+    "typescript": "^5",
+    "braces": "file:./vendor/braces-hardened"
+  },
+  "overrides": {
+    "postman-request": {
+      "qs": "6.16.0",
+      "uuid": "11.1.1"
+    },
+    "exceljs": {
+      "uuid": "11.1.1"
+    },
+    "xcode": {
+      "uuid": "11.1.1"
+    },
+    "braces": "$braces"
   }
 }

@@ -22,18 +22,16 @@ function normalizeExam(value: string | null | undefined) {
 
 export default function ExamSelector({ compact = false }: ExamSelectorProps) {
   const { user, profile, refreshProfile } = useAuth();
-  const { setSelectedExam } = useExam();
-  const [currentExam, setCurrentExam] = useState("dhbt");
+  const { selectedExam, setSelectedExam } = useExam();
+  const [savedSelection, setSavedSelection] = useState<{ profileExam: string | null | undefined; value: string } | null>(null);
+  const currentExam = savedSelection !== null && savedSelection.profileExam === profile?.exam_type
+    ? savedSelection.value
+    : normalizeExam(profile?.exam_type || selectedExam);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const profileExam = normalizeExam(profile?.exam_type);
-    const storedExam = typeof window === "undefined" ? null : window.localStorage.getItem("teosfer_exam_type");
-    setCurrentExam(profile?.exam_type ? profileExam : normalizeExam(storedExam));
-  }, [profile?.exam_type]);
 
   useEffect(() => {
     if (!open) return;
@@ -74,7 +72,7 @@ export default function ExamSelector({ compact = false }: ExamSelectorProps) {
 
     window.localStorage.setItem("teosfer_exam_type", nextExam);
     setSelectedExam(nextExam.toUpperCase());
-    setCurrentExam(nextExam);
+    setSavedSelection({ profileExam: profile?.exam_type, value: nextExam });
     setOpen(false);
 
     await refreshProfile();

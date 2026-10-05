@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useSyncExternalStore, useEffect } from "react";
 
 type ExamContextType = {
   selectedExam: string;
@@ -18,8 +18,28 @@ function normalizeExam(value: string | null | undefined) {
   return VALID_EXAMS.has(normalized) ? normalized : null;
 }
 
+const EXAM_CHANGED_EVENT = "teosfer:exam-changed";
+
+function getExamSnapshot() {
+  return normalizeExam(localStorage.getItem(EXAM_STORAGE_KEY))
+    ?? normalizeExam(localStorage.getItem(LEGACY_EXAM_STORAGE_KEY))
+    ?? "DHBT";
+}
+
+function subscribeExam(onChange: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === EXAM_STORAGE_KEY || event.key === LEGACY_EXAM_STORAGE_KEY) onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(EXAM_CHANGED_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(EXAM_CHANGED_EVENT, onChange);
+  };
+}
+
 export const ExamProvider = ({ children }: { children: React.ReactNode }) => {
-  const [selectedExam, setSelectedExam] = useState<string>("DHBT");
+  const selectedExam = useSyncExternalStore(subscribeExam, getExamSnapshot, () => "DHBT");
 
   useEffect(() => {
     const canonicalExam = normalizeExam(localStorage.getItem(EXAM_STORAGE_KEY));
@@ -27,7 +47,6 @@ export const ExamProvider = ({ children }: { children: React.ReactNode }) => {
     const savedExam = canonicalExam ?? legacyExam;
 
     if (savedExam) {
-      setSelectedExam(savedExam);
       localStorage.setItem(EXAM_STORAGE_KEY, savedExam.toLowerCase());
     } else {
       localStorage.removeItem(EXAM_STORAGE_KEY);
@@ -40,9 +59,9 @@ export const ExamProvider = ({ children }: { children: React.ReactNode }) => {
     const normalizedExam = normalizeExam(exam);
     if (!normalizedExam) return;
 
-    setSelectedExam(normalizedExam);
     localStorage.setItem(EXAM_STORAGE_KEY, normalizedExam.toLowerCase());
     localStorage.removeItem(LEGACY_EXAM_STORAGE_KEY);
+    window.dispatchEvent(new Event(EXAM_CHANGED_EVENT));
   };
 
   return (

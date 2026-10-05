@@ -40,7 +40,6 @@ export default function NotesPage() {
   useEffect(() => {
     let cancelled = false;
     async function loadPublished() {
-      setPublishedLoading(true);
       const { data, error } = await supabase
         .from("subject_notes")
         .select("id, subject_id, title, content")
@@ -57,24 +56,28 @@ export default function NotesPage() {
   }, []);
 
   const personalNotesUserId = user?.id;
-
-  useEffect(() => {
-    if (authLoading) return;
-    let cancelled = false;
+  const personalScope = `${authLoading}:${personalNotesUserId ?? ""}:${selectedExam ?? ""}`;
+  const [notesScope, setNotesScope] = useState(personalScope);
+  if (notesScope !== personalScope) {
+    setNotesScope(personalScope);
     setStudentNotes([]);
     setEditingId(null);
     setEditorOpen(false);
     setTitle("");
     setContent("");
     setPersonalError(null);
+    setPersonalLoading(Boolean(personalNotesUserId && selectedExam));
+  }
+
+  useEffect(() => {
+    if (authLoading) return;
+    let cancelled = false;
 
     if (!personalNotesUserId || !selectedExam) {
-      setPersonalLoading(false);
       return;
     }
 
     async function loadPersonal() {
-      setPersonalLoading(true);
       const { data, error } = await supabase
         .from("student_subject_notes")
         .select("id, title, content, updated_at")

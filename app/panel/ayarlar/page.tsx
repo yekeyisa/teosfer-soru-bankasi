@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useClientReady } from "@/lib/use-client-ready";
+
+import { useState } from "react";
 import type { ElementType } from "react";
 import Link from "next/link";
 import {
@@ -42,7 +44,8 @@ export default function AyarlarPage() {
     useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState("");
-  const [isAndroidNative, setIsAndroidNative] = useState(false);
+  const clientReady = useClientReady();
+  const isAndroidNative = clientReady && Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
   const [isOpeningPrivacyOptions, setIsOpeningPrivacyOptions] =
     useState(false);
   const [privacyOptionsMessage, setPrivacyOptionsMessage] =
@@ -50,12 +53,6 @@ export default function AyarlarPage() {
 
   const displayEmail = profile?.email || user?.email || "";
 
-  useEffect(() => {
-    setIsAndroidNative(
-      Capacitor.isNativePlatform() &&
-        Capacitor.getPlatform() === "android",
-    );
-  }, []);
 
   const handleOpenPrivacyOptions = async () => {
     if (!isAndroidNative || isOpeningPrivacyOptions) {

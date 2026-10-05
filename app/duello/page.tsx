@@ -1,5 +1,7 @@
 "use client";
 
+import { getErrorDetails } from "@/lib/error-details";
+
 import React, {
   useCallback,
   useEffect,
@@ -175,9 +177,10 @@ export default function DuelloPage() {
     }, []);
 
   useEffect(() => {
+    const listenerHandles = rewardedAdListenerHandlesRef.current;
     return () => {
       const handles =
-        rewardedAdListenerHandlesRef.current.splice(
+        listenerHandles.splice(
           0
         );
 
@@ -197,7 +200,6 @@ export default function DuelloPage() {
     useCallback(
       async (userId: string) => {
         try {
-          setLoadingLives(true);
 
           const {
             data,
@@ -291,28 +293,19 @@ export default function DuelloPage() {
    * =========================================================
    */
 
+  const lobbyScope = `${authLoading}:${userId ?? ""}`;
+  const [livesUserId, setLivesUserId] = useState(lobbyScope);
+  if (livesUserId !== lobbyScope) {
+    setLivesUserId(lobbyScope);
+    setDuelLives(MAX_LIVES);
+    setLoadingLives(Boolean(userId));
+    setLeaderboard([]);
+  }
+
   useEffect(() => {
-    if (authLoading) {
-      return;
-    }
+    if (authLoading || !userId) return;
 
-    if (!userId) {
-      setDuelLives(
-        MAX_LIVES
-      );
-
-      setLoadingLives(
-        false
-      );
-
-      setLeaderboard(
-        []
-      );
-
-      return;
-    }
-
-    void Promise.all([
+    void (async () => { await Promise.all([
       loadDuelLives(
         userId
       ),
@@ -335,7 +328,7 @@ export default function DuelloPage() {
       setLoadingLives(
         false
       );
-    });
+    }); })();
   }, [
     authLoading,
     loadDuelLives,
@@ -477,9 +470,8 @@ export default function DuelloPage() {
           sessionId,
           ssvToken,
         };
-      } catch (
-        error: any
-      ) {
+      } catch (errorValue: unknown) {
+      const error = getErrorDetails(errorValue);
         console.error(
           "Ödüllü reklam oturumu başlatılamadı:",
           error
@@ -782,7 +774,8 @@ export default function DuelloPage() {
               : "Reklam ödülü doğrulandı."
           );
         }
-      } catch (error: any) {
+      } catch (errorValue: unknown) {
+      const error = getErrorDetails(errorValue);
         console.error(
           "Rewarded AdMob hatası:",
           error
@@ -930,9 +923,8 @@ export default function DuelloPage() {
          * Lobby'ye geri dönüldüğünde can bilgisi zaten tekrar yüklenir.
          */
         return;
-      } catch (
-        error: any
-      ) {
+      } catch (errorValue: unknown) {
+      const error = getErrorDetails(errorValue);
         console.error(
           "Düello başlatma hatası:",
           error

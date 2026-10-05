@@ -2,6 +2,7 @@
 
 import React, {
   FormEvent,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -22,6 +23,8 @@ import {
   Search,
   X,
 } from "lucide-react";
+
+import { useSearchParams } from "next/navigation";
 
 import { useAuth } from "@/app/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
@@ -271,12 +274,15 @@ function normalizeExamTypes(
   );
 }
 
-export default function AdminSorularPage() {
+function AdminSorularContent() {
+  const searchParams = useSearchParams();
+  const editQuestionId = searchParams.get("edit");
   const {
     user,
     profile,
     loading: authLoading,
   } = useAuth();
+  const userId = user?.id;
   const [loadingSubjects, setLoadingSubjects] = useState(true);
   const [loadingQuestions, setLoadingQuestions] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -594,7 +600,7 @@ export default function AdminSorularPage() {
     setModalMode("create");
   };
 
-  const openEditModal = (question: QuestionRow) => {
+  const openEditModal = useCallback((question: QuestionRow) => {
     const options = getOptions(question.options);
 
     const getOptionText = (key: string) =>
@@ -621,7 +627,33 @@ export default function AdminSorularPage() {
     setFormError(null);
     setSelectedQuestion(question);
     setModalMode("edit");
-  };
+  }, [examType]);
+
+  useEffect(() => {
+    if (authLoading || !userId || profile?.role !== "admin" || !editQuestionId) return;
+    let cancelled = false;
+    const loadReportedQuestion = async () => {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(editQuestionId)) {
+        setError("Düzenlenecek soru kimliği geçersiz.");
+        return;
+      }
+      try {
+        const { data, error: questionError } = await supabase
+          .from("questions")
+          .select("id, subject, subject_id, text, options, correct_answer, explanation, difficulty, is_active, category, source_id, created_at, question_exam_eligibility(exam_type)")
+          .eq("id", editQuestionId)
+          .maybeSingle();
+        if (cancelled) return;
+        if (questionError) throw questionError;
+        if (!data) throw new Error("Bildirilen soru bulunamadı veya erişim yetkiniz yok.");
+        openEditModal(data as unknown as QuestionRow);
+      } catch (err: unknown) {
+        if (!cancelled) setError(getErrorMessage(err, "Bildirilen soru yüklenemedi."));
+      }
+    };
+    void loadReportedQuestion();
+    return () => { cancelled = true; };
+  }, [authLoading, userId, profile?.role, editQuestionId, openEditModal]);
 
   const closeFormModal = () => {
     if (formLoading) {
@@ -1743,5 +1775,13 @@ export default function AdminSorularPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function AdminSorularPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-[60vh] items-center justify-center"><Loader2 className="animate-spin" /></div>}>
+      <AdminSorularContent />
+    </Suspense>
   );
 }

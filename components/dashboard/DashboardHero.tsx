@@ -51,8 +51,13 @@ export default function DashboardHero() {
       ? profile.avatar_url.trim()
       : null;
 
-  const [avatarFailed, setAvatarFailed] =
-    useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const [avatarSource, setAvatarSource] = useState(avatarUrl);
+  if (avatarSource !== avatarUrl) {
+    setAvatarSource(avatarUrl);
+    setFailedAvatarUrl(null);
+  }
+  const avatarFailed = avatarUrl !== null && failedAvatarUrl === avatarUrl;
 
   const [dayKey, setDayKey] = useState(
     () => getIstanbulDateKey()
@@ -68,9 +73,6 @@ export default function DashboardHero() {
     [dayKey]
   );
 
-  useEffect(() => {
-    setAvatarFailed(false);
-  }, [avatarUrl]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -149,7 +151,7 @@ export default function DashboardHero() {
                         alt=""
                         aria-hidden="true"
                         className="h-full w-full object-cover"
-                        onError={() => setAvatarFailed(true)}
+                        onError={() => setFailedAvatarUrl(avatarUrl)}
                       />
                     ) : (
                       initial

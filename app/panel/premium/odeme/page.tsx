@@ -1,5 +1,7 @@
 "use client";
 
+import { useClientReady } from "@/lib/use-client-ready";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,6 +16,7 @@ import {
 } from "@/lib/commerce/iyzico-buyer";
 import {
   isAndroidNativeApp,
+  isIosNativeApp,
   loadNativePremiumCatalog,
   purchaseNativePremium,
   restoreNativePremium,
@@ -48,13 +51,16 @@ export default function PremiumCheckoutPage() {
   const [plans, setPlans] = useState<PremiumPlan[]>([]);
   const [plansLoading, setPlansLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [requestedPlanId, setRequestedPlanId] = useState<string | null>(null);
+
   const [checkoutPlanId, setCheckoutPlanId] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
   const [restoreLoading, setRestoreLoading] = useState(false);
-  const [commercePlatform, setCommercePlatform] =
-    useState<"checking" | "web" | "android-native">("checking");
+  const clientReady = useClientReady();
+  const requestedPlanId = clientReady ? new URLSearchParams(window.location.search).get("plan") : null;
+  const commercePlatform = clientReady
+    ? isAndroidNativeApp() ? "android-native" : isIosNativeApp() ? "ios-native" : "web"
+    : "checking";
   const [nativeStoreState, setNativeStoreState] = useState<RevenueCatReadyState | null>(null);
   const [nativeCatalog, setNativeCatalog] = useState<NativePremiumCatalog>({
     monthly: null,
@@ -63,6 +69,7 @@ export default function PremiumCheckoutPage() {
   const [webBuyer, setWebBuyer] = useState<IyzicoBuyerInput>(EMPTY_IYZICO_BUYER_INPUT);
 
   const nativeAndroid = commercePlatform === "android-native";
+  const nativeIos = commercePlatform === "ios-native";
   const commercePlatformResolved = commercePlatform !== "checking";
   const hasActivePremium = profile?.is_premium === true;
   const selectedPlan = useMemo(
@@ -70,9 +77,6 @@ export default function PremiumCheckoutPage() {
     [plans, requestedPlanId]
   );
 
-  useEffect(() => {
-    setRequestedPlanId(new URLSearchParams(window.location.search).get("plan"));
-  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -107,14 +111,18 @@ export default function PremiumCheckoutPage() {
     };
   }, []);
 
+  const [catalogUserId, setCatalogUserId] = useState(user?.id);
+  if (catalogUserId !== user?.id) {
+    setCatalogUserId(user?.id);
+    setNativeStoreState(null);
+    setNativeCatalog({ monthly: null, annual: null });
+  }
+
   useEffect(() => {
     let mounted = true;
     const isNative = isAndroidNativeApp();
-    setCommercePlatform(isNative ? "android-native" : "web");
 
     if (!isNative || !user) {
-      setNativeStoreState(null);
-      setNativeCatalog({ monthly: null, annual: null });
       return () => {
         mounted = false;
       };
@@ -161,6 +169,10 @@ export default function PremiumCheckoutPage() {
     setCheckoutNotice(null);
 
     try {
+      if (nativeIos) {
+        throw new Error("iOS satın alma henüz kullanıma açılmadı.");
+      }
+
       if (nativeAndroid) {
         const purchase = await purchaseNativePremium({
           userId: user.id,
@@ -261,7 +273,7 @@ export default function PremiumCheckoutPage() {
   const isAnnual = durationMonths >= 12;
   const nativePackage = isAnnual ? nativeCatalog.annual : nativeCatalog.monthly;
   const nativePlanUnavailable =
-    nativeAndroid && (nativeStoreState?.ready !== true || nativePackage === null);
+    nativeIos || (nativeAndroid && (nativeStoreState?.ready !== true || nativePackage === null));
   const price = Number(selectedPlan?.price_tl ?? 0);
   const monthlyEquivalent = price / durationMonths;
   const monthlyPlan = plans.find(
@@ -332,6 +344,8 @@ export default function PremiumCheckoutPage() {
             <p className="mt-4 text-[26px] font-extrabold tracking-[-0.035em] text-[var(--ts-text)]">
               {!commercePlatformResolved
                 ? "—"
+                : nativeIos
+                  ? "Yakında"
                 : nativeAndroid && nativePackage?.product.priceString
                   ? nativePackage.product.priceString
                   : price.toLocaleString("tr-TR", {
@@ -395,6 +409,9 @@ export default function PremiumCheckoutPage() {
                 </div>
               ) : null}
 
+              {nativeIos ? (
+                <StatusMessage text="iOS satın alımları henüz kullanıma açılmadı." />
+              ) : null}
               {nativeAndroid && nativeStoreState?.ready === false ? (
                 <StatusMessage text="Google Play bağlantısı şu anda hazır değil. Daha sonra tekrar deneyebilirsin." />
               ) : null}
@@ -416,6 +433,8 @@ export default function PremiumCheckoutPage() {
                   ? "Ödeme yöntemi hazırlanıyor"
                   : checkoutPlanId
                     ? "Ödeme sayfası açılıyor"
+                    : nativeIos
+                      ? "iOS Satın Alma Hazırlanıyor"
                     : nativeAndroid
                       ? "Google Play ile devam et"
                       : "Güvenli ödemeye geç"}

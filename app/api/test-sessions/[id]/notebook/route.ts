@@ -1,3 +1,4 @@
+import { createRouteHandlerCookies, withSupabaseCookies } from "@/lib/server/route-handler-cookies";
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
@@ -19,7 +20,7 @@ function createUserClient(request: NextRequest) {
   }
 
   return createServerClient(url, anonKey, {
-    cookies: { getAll: () => request.cookies.getAll(), setAll: () => {} },
+    cookies: createRouteHandlerCookies(),
   });
 }
 
@@ -66,7 +67,7 @@ function buildSafeNotebookResponse(records: Array<Record<string, unknown>>) {
   });
 }
 
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGET(request: NextRequest, context: RouteContext) {
   try {
     const { id: sessionId } = await context.params;
     if (!sessionId) {
@@ -119,14 +120,22 @@ function methodNotAllowed() {
   );
 }
 
-export async function POST() {
+async function handlePOST() {
   return methodNotAllowed();
 }
 
-export async function PATCH() {
+async function handlePATCH() {
   return methodNotAllowed();
 }
 
-export async function PUT() {
+async function handlePUT() {
   return methodNotAllowed();
 }
+
+export const GET = withSupabaseCookies(handleGET);
+
+export const POST = withSupabaseCookies(handlePOST);
+
+export const PATCH = withSupabaseCookies(handlePATCH);
+
+export const PUT = withSupabaseCookies(handlePUT);

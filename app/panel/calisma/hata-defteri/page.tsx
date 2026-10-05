@@ -107,23 +107,19 @@ export default function HatalarPage() {
     getIstanbulDateKey()
   );
 
+  const notebookExamType = String(authProfile?.exam_type || "").trim().toUpperCase();
+  const validNotebookExam = ["DKAB", "DHBT", "MBSTS"].includes(notebookExamType);
+  const notebookScope = `${authLoading}:${user?.id ?? ""}:${notebookExamType}`;
+  const [loadedNotebookScope, setLoadedNotebookScope] = useState(notebookScope);
+  if (loadedNotebookScope !== notebookScope) {
+    setLoadedNotebookScope(notebookScope);
+    setErrorQuestions([]);
+    setLoading(Boolean(user?.id && validNotebookExam));
+  }
+
   const loadData = useCallback(async () => {
-    if (!user?.id) return;
-
+    if (!user?.id || !validNotebookExam) return;
     try {
-      setLoading(true);
-
-      const examType = String(
-        (authProfile as { exam_type?: string } | null)?.exam_type || ""
-      )
-        .trim()
-        .toUpperCase();
-
-      if (!["DKAB", "DHBT", "MBSTS"].includes(examType)) {
-        setErrorQuestions([]);
-        return;
-      }
-
       const { data: results, error } = await supabase.rpc(
         "get_error_notebook_items"
       );
@@ -131,7 +127,7 @@ export default function HatalarPage() {
       if (error) throw error;
 
       const errors: ErrorQuestion[] = (results || [])
-        .map((row: any) => {
+        .map((row: Record<string, unknown>) => {
           const subject =
             String(row?.subject || "Genel").trim() || "Genel";
 
@@ -166,7 +162,7 @@ export default function HatalarPage() {
     } finally {
       setLoading(false);
     }
-  }, [user, authProfile]);
+  }, [user, validNotebookExam]);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -175,7 +171,7 @@ export default function HatalarPage() {
     }
 
     if (user) {
-      void loadData();
+      void (async () => { await loadData(); })();
     }
   }, [user, authLoading, loadData, router]);
 

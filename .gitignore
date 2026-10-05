@@ -68,3 +68,20 @@ brand-backup-*/
 
 # Safe environment variable template
 !.env.example
+
+# Generated Android files and machine-specific SDK settings
+android/.gradle/
+android/.kotlin/
+android/**/build/
+android/local.properties
+android/captures/
+*.apk
+*.aab
+
+# Generated iOS build files and local Xcode state
+ios/**/build/
+ios/DerivedData/
+ios/**/xcuserdata/
+
+# Generated lint reports
+lint-report.json

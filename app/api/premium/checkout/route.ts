@@ -1,3 +1,5 @@
+import { enforceApiRateLimit } from "@/lib/server/api-rate-limit";
+import { createRouteHandlerCookies, withSupabaseCookies } from "@/lib/server/route-handler-cookies";
 import {
   NextRequest,
   NextResponse,
@@ -20,8 +22,14 @@ import {
   requireIyzicoConfig,
 } from "@/lib/server/commerce";
 
-const Iyzipay =
-  require("iyzipay");
+import IyzipaySdk from "iyzipay";
+const Iyzipay = IyzipaySdk as unknown as {
+  new (options: { apiKey: string; secretKey: string; uri: string }): {
+    checkoutFormInitialize: {
+      create(request: Record<string, unknown>, callback: (error: unknown, result: IyziResult) => void): void;
+    };
+  };
+};
 
 type IyziResult = {
   status?: string;
@@ -74,7 +82,7 @@ function initializeCheckout(
   );
 }
 
-export async function POST(
+async function handlePOST(
   req: NextRequest
 ) {
   let orderId:
@@ -124,13 +132,7 @@ export async function POST(
           .NEXT_PUBLIC_SUPABASE_ANON_KEY!,
 
         {
-          cookies: {
-            getAll() {
-              return req.cookies.getAll();
-            },
-
-            setAll() {},
-          },
+          cookies: createRouteHandlerCookies(),
         }
       );
 
@@ -155,6 +157,9 @@ export async function POST(
         }
       );
     }
+
+    const rateLimitResponse = await enforceApiRateLimit(user.id, "checkout");
+    if (rateLimitResponse) return rateLimitResponse;
 
     const body =
       await req.json();
@@ -487,3 +492,4 @@ export async function POST(
     );
   }
 }
+export const POST = withSupabaseCookies(handlePOST);

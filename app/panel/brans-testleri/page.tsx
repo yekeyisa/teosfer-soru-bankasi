@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -247,9 +247,11 @@ export default function BranchTestsPage() {
     [profile?.exam_type]
   );
 
-  useEffect(() => {
+  const [searchExamType, setSearchExamType] = useState(examType);
+  if (searchExamType !== examType) {
+    setSearchExamType(examType);
     setSearch("");
-  }, [examType]);
+  }
 
   const branches = useMemo(
     () =>

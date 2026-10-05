@@ -237,22 +237,16 @@ textarea {
 
 /* =========================================================
    RESPONSIVE APP SHELL
-   Tablet portrait = icon rail, tablet landscape = full sidebar
+   Tablet portrait and landscape = icon rail; desktop = compact sidebar
    ========================================================= */
 
 .teosfer-sidebar-shell {
   width: 68px;
 }
 
-@media (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) {
+@media (min-width: 1200px) {
   .teosfer-sidebar-shell {
-    width: 256px;
-  }
-}
-
-@media (min-width: 1025px) {
-  .teosfer-sidebar-shell {
-    width: 256px;
+    width: 224px;
   }
 }
 
@@ -268,9 +262,9 @@ textarea {
   display: block;
 }
 
-@media (min-width: 768px) and (max-width: 1024px) and (orientation: landscape), (min-width: 1025px) {
+@media (min-width: 1200px) {
   .teosfer-sidebar {
-    width: 256px;
+    width: 224px;
   }
 
   .teosfer-sidebar-expanded {

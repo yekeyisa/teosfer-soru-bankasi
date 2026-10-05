@@ -1077,7 +1077,7 @@ function SonuclarContent() {
                 href="/panel/kesfet"
                 className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-4 text-[13px] font-bold text-white transition hover:bg-[var(--ts-brand-pressed)] active:scale-[0.98]"
               >
-                Keşfet'e Git
+                Keşfet&apos;e Git
                 <ArrowRight
                   size={15}
                 />

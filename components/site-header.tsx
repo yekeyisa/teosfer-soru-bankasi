@@ -16,9 +16,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-// @ts-ignore
 import { useAuth } from "@/app/context/AuthContext";
-// @ts-ignore
 import { useCredits } from "@/components/credit-context";
 import TeosferLogo from "@/components/brand/TeosferLogo";
 
@@ -193,14 +191,14 @@ export function SiteHeader() {
     return pathname.startsWith(href);
   };
 
-  const isAdmin = (profile as any)?.role === "admin";
+  const isAdmin = (profile as (typeof profile & { name?: string }) )?.role === "admin";
 
   const displayName =
-    (profile as any)?.name ||
-    (profile as any)?.full_name ||
-    (user as any)?.user_metadata?.full_name ||
-    (user as any)?.user_metadata?.name ||
-    (user as any)?.email?.split("@")[0] ||
+    (profile as (typeof profile & { name?: string }) )?.name ||
+    (profile as (typeof profile & { name?: string }) )?.full_name ||
+    user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
+    user?.email?.split("@")[0] ||
     "Öğrenci";
 
   const userInitial = displayName

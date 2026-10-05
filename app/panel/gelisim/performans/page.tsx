@@ -166,13 +166,18 @@ export default function PerformansPage() {
   >({});
   const [showEmptyBranches, setShowEmptyBranches] = useState(false);
 
+  const [performanceUserId, setPerformanceUserId] = useState(userId);
+  if (performanceUserId !== userId) {
+    setPerformanceUserId(userId);
+    setLoading(Boolean(userId));
+  }
+
   const loadData = useCallback(async () => {
     if (!userId) {
       return;
     }
 
     try {
-      setLoading(true);
 
       /*
        * 1. Net performansı:
@@ -332,7 +337,7 @@ export default function PerformansPage() {
     }
 
     if (userId) {
-      void loadData();
+      void (async () => { await loadData(); })();
     }
   }, [
     authLoading,

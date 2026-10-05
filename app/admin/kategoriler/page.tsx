@@ -3,7 +3,6 @@
 import React, { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Edit3, Loader2, Plus, RefreshCw, Save, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-// @ts-ignore
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/app/context/AuthContext";
 
@@ -125,8 +124,6 @@ export default function AdminCategoriesPage() {
   }, [authLoading, profile, router, user]);
 
   const fetchRows = useCallback(async () => {
-    setLoading(true);
-    setError(null);
 
     const [
       categoryResult,
@@ -153,6 +150,8 @@ export default function AdminCategoriesPage() {
       setLoading(false);
       return;
     }
+
+    setError(null);
 
     const nextRows =
       (categoryResult.data || []) as CategoryRow[];
@@ -207,7 +206,7 @@ export default function AdminCategoriesPage() {
   }, []);
 
   useEffect(() => {
-    if (!authLoading && user && profile?.role === "admin") void fetchRows();
+    if (!authLoading && user && profile?.role === "admin") void (async () => { await fetchRows(); })();
   }, [authLoading, fetchRows, profile?.role, user]);
 
   const update = (key: keyof CategoryForm, value: string | boolean) => {
@@ -275,6 +274,7 @@ export default function AdminCategoriesPage() {
     }
     setMessage("Kategori silindi.");
     if (editingId === row.id) startNew();
+    setLoading(true);
     await fetchRows();
   };
 
@@ -369,6 +369,7 @@ export default function AdminCategoriesPage() {
     setSaving(false);
     if (result.error) return setError(result.error.message);
     startNew();
+    setLoading(true);
     await fetchRows();
     setMessage(wasEditing ? "Kategori güncellendi." : "Kategori oluşturuldu.");
   };
@@ -449,7 +450,7 @@ export default function AdminCategoriesPage() {
     <div className="min-h-screen bg-[#070a0f] text-white p-4 sm:p-8">
       <main className="max-w-6xl mx-auto space-y-6">
         <div className="flex justify-end">
-          <button type="button" onClick={fetchRows} className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-300"><RefreshCw size={14} /> Yenile</button>
+          <button type="button" onClick={() => { setLoading(true); setError(null); void fetchRows(); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-300"><RefreshCw size={14} /> Yenile</button>
         </div>
 
         <div>

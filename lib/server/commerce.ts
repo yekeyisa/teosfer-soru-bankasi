@@ -243,7 +243,7 @@ export function requireIyzicoConfig() {
  *
  * Fail-closed:
  * - marker yoksa RED
- * - android-native ise RED
+ * - android-native veya ios-native ise RED
  * - Capacitor package X-Requested-With ise RED
  * - Android WebView UA ise RED
  *
@@ -293,11 +293,12 @@ export function assertIyzicoWebCheckoutRequest(
   if (
     clientPlatform ===
       "android-native" ||
+    clientPlatform === "ios-native" ||
     isTeosferAndroidApp ||
     isAndroidWebView
   ) {
     throw new CommerceHttpError(
-      "Android uygulamasında dijital satın alımlar Google Play Billing üzerinden yapılmalıdır.",
+      "Mobil uygulamada dijital satın alımlar ilgili uygulama mağazası üzerinden yapılmalıdır.",
       403
     );
   }

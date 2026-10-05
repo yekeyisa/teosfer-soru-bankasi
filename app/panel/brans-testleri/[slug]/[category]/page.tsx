@@ -52,6 +52,31 @@ type ExamTest = {
   is_unlocked: boolean;
 };
 
+const ICON_TONES = {
+  blue: "bg-[#E8F1FF] text-[#1765C1] dark:bg-[#19395B] dark:text-[#8CC5FF]",
+  teal: "bg-[#E4F6F3] text-[#087E80] dark:bg-[#123A43] dark:text-[#64D4D0]",
+  amber: "bg-[#FFF2DD] text-[#A66516] dark:bg-[#3C3023] dark:text-[#F3C179]",
+  violet: "bg-[#F0ECFF] text-[#7051B2] dark:bg-[#302B4B] dark:text-[#B9ACFF]",
+} as const;
+
+type IconTone = keyof typeof ICON_TONES;
+
+const CATEGORY_TONES: Record<string, IconTone> = {
+  "dinler-tarihine-giris-ve-temel-kavramlar": "blue",
+  "yahudilik": "amber",
+  "hristiyanlik": "teal",
+  "hint-dinleri": "violet",
+  "cin-ve-japon-dinleri": "teal",
+  "iran-kokenli-dinler": "amber",
+  "sabiilik": "blue",
+  "geleneksel-yerli-dinler": "violet",
+  "yeni-dini-hareketler": "blue",
+};
+
+function categoryTone(slug: string): IconTone {
+  return CATEGORY_TONES[slug] ?? "blue";
+}
+
 function normalizeExamType(
   value: string | null | undefined
 ): ExamType {
@@ -76,12 +101,12 @@ function SubcategorySymbol({
   slug: string;
 }) {
   const common =
-    "h-6 w-6";
+    "h-5 w-5";
 
   if (slug === "hinduizm") {
     return (
       <span
-        className="flex h-7 w-7 items-center justify-center text-[25px] font-semibold leading-none"
+        className="flex h-5 w-5 items-center justify-center text-[20px] font-semibold leading-none"
         style={{
           fontFamily:
             '"Nirmala UI", "Noto Sans Devanagari", "Mangal", sans-serif',
@@ -846,13 +871,9 @@ export default function BranchTestCategoryPage() {
               )}
             </div>
           ) : (
-            <div className="mt-3 space-y-3">
+            <div className="mt-2.5 space-y-2.5">
               {childCategories.map(
                 (category) => {
-                  const categoryTests =
-                    groupedTests.get(
-                      category.id
-                    ) ?? [];
 
                   return (
                     <Link
@@ -864,9 +885,9 @@ export default function BranchTestCategoryPage() {
                       )}/${encodeURIComponent(
                         category.slug
                       )}`}
-                      className="group flex min-h-[82px] items-center gap-3 rounded-[18px] border border-slate-100/90 bg-white px-4 py-3.5 shadow-[0_3px_12px_-4px_rgba(15,23,42,0.07)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 dark:border-white/[0.07] dark:bg-[var(--ts-surface)] dark:hover:bg-[var(--ts-surface-soft)]"
+                      className="group flex min-h-[72px] items-center gap-3 rounded-[16px] border border-slate-100/90 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 dark:border-white/[0.07] dark:bg-[var(--ts-surface)] dark:hover:bg-[var(--ts-surface-soft)]"
                     >
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] border border-[#2464D8]/10 bg-[#EDF4FC] text-[#2464D8] dark:border-[#74A2F2]/10 dark:bg-[#2464D8]/15 dark:text-[#74A2F2]">
+                      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${ICON_TONES[categoryTone(categorySlug)]}`}>
                         <SubcategorySymbol
                           slug={
                             category.slug
@@ -875,7 +896,7 @@ export default function BranchTestCategoryPage() {
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <h3 className="text-[14px] font-extrabold leading-[1.3] tracking-[-0.015em] text-[var(--ts-text)]">
+                        <h3 className="truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
                           {
                             category.name
                           }

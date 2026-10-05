@@ -1,3 +1,4 @@
+import { limitRequestBody } from "@/lib/server/request-body-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -23,7 +24,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
+    const bounded = await limitRequestBody(request);
+    if (bounded.response) return bounded.response;
+    const body = await bounded.request.json();
 
     const examTestId = body?.exam_test_id;
 

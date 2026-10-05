@@ -16,7 +16,6 @@ import type {
 } from "@supabase/supabase-js";
 
 import { ensureRevenueCatUser } from "@/lib/mobile/revenuecat";
-// @ts-ignore
 import { supabase } from "@/lib/supabaseClient";
 
 interface Profile {

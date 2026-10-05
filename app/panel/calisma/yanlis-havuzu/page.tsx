@@ -1,5 +1,7 @@
 "use client";
 
+import { getErrorDetails } from "@/lib/error-details";
+
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -250,31 +252,18 @@ export default function YanlisHavuzuPage() {
     null
   );
 
-  const loadData =
-    useCallback(async () => {
-      if (!userId || !profileReady) {
-        return;
-      }
+  const validPoolExam = ["DKAB", "DHBT", "MBSTS"].includes(examType);
+  const poolScope = `${userId ?? ""}:${examType}`;
+  const [loadedPoolScope, setLoadedPoolScope] = useState(poolScope);
+  if (loadedPoolScope !== poolScope) {
+    setLoadedPoolScope(poolScope);
+    setItems([]);
+    setActionError(validPoolExam ? null : "Geçerli sınav tercihi bulunamadı. Profilinizden sınav tercihinizi seçin.");
+  }
 
-      try {
-        setActionError(null);
-
-        if (
-          ![
-            "DKAB",
-            "DHBT",
-            "MBSTS",
-          ].includes(examType)
-        ) {
-          setItems([]);
-
-          setActionError(
-            "Geçerli sınav tercihi bulunamadı. Profilinizden sınav tercihinizi seçin."
-          );
-
-          return;
-        }
-
+  const loadData = useCallback(async () => {
+    if (!userId || !profileReady || !validPoolExam) return;
+    try {
         const {
           data,
           error,
@@ -288,7 +277,7 @@ export default function YanlisHavuzuPage() {
 
         const mapped: ErrorItem[] =
           (data || [])
-            .map((row: any) => {
+            .map((row: Record<string, unknown>) => {
               if (!row) {
                 return null;
               }
@@ -337,8 +326,10 @@ export default function YanlisHavuzuPage() {
                 item !== null &&
                 item.id !== ""
             );
+        setActionError(null);
         setItems(mapped);
-      } catch (err: any) {
+      } catch (errValue: unknown) {
+      const err = getErrorDetails(errValue);
         console.error(
           "Yanlış havuzu yüklenemedi:",
           err
@@ -350,7 +341,7 @@ export default function YanlisHavuzuPage() {
       } finally {
         setLoading(false);
       }
-    }, [userId, profileReady, examType]);
+    }, [userId, profileReady, validPoolExam, examType]);
 
   useEffect(() => {
     if (authLoading) {
@@ -363,7 +354,7 @@ export default function YanlisHavuzuPage() {
     }
 
     if (profileReady) {
-      void loadData();
+      void (async () => { await loadData(); })();
     }
   }, [
     userId,
@@ -711,7 +702,7 @@ export default function YanlisHavuzuPage() {
         }
 
         const responseObj =
-          data as any;
+          data as { is_correct?: boolean; correct_answer?: string; explanation?: string };
 
         setFeedback({
           is_correct:
@@ -729,7 +720,8 @@ export default function YanlisHavuzuPage() {
                 ""
             ),
         });
-      } catch (err: any) {
+      } catch (errValue: unknown) {
+      const err = getErrorDetails(errValue);
         console.error(
           "Cevap gönderilemedi:",
           err

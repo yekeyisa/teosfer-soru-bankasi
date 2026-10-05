@@ -1,3 +1,4 @@
+import { limitRequestBody, WEBHOOK_BODY_LIMIT_BYTES } from "@/lib/server/request-body-limit";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -177,7 +178,9 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const rawBody = await req.text();
+  const bounded = await limitRequestBody(req, WEBHOOK_BODY_LIMIT_BYTES);
+  if (bounded.response) return bounded.response;
+  const rawBody = await bounded.request.text();
   if (
     !verifyHmac(
       rawBody,

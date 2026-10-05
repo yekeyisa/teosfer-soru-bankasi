@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useState } from "react";
 import { BarChart3, BookOpen, Boxes, CalendarRange, ClipboardList, Coins, Crown, FilePlus2, FolderTree, Loader2, RefreshCw, ShieldCheck, UploadCloud } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-// @ts-ignore
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/app/context/AuthContext";
 
@@ -46,8 +45,6 @@ export default function AdminContentHubPage() {
   }, [authLoading, profile, router, user]);
 
   const loadStats = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     const [questions, activeQuestions, categories, activeCategories, tests, activeTests, templates] = await Promise.all([
       supabase.from("questions").select("id", { count: "exact", head: true }),
       supabase.from("questions").select("id", { count: "exact", head: true }).eq("is_active", true),
@@ -59,7 +56,7 @@ export default function AdminContentHubPage() {
     ]);
 
     const firstError = [questions, activeQuestions, categories, activeCategories, tests, activeTests, templates].find((result) => result.error)?.error;
-    if (firstError) setError(firstError.message);
+    setError(firstError?.message ?? null);
     setStats({
       totalQuestions: questions.count || 0,
       activeQuestions: activeQuestions.count || 0,
@@ -73,7 +70,10 @@ export default function AdminContentHubPage() {
   }, []);
 
   useEffect(() => {
-    if (!authLoading && user && profile?.role === "admin") void loadStats();
+    if (!authLoading && user && profile?.role === "admin") {
+      async function load() { await loadStats(); }
+      void load();
+    }
   }, [authLoading, loadStats, profile?.role, user]);
 
   if (authLoading || !user || !profile || profile.role !== "admin") {
@@ -95,7 +95,7 @@ export default function AdminContentHubPage() {
     <div className="min-h-screen bg-[#070a0f] text-white p-4 sm:p-8">
       <main className="max-w-7xl mx-auto space-y-8">
         <div className="flex justify-end">
-          <button type="button" onClick={loadStats} className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-300 hover:text-white"><RefreshCw size={14} /> Verileri Yenile</button>
+          <button type="button" onClick={() => { setLoading(true); setError(null); void loadStats(); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-300 hover:text-white"><RefreshCw size={14} /> Verileri Yenile</button>
         </div>
 
         <section className="relative overflow-hidden rounded-3xl border border-[#C1A15D]/20 bg-gradient-to-br from-[#0f2231] via-[#0d1623] to-[#0d111b] p-6 sm:p-9">

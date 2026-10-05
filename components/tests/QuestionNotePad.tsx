@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Check, StickyNote, Trash2 } from "lucide-react";
 import BottomSheet from "@/components/ui/BottomSheet";
 
@@ -11,10 +11,11 @@ type Props = {
 
 const MAX_NOTE_LENGTH = 1200;
 
-function NoteEditor({ note, setNote, saved }: {
+function NoteEditor({ note, setNote, saved, saveError }: {
   note: string;
   setNote: React.Dispatch<React.SetStateAction<string>>;
   saved: boolean;
+  saveError: boolean;
 }) {
   return (
     <div>
@@ -50,14 +51,14 @@ function NoteEditor({ note, setNote, saved }: {
         className="w-full resize-none rounded-[14px] border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-4 py-3.5 text-[15px] font-medium leading-6 text-[var(--ts-text)] outline-none transition placeholder:text-[var(--ts-muted)] focus:border-[var(--ts-brand)] focus:ring-4 focus:ring-[var(--ts-brand-soft)]"
       />
       <div className="mt-2 flex items-center justify-between gap-3 text-xs font-medium text-[var(--ts-muted)]">
-        <span>Otomatik kaydedilir · yalnızca bu cihazda</span>
+        <span role={saveError ? "alert" : undefined}>{saveError ? "Not kaydedilemedi; cihaz depolamasını kontrol et." : "Otomatik kaydedilir · yalnızca bu cihazda"}</span>
         <span>{note.length}/{MAX_NOTE_LENGTH}</span>
       </div>
     </div>
   );
 }
 
-export default function QuestionNotePad({ storageKey, onClose }: Props) {
+function NotePadForKey({ storageKey, onClose }: Props) {
   const [note, setNote] = useState(() => {
     try {
       return window.localStorage.getItem(storageKey) ?? "";
@@ -67,21 +68,21 @@ export default function QuestionNotePad({ storageKey, onClose }: Props) {
   });
   const [saved, setSaved] = useState(false);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        const trimmed = note.trim();
-        if (trimmed) window.localStorage.setItem(storageKey, note);
-        else window.localStorage.removeItem(storageKey);
-        setSaved(true);
-        window.setTimeout(() => setSaved(false), 1200);
-      } catch {
-        setSaved(false);
-      }
-    }, 350);
+  const [saveError, setSaveError] = useState(false);
 
-    return () => window.clearTimeout(timer);
-  }, [note, storageKey]);
+  const updateNote: React.Dispatch<React.SetStateAction<string>> = (value) => {
+    const next = (typeof value === "function" ? value(note) : value).slice(0, MAX_NOTE_LENGTH);
+    setNote(next);
+    try {
+      if (next.trim()) window.localStorage.setItem(storageKey, next);
+      else window.localStorage.removeItem(storageKey);
+      setSaved(true);
+      setSaveError(false);
+    } catch {
+      setSaved(false);
+      setSaveError(true);
+    }
+  };
 
   return (
     <>
@@ -92,13 +93,17 @@ export default function QuestionNotePad({ storageKey, onClose }: Props) {
           title="Soru notu"
           description="Bu soruya ait kısa hatırlatmalarını kaydet."
         >
-          <NoteEditor note={note} setNote={setNote} saved={saved} />
+          <NoteEditor note={note} setNote={updateNote} saved={saved} saveError={saveError} />
         </BottomSheet>
       </div>
 
       <section className="mt-5 hidden rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-5 md:block">
-        <NoteEditor note={note} setNote={setNote} saved={saved} />
+        <NoteEditor note={note} setNote={updateNote} saved={saved} saveError={saveError} />
       </section>
     </>
   );
+}
+
+export default function QuestionNotePad(props: Props) {
+  return <NotePadForKey key={props.storageKey} {...props} />;
 }

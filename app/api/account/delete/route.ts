@@ -1,3 +1,4 @@
+import { createRouteHandlerCookies, withSupabaseCookies } from "@/lib/server/route-handler-cookies";
 import {
   NextRequest,
   NextResponse,
@@ -452,7 +453,7 @@ async function discardPreparedCleanupJob(
   }
 }
 
-export async function POST(
+async function handlePOST(
   request: NextRequest
 ) {
   try {
@@ -503,12 +504,7 @@ export async function POST(
         supabaseUrl,
         anonKey,
         {
-          cookies: {
-            getAll: () =>
-              request.cookies.getAll(),
-
-            setAll: () => {},
-          },
+          cookies: createRouteHandlerCookies(),
         }
       );
 
@@ -930,3 +926,4 @@ export async function POST(
     );
   }
 }
+export const POST = withSupabaseCookies(handlePOST);

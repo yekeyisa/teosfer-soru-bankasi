@@ -331,6 +331,12 @@ export default function AndroidBackButtonController() {
     );
 
 
+  const [exitHintPathname, setExitHintPathname] = useState(pathname);
+  if (exitHintPathname !== pathname) {
+    setExitHintPathname(pathname);
+    setShowExitHint(false);
+  }
+
   useEffect(
     () => {
       pathnameRef.current =
@@ -342,10 +348,6 @@ export default function AndroidBackButtonController() {
        */
       lastExitPressAtRef.current =
         0;
-
-      setShowExitHint(
-        false
-      );
 
       if (
         exitHintTimerRef.current

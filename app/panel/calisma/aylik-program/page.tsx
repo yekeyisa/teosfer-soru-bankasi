@@ -152,7 +152,7 @@ export default function AylikProgramPage() {
   const [
     examUnavailable,
     setExamUnavailable,
-  ] = useState(false);
+  ] = useState(Boolean(userId && !normalizeExamType(authProfile?.exam_type)));
 
   const [
     todayKey,
@@ -161,36 +161,20 @@ export default function AylikProgramPage() {
     getIstanbulDateKey()
   );
 
-  const loadData =
-    useCallback(async () => {
-      try {
-        setLoading(true);
+  const activeExam = normalizeExamType(authProfile?.exam_type);
+  const dataScope = `${authLoading}:${userId ?? ""}:${activeExam ?? ""}`;
+  const [planScope, setPlanScope] = useState(dataScope);
+  if (planScope !== dataScope) {
+    setPlanScope(dataScope);
+    setMonthlyPlan(null);
+    setLoading(Boolean(userId && activeExam));
+    setExamUnavailable(Boolean(userId && !activeExam));
+  }
 
-        if (!userId) {
-          setMonthlyPlan(null);
-          setExamUnavailable(false);
-          return;
-        }
-
-        const profileWithExam =
-          authProfile as
-            | AuthProfileWithExam
-            | null
-            | undefined;
-
-        const activeExam =
-          normalizeExamType(
-            profileWithExam?.exam_type
-          );
-
-        if (!activeExam) {
-          setMonthlyPlan(null);
-          setExamUnavailable(true);
-          return;
-        }
-
-        setExamUnavailable(false);
-
+  const loadData = useCallback(async () => {
+    if (!userId || !activeExam) return;
+    const profileWithExam = authProfile as AuthProfileWithExam | null | undefined;
+    try {
         const [
           performanceResponse,
           errorNotebookResponse,
@@ -562,6 +546,7 @@ export default function AylikProgramPage() {
         setLoading(false);
       }
     }, [
+      activeExam,
       authProfile,
       userId,
     ]);
@@ -578,7 +563,7 @@ export default function AylikProgramPage() {
     }
 
     if (userId) {
-      void loadData();
+      void (async () => { await loadData(); })();
     }
   }, [
     authLoading,

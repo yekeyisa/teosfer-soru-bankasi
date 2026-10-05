@@ -1,3 +1,4 @@
+import { limitRequestBody } from "@/lib/server/request-body-limit";
 import { NextRequest, NextResponse } from "next/server";
 
 import {
@@ -6,7 +7,14 @@ import {
 } from "@/lib/server/commerce";
 
  
-const Iyzipay = require("iyzipay");
+import IyzipaySdk from "iyzipay";
+const Iyzipay = IyzipaySdk as unknown as {
+  new (options: { apiKey: string; secretKey: string; uri: string }): {
+    checkoutForm: {
+      retrieve(request: { locale: string; token: string }, callback: (error: unknown, result: RetrievedPayment) => void): void;
+    };
+  };
+};
 
 type RetrievedPayment = {
   status?: string;
@@ -129,7 +137,9 @@ async function handleCallback(token: string | null) {
 
 export async function POST(req: Request) {
   try {
-    const formData = await req.formData();
+    const bounded = await limitRequestBody(req);
+    if (bounded.response) return bounded.response;
+    const formData = await bounded.request.formData();
     const tokenValue = formData.get("token");
     const token = typeof tokenValue === "string" ? tokenValue : null;
     return await handleCallback(token);

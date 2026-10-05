@@ -194,7 +194,7 @@ export default function StreakCard() {
               active:scale-[0.98]
             "
           >
-            Günlük 10'a Git
+            Günlük 10&apos;a Git
 
             <ArrowRight
               size={15}

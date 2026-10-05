@@ -386,7 +386,7 @@ export default function CalismaBugunPage() {
   );
 
   const [
-    premiumAccessState,
+    premiumAccessResult,
     setPremiumAccessState,
   ] =
     useState<PremiumAccessState>(
@@ -432,7 +432,13 @@ export default function CalismaBugunPage() {
       }
 
       try {
-        setLoading(true);
+        const {
+          data: rpcData,
+          error: rpcError,
+        } = await supabase.rpc(
+          "get_or_create_global_daily_plan"
+        );
+
         setErrorMsg(null);
         setActionError(null);
 
@@ -447,13 +453,6 @@ export default function CalismaBugunPage() {
         );
         setPremiumCurrentIndex(0);
         setPremiumStarted(false);
-
-        const {
-          data: rpcData,
-          error: rpcError,
-        } = await supabase.rpc(
-          "get_or_create_global_daily_plan"
-        );
 
         if (rpcError) {
           throw rpcError;
@@ -545,12 +544,6 @@ export default function CalismaBugunPage() {
         }
 
         try {
-          setPremiumAccessState(
-            "checking"
-          );
-
-          setActionError(null);
-
           const {
             data,
             error,
@@ -558,6 +551,7 @@ export default function CalismaBugunPage() {
             "get_premium_daily_plan_questions"
           );
 
+          setActionError(null);
           if (error) {
             if (
               readErrorCode(error) ===
@@ -683,7 +677,7 @@ export default function CalismaBugunPage() {
     }
 
     if (user) {
-      void loadPlan();
+      void (async () => { await loadPlan(); })();
     }
   }, [
     user,
@@ -738,23 +732,26 @@ export default function CalismaBugunPage() {
       premiumTotalCount &&
     feedback === null;
 
+  const premiumAccessState: PremiumAccessState =
+    isFreePlanFinished && !premiumStarted && premiumAccessResult === "idle"
+      ? "checking"
+      : premiumAccessResult;
+
   useEffect(() => {
     if (
       !isFreePlanFinished ||
       premiumStarted ||
-      premiumAccessState !==
+      premiumAccessResult !==
         "idle"
     ) {
       return;
     }
 
-    void loadPremiumContinuation(
-      true
-    );
+    void (async () => { await loadPremiumContinuation(true); })();
   }, [
     isFreePlanFinished,
     loadPremiumContinuation,
-    premiumAccessState,
+    premiumAccessResult,
     premiumStarted,
   ]);
 
@@ -1075,6 +1072,7 @@ export default function CalismaBugunPage() {
         return;
       }
 
+      setPremiumAccessState("checking");
       const available =
         await loadPremiumContinuation(
           false
@@ -1223,12 +1221,15 @@ export default function CalismaBugunPage() {
               type="button"
               onClick={() => {
                 if (premiumStarted) {
+                  setPremiumAccessState("checking");
+                  setActionError(null);
                   void loadPremiumContinuation(
                     true
                   );
                   return;
                 }
 
+                setLoading(true);
                 void loadPlan();
               }}
               className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#063A70] px-5 text-sm font-bold text-white transition hover:bg-[#07345F]"
@@ -1276,7 +1277,7 @@ export default function CalismaBugunPage() {
 
                   <p className="mt-1 text-xs leading-5 text-[var(--ts-text-secondary)]">
                     Ücretsiz 10 sorunun
-                    ilerlemesi ve streak'i
+                    ilerlemesi ve streak&apos;i
                     değişmeden, aynı kişisel
                     planın ikinci 10 sorusuna
                     geçersin.

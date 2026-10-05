@@ -1,3 +1,4 @@
+import { createRouteHandlerCookies, withSupabaseCookies } from "@/lib/server/route-handler-cookies";
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
@@ -51,12 +52,7 @@ function createSupabaseFromRequest(request: NextRequest) {
   }
 
   return createServerClient(supabaseUrl, supabaseAnonKey, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll() {},
-    },
+    cookies: createRouteHandlerCookies(),
   });
 }
 
@@ -85,7 +81,7 @@ function rpcNameForAction(action: TimeAction) {
   }
 }
 
-export async function POST(
+async function handlePOST(
   request: NextRequest,
   context: RouteContext
 ) {
@@ -243,3 +239,4 @@ export async function POST(
     );
   }
 }
+export const POST = withSupabaseCookies(handlePOST, { allowBearerAuth: true });

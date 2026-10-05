@@ -23,11 +23,6 @@ type Branch = {
   description: string;
 };
 
-type SubjectRow = {
-  id: string;
-  name: string;
-  slug: string;
-};
 
 type TestCategory = {
   id: string;
@@ -50,19 +45,6 @@ type TestCategory = {
   hard_percentage: number | null;
 };
 
-type ExamTest = {
-  id: string;
-  test_no: number;
-  title: string;
-  is_active: boolean;
-  is_free: boolean;
-  credit_cost: number;
-  test_type: "branch";
-  exam_type: string;
-  subject_id: string;
-  category_id: string | null;
-  is_unlocked: boolean;
-};
 
 const BRANCHES: Branch[] = [
   {
@@ -179,28 +161,41 @@ function examDisplayName(examType: ExamType) {
   return examType === "DKAB" ? "DKAB ÖABT" : examType;
 }
 
-function mixedDistributionLabel(category: TestCategory) {
-  if (
-    category.selection_mode !== "mixed" ||
-    category.easy_percentage === null ||
-    category.medium_percentage === null ||
-    category.hard_percentage === null
-  ) {
-    return null;
-  }
+const ICON_TONES = {
+  blue: "bg-[#E8F1FF] text-[#1765C1] dark:bg-[#19395B] dark:text-[#8CC5FF]",
+  teal: "bg-[#E4F6F3] text-[#087E80] dark:bg-[#123A43] dark:text-[#64D4D0]",
+  amber: "bg-[#FFF2DD] text-[#A66516] dark:bg-[#3C3023] dark:text-[#F3C179]",
+  violet: "bg-[#F0ECFF] text-[#7051B2] dark:bg-[#302B4B] dark:text-[#B9ACFF]",
+} as const;
 
-  return `%${category.easy_percentage} kolay · %${category.medium_percentage} orta · %${category.hard_percentage} zor`;
+type IconTone = keyof typeof ICON_TONES;
+
+const CATEGORY_TONES: Record<string, IconTone> = {
+  "dinler-tarihine-giris-ve-temel-kavramlar": "blue",
+  "yahudilik": "amber",
+  "hristiyanlik": "teal",
+  "hint-dinleri": "violet",
+  "cin-ve-japon-dinleri": "teal",
+  "iran-kokenli-dinler": "amber",
+  "sabiilik": "blue",
+  "geleneksel-yerli-dinler": "violet",
+  "yeni-dini-hareketler": "blue",
+};
+
+function categoryTone(slug: string): IconTone {
+  return CATEGORY_TONES[slug] ?? "blue";
 }
 
 
+
 function CategorySymbol({ slug }: { slug: string }) {
-  const svgClass = "h-6 w-6";
+  const svgClass = "h-5 w-5";
 
   switch (slug) {
     case "dinler-tarihine-giris-ve-temel-kavramlar":
       return (
         <BookOpen
-          size={23}
+          size={20}
           strokeWidth={1.8}
           aria-hidden="true"
         />
@@ -381,7 +376,7 @@ function CategorySymbol({ slug }: { slug: string }) {
     default:
       return (
         <BookOpen
-          size={23}
+          size={20}
           strokeWidth={1.8}
           aria-hidden="true"
         />
@@ -430,13 +425,10 @@ export default function BranchTestsPage() {
       Boolean(branch),
   });
 
-  const categories =
-    (catalogQuery.data?.categories ??
-      []) as TestCategory[];
+  const categories = useMemo(() =>
+    (catalogQuery.data?.categories ?? []) as TestCategory[],
+    [catalogQuery.data?.categories]);
 
-  const tests =
-    (catalogQuery.data?.tests ??
-      []) as ExamTest[];
 
   const loading =
     !authLoading &&
@@ -451,27 +443,6 @@ export default function BranchTestsPage() {
         ? "Branş testleri yüklenirken beklenmeyen bir hata oluştu."
         : "";
 
-  const groupedTests = useMemo(() => {
-    const map = new Map<string, ExamTest[]>();
-
-    for (const category of categories) {
-      map.set(category.id, []);
-    }
-
-    for (const test of tests) {
-      if (!test.category_id || !map.has(test.category_id)) {
-        continue;
-      }
-
-      map.get(test.category_id)?.push(test);
-    }
-
-    for (const items of map.values()) {
-      items.sort((a, b) => a.test_no - b.test_no);
-    }
-
-    return map;
-  }, [categories, tests]);
 
   const topLevelCategories = useMemo(
     () =>
@@ -510,14 +481,10 @@ export default function BranchTestsPage() {
   function renderCategoryCard(
     category: TestCategory
   ): React.ReactNode {
-    const categoryTests =
-      groupedTests.get(category.id) ?? [];
 
     const childCategories =
       childCategoriesByParent.get(category.id) ?? [];
 
-    const distribution =
-      mixedDistributionLabel(category);
 
     if (childCategories.length > 0) {
       return (
@@ -525,18 +492,18 @@ export default function BranchTestsPage() {
           key={category.id}
           href={`/panel/brans-testleri/${slug}/${category.slug}`}
           aria-label={`${category.name} alt kategorilerini a\u00e7`}
-          className="group flex min-h-[82px] w-full items-center gap-3 rounded-[18px] border border-slate-100/90 bg-white p-3.5 shadow-[0_3px_12px_-4px_rgba(15,23,42,0.07)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 dark:border-white/[0.07] dark:bg-[var(--ts-surface)] dark:hover:bg-[var(--ts-surface-soft)]"
+          className="group flex min-h-[72px] w-full items-center gap-3 rounded-[16px] border border-slate-100/90 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 dark:border-white/[0.07] dark:bg-[var(--ts-surface)] dark:hover:bg-[var(--ts-surface-soft)]"
         >
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] border border-[#2464D8]/10 bg-[#EDF4FC] text-[#2464D8] dark:border-[#74A2F2]/10 dark:bg-[#2464D8]/15 dark:text-[#74A2F2]">
+          <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${ICON_TONES[categoryTone(category.slug)]}`}>
             <CategorySymbol slug={category.slug} />
           </div>
 
           <div className="min-w-0 flex-1">
-            <h3 className="text-[14px] font-extrabold leading-[1.3] tracking-[-0.015em] text-[var(--ts-text)]">
+            <h3 className="truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
               {category.name}
             </h3>
 
-            <p className="mt-1 text-[11px] leading-4 text-[var(--ts-text-secondary)]">
+            <p className="mt-1 truncate text-[12px] leading-[1.35] text-[var(--ts-text-secondary)]">
               {childCategories.length} alt kategori
             </p>
           </div>
@@ -560,16 +527,16 @@ export default function BranchTestsPage() {
           category.slug
         )}`}
         aria-label={category.name}
-        className="group flex min-h-[82px] w-full items-center gap-3 rounded-[18px] border border-slate-100/90 bg-white p-3.5 shadow-[0_3px_12px_-4px_rgba(15,23,42,0.07)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 dark:border-white/[0.07] dark:bg-[var(--ts-surface)] dark:hover:bg-[var(--ts-surface-soft)]"
+        className="group flex min-h-[72px] w-full items-center gap-3 rounded-[16px] border border-slate-100/90 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 dark:border-white/[0.07] dark:bg-[var(--ts-surface)] dark:hover:bg-[var(--ts-surface-soft)]"
       >
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] border border-[#2464D8]/10 bg-[#EDF4FC] text-[#2464D8] dark:border-[#74A2F2]/10 dark:bg-[#2464D8]/15 dark:text-[#74A2F2]">
+        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${ICON_TONES[categoryTone(category.slug)]}`}>
           <CategorySymbol
             slug={category.slug}
           />
         </div>
 
         <div className="min-w-0 flex-1">
-          <h3 className="text-[14px] font-extrabold leading-[1.3] tracking-[-0.015em] text-[var(--ts-text)]">
+          <h3 className="truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
             {category.name}
           </h3>
         </div>

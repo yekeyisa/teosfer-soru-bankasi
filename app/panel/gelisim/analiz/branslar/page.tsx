@@ -100,6 +100,14 @@ export default function BranslarAnalizPage() {
     [profile?.exam_type]
   );
 
+  const analysisScope = `${authLoading}:${user?.id ?? ""}:${activeExamType ?? ""}`;
+  const [loadedAnalysisScope, setLoadedAnalysisScope] = useState(analysisScope);
+  if (loadedAnalysisScope !== analysisScope) {
+    setLoadedAnalysisScope(analysisScope);
+    setTopics([]);
+    setLoading(Boolean(user && activeExamType));
+  }
+
   useEffect(() => {
     let cancelled = false;
 
@@ -118,9 +126,6 @@ export default function BranslarAnalizPage() {
     }
 
     if (!activeExamType) {
-      setTopics([]);
-      setLoading(false);
-
       return () => {
         cancelled = true;
       };
@@ -131,7 +136,6 @@ export default function BranslarAnalizPage() {
 
     async function fetchData() {
       try {
-        setLoading(true);
 
         const { data: rawSubjectRows, error } = await supabase
           .from("user_performance")
@@ -159,9 +163,9 @@ export default function BranslarAnalizPage() {
         > = {};
 
         for (const result of results ?? []) {
-          const question = Array.isArray((result as any).questions)
-            ? (result as any).questions[0]
-            : (result as any).questions;
+          const question = Array.isArray(result.questions)
+            ? result.questions[0]
+            : result.questions;
 
           const subject =
             String(question?.subject ?? "").trim() || "Genel";

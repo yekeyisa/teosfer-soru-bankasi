@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 
-import TeosferLogo from "@/components/brand/TeosferLogo";
+import TeosferLogo, { TeosferMark } from "@/components/brand/TeosferLogo";
 import ExamSelector from "@/components/exams/ExamSelector";
 import {
   TeosferDuelIcon,
@@ -123,10 +123,10 @@ export default function PanelSidebar({
               </span>
 
               <span className="teosfer-sidebar-expanded">
-                <TeosferLogo
-                  variant="wordmark"
-                  wordmarkSize={17}
-                />
+                <span className="inline-flex items-center gap-2.5">
+                  <TeosferMark size={28} decorative />
+                  <TeosferLogo variant="wordmark" wordmarkSize={17} />
+                </span>
               </span>
             </Link>
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { getErrorDetails } from "@/lib/error-details";
+
 import React, { useState, useEffect, useCallback } from "react";
 import {
   Loader2,
@@ -7,9 +9,9 @@ import {
   CheckCircle2,
   XCircle,
   Clock,
+  Edit3,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-// @ts-ignore
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/app/context/AuthContext";
 
@@ -39,12 +41,11 @@ export default function AdminReportsPage() {
   const { user, profile, loading: authLoading } = useAuth();
 
   const [reports, setReports] = useState<ReportRow[]>([]);
-  const [loadingReports, setLoadingReports] = useState(false);
+  const [loadingReports, setLoadingReports] = useState(true);
   const [tab, setTab] = useState<FilterTab>("pending");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const fetchReports = useCallback(async () => {
-    setLoadingReports(true);
     try {
       const { data, error } = await supabase
         .from("question_reports")
@@ -61,7 +62,7 @@ export default function AdminReportsPage() {
   }, []);
 
   useEffect(() => {
-    fetchReports();
+    void (async () => { await fetchReports(); })();
   }, [fetchReports]);
 
   if (authLoading || !user || profile?.role !== "admin") {
@@ -83,7 +84,8 @@ export default function AdminReportsPage() {
       setReports((prev) =>
         prev.map((r) => (r.id === id ? { ...r, status: newStatus } : r))
       );
-    } catch (err: any) {
+    } catch (errValue: unknown) {
+      const err = getErrorDetails(errValue);
       alert("Güncelleme hatası: " + err.message);
     } finally {
       setUpdatingId(null);
@@ -195,6 +197,16 @@ export default function AdminReportsPage() {
                     <span>{r.report_reason}</span>
                   </div>
                 )}
+
+                <button
+                  type="button"
+                  disabled={!r.questions}
+                  onClick={() => router.push(`/admin/sorular?edit=${encodeURIComponent(r.question_id)}`)}
+                  className="text-xs font-bold px-3 py-2 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Edit3 size={14} />
+                  Soruyu Düzenle
+                </button>
 
                 {status === "pending" && (
                   <div className="flex gap-2 pt-1">

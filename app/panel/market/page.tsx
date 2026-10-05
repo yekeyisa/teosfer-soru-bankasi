@@ -1,5 +1,7 @@
 "use client";
 
+import { useClientReady } from "@/lib/use-client-ready";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -26,6 +28,7 @@ import {
 } from "@/lib/commerce/iyzico-buyer";
 import {
   isAndroidNativeApp,
+  isIosNativeApp,
   loadNativeCreditCatalog,
   purchaseNativeCreditPackage,
   type NativeCreditCatalog,
@@ -73,12 +76,16 @@ export default function MarketPage() {
   const [nativeCatalogReady, setNativeCatalogReady] = useState(false);
   const [premiumBonusPercentage, setPremiumBonusPercentage] = useState(0);
   const [hasActivePremium, setHasActivePremium] = useState(false);
-  const [commercePlatform, setCommercePlatform] =
-    useState<"checking" | "web" | "android-native">("checking");
+  const clientReady = useClientReady();
+  const commercePlatform = clientReady
+    ? isAndroidNativeApp() ? "android-native" : isIosNativeApp() ? "ios-native" : "web"
+    : "checking";
+
   const [webBuyer, setWebBuyer] = useState<IyzicoBuyerInput>(EMPTY_IYZICO_BUYER_INPUT);
   const [selectedWebPackageId, setSelectedWebPackageId] = useState<string | null>(null);
 
   const nativeAndroid = commercePlatform === "android-native";
+  const nativeIos = commercePlatform === "ios-native";
   const commercePlatformResolved = commercePlatform !== "checking";
   const credits = Math.max(0, Number(authProfile?.credits ?? 0));
   const selectedWebPackage = useMemo(
@@ -86,9 +93,6 @@ export default function MarketPage() {
     [packages, selectedWebPackageId]
   );
 
-  useEffect(() => {
-    setCommercePlatform(isAndroidNativeApp() ? "android-native" : "web");
-  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -259,6 +263,11 @@ export default function MarketPage() {
 
     setCheckoutError(null);
     setCheckoutNotice(null);
+
+    if (nativeIos) {
+      setCheckoutError("iOS satın alma henüz kullanıma açılmadı.");
+      return;
+    }
 
     if (commercePlatform === "web" && !buyerConfirmed) {
       setSelectedWebPackageId(packageId);
@@ -488,11 +497,15 @@ export default function MarketPage() {
           </h2>
         </div>
 
-        {nativeAndroid && (
+        {nativeIos && (
           <div className="mb-4 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] p-4 text-xs font-bold leading-5 text-[var(--ts-text-secondary)]">
-            {nativeCatalogReady
-                ? "Android satın alımları güvenli biçimde Google Play üzerinden tamamlanır."
-                : "Kredi paketleri şu anda Google Play üzerinden satın alınamıyor."}
+            iOS satın alımları henüz kullanıma açılmadı.
+          </div>
+        )}
+
+        {nativeAndroid && !nativeCatalogReady && (
+          <div className="mb-4 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] p-4 text-xs font-bold leading-5 text-[var(--ts-text-secondary)]">
+            Kredi paketleri şu anda Google Play üzerinden satın alınamıyor.
           </div>
         )}
 
@@ -571,7 +584,9 @@ export default function MarketPage() {
                       <p className="mt-2 text-lg font-black text-[var(--ts-brand)] sm:text-xl">
                         {!commercePlatformResolved
                           ? "—"
-                          : nativeAndroid
+                          : nativeIos
+                            ? "Yakında"
+                            : nativeAndroid
                             ? nativeProduct?.priceString || "Google Play"
                             : Number.isFinite(price)
                               ? `${price.toLocaleString("tr-TR", {
@@ -588,6 +603,7 @@ export default function MarketPage() {
                     onClick={() => handleCheckout(pkg.id)}
                     disabled={
                       !commercePlatformResolved ||
+                      nativeIos ||
                       Boolean(checkoutPackageId) ||
                       (nativeAndroid && (!nativeProductReady || nativeCatalogLoading))
                     }
@@ -597,6 +613,11 @@ export default function MarketPage() {
                       <>
                         <ShieldCheck size={16} />
                         Ödeme Yöntemi Hazırlanıyor
+                      </>
+                    ) : nativeIos ? (
+                      <>
+                        <ShieldCheck size={16} />
+                        iOS Satın Alma Hazırlanıyor
                       </>
                     ) : nativeAndroid ? (
                       <>

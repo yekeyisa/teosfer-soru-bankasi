@@ -1,4 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { enforceApiRateLimit } from "@/lib/server/api-rate-limit";
+import { createRouteHandlerCookies, withSupabaseCookies } from "@/lib/server/route-handler-cookies";
+import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 import { createAdminClient } from "@/lib/server/commerce";
@@ -18,7 +20,7 @@ interface ApiResponse {
   error?: string;
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST() {
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -35,12 +37,7 @@ export async function POST(req: NextRequest) {
       supabaseUrl,
       supabaseAnonKey,
       {
-        cookies: {
-          getAll() {
-            return req.cookies.getAll();
-          },
-          setAll() {},
-        },
+        cookies: createRouteHandlerCookies(),
       }
     );
 
@@ -55,6 +52,9 @@ export async function POST(req: NextRequest) {
         { status: 401 }
       );
     }
+
+    const rateLimitResponse = await enforceApiRateLimit(user.id, "premium_sync");
+    if (rateLimitResponse) return rateLimitResponse;
 
     const admin = createAdminClient();
 
@@ -113,3 +113,4 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+export const POST = withSupabaseCookies(handlePOST);

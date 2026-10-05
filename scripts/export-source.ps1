@@ -70,6 +70,7 @@ try {
   $archiveStarted = $true
   git archive `
     --format=zip `
+    --worktree-attributes `
     --output="$outputFullPath" `
     HEAD
 
@@ -100,12 +101,18 @@ try {
           $entry -match '(^|/)node_modules(/|$)' -or
           $entry -match '(^|/)\.next(/|$)' -or
           $entry -match '(^|/)android/build(/|$)' -or
-          $entry -match '(^|/)android/app/build(/|$)' -or
+          $entry -match '(^|/)android/[^/]+/build(/|$)' -or
+          $entry -match '(^|/)\.(gradle|kotlin)(/|$)' -or
+          $entry -match '(^|/)android/local\.properties$' -or
+          $entry -match '(^|/)ios/(.*?/)?(build|DerivedData|xcuserdata)(/|$)' -or
+          $entry -match '(^|/)supabase/\.temp(/|$)' -or
+          $entry -match '\.(apk|aab|pem|tsbuildinfo)$' -or
+          $entry -match '(^|/)lint-report\.json$' -or
           $entry -match '\.(jks|keystore)$' -or
           $entry -match '(^|/)android/keystore\.properties$' -or
           (
             $entry -match '(^|/)\.env($|\.)' -and
-            $entry -notmatch '(^|/)\.env\.example$'
+            $entry -notmatch '(^|/)\.env\.(production\.)?example$'
           )
         }
     )

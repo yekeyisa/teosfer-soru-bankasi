@@ -1,5 +1,6 @@
 "use client";
 
+import { pendingAnswersKey, readPendingAnswers, queuePendingAnswer, acknowledgePendingAnswer } from "@/lib/pending-test-answers";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -267,7 +268,7 @@ export default function DenemeDetailPage() {
    * Böylece hızlı tıklamalar ve timeout anında stale state problemi oluşmaz.
    */
   const pendingSaveCountRef = useRef(0);
-  const answerSaveChainsRef = useRef<Record<string, Promise<void>>>({});
+  const answerSaveChainsRef = useRef<Record<string, Promise<void> | undefined>>({});
   const answerSaveVersionRef = useRef<Record<string, number>>({});
   const confirmedAnswersRef = useRef<Record<string, string>>({});
   const failedAnswerIdsRef = useRef<Set<string>>(new Set());
@@ -403,6 +404,20 @@ export default function DenemeDetailPage() {
 
     return typeof value === "string" ? value : "";
   }, [params]);
+
+  const rememberQuestion = useCallback((index: number) => {
+    const question = questions[index];
+    if (!sessionId || !authenticatedUserId || !question?.session_question_id) return;
+
+    try {
+      window.sessionStorage.setItem(
+        `teosfer:aktif-soru:${authenticatedUserId}:${sessionId}`,
+        question.session_question_id
+      );
+    } catch {
+      // Tarayıcı depolaması kapalıysa soru çözümü devam eder.
+    }
+  }, [authenticatedUserId, questions, sessionId]);
 
   const currentQuestion = questions[currentIndex] ?? null;
 
@@ -655,26 +670,37 @@ export default function DenemeDetailPage() {
 
   const jumpToQuestion = useCallback((index: number) => {
     resetQuestionPanels();
+    rememberQuestion(index);
     setCurrentIndex(index);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [resetQuestionPanels]);
+  }, [rememberQuestion, resetQuestionPanels]);
 
   const saveAnswer = useCallback(
-    (optionKey: string) => {
+    (optionKey: string, replayQuestion?: Question) => {
+      const selectedQuestion = replayQuestion ?? currentQuestion;
       if (
-        !currentQuestion ||
+        !selectedQuestion ||
         !accessToken ||
         completingRef.current ||
         sessionStatus !== "in_progress" ||
-        currentQuestion.solution_revealed === true ||
-        Boolean(solutions[currentQuestion.question_id])
+        selectedQuestion.solution_revealed === true ||
+        Boolean(solutions[selectedQuestion.question_id])
       ) {
         return;
       }
 
       setError("");
 
-      const questionId = currentQuestion.question_id;
+      const questionId = selectedQuestion.question_id;
+      if (!authenticatedUserId) return;
+      const outboxKey = pendingAnswersKey(authenticatedUserId, sessionId);
+      let queued: { option: string; revision: string };
+      try {
+        queued = queuePendingAnswer(outboxKey, questionId, optionKey);
+      } catch {
+        setError("Cevap cihazda güvenle saklanamadı. Depolama erişimini kontrol edip tekrar dene.");
+        return;
+      }
       const version = (answerSaveVersionRef.current[questionId] ?? 0) + 1;
       answerSaveVersionRef.current[questionId] = version;
 
@@ -714,9 +740,10 @@ export default function DenemeDetailPage() {
               user_answer: optionKey,
             }),
             cache: "no-store",
+            signal: AbortSignal.timeout(15000),
           });
 
-          let result: any = null;
+          let result: { error?: string; session?: Partial<NonNullable<typeof testSession>> } | null = null;
 
           try {
             result = await response.json();
@@ -731,6 +758,7 @@ export default function DenemeDetailPage() {
           // Only an acknowledged response becomes the rollback baseline.
           confirmedAnswersRef.current[questionId] = optionKey;
           failedAnswerIdsRef.current.delete(questionId);
+          acknowledgePendingAnswer(outboxKey, questionId, queued.revision);
 
           if (result?.session) {
             setTestSession((previous) =>
@@ -747,23 +775,10 @@ export default function DenemeDetailPage() {
           failedAnswerIdsRef.current.add(questionId);
           /*
            * Aynı soru için daha yeni bir seçim yapılmışsa eski isteğin hatası
-           * yeni cevabı geri alamaz. Son seçim başarısızsa yalnız o optimistik
-           * değer geri alınır ve kullanıcıya tekrar deneme mesajı gösterilir.
+           * yeni cevabı geri alamaz. Başarısız seçim cihazdaki kuyrukta
+           * korunur ve bağlantı geldiğinde yeniden gönderilir.
            */
           if (answerSaveVersionRef.current[questionId] === version) {
-            setAnswers((previous) => {
-              if (previous[questionId] !== optionKey) return previous;
-
-              const next = { ...previous };
-              const confirmedAnswer = confirmedAnswersRef.current[questionId];
-              if (confirmedAnswer === undefined) {
-                delete next[questionId];
-              } else {
-                next[questionId] = confirmedAnswer;
-              }
-              return next;
-            });
-
             setError(err instanceof Error ? err.message : "Cevap kaydedilirken hata oluştu.");
           }
         })
@@ -779,6 +794,7 @@ export default function DenemeDetailPage() {
       answerSaveChainsRef.current[questionId] = task;
     },
     [
+      authenticatedUserId,
       accessToken,
       currentQuestion,
       sessionId,
@@ -786,6 +802,49 @@ export default function DenemeDetailPage() {
       solutions,
     ]
   );
+
+  useEffect(() => {
+    if (loading || !authenticatedUserId || !accessToken || sessionStatus !== "in_progress") return;
+    const retry = () => {
+      if (!navigator.onLine || completingRef.current) return;
+      try {
+        const key = pendingAnswersKey(authenticatedUserId, sessionId);
+        const pending = readPendingAnswers(key);
+        for (const question of questions) {
+          const entry = pending[question.question_id];
+          if (!entry || answerSaveChainsRef.current[question.question_id]) continue;
+          if (confirmedAnswersRef.current[question.question_id] === entry.option) {
+            acknowledgePendingAnswer(key, question.question_id, entry.revision);
+          } else if (!question.solution_revealed && !solutions[question.question_id]) {
+            saveAnswer(entry.option, question);
+          } else {
+            failedAnswerIdsRef.current.add(question.question_id);
+            setError("Bekleyen bir cevap, çözümü açılmış olduğu için kaydedilemedi. Lütfen kontrol et.");
+          }
+        }
+      } catch {
+        setError("Cihazdaki bekleyen cevaplar okunamadı. Testi bitirmeden önce kontrol et.");
+      }
+    };
+    retry();
+    window.addEventListener("online", retry);
+    const timer = window.setInterval(retry, 10000);
+    return () => {
+      window.removeEventListener("online", retry);
+      window.clearInterval(timer);
+    };
+  }, [loading, authenticatedUserId, accessToken, sessionId, sessionStatus, questions, solutions, saveAnswer]);
+
+  useEffect(() => {
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (pendingSaveCountRef.current > 0 || failedAnswerIdsRef.current.size > 0) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, []);
 
   const revealSolution = useCallback(async () => {
     if (!isBranchTest || !currentQuestion || !currentAnswer || !accessToken || saving || solutionLoading) {
@@ -903,6 +962,10 @@ export default function DenemeDetailPage() {
         // On manual finish, a settled but failed save still needs a retry.
         // At timeout the test must close using the server's saved answers;
         // expired sessions can no longer accept a retry.
+        if (reason === "manual" && authenticatedUserId &&
+            Object.keys(readPendingAnswers(pendingAnswersKey(authenticatedUserId, sessionId))).length > 0) {
+          throw new Error("Cihazda henüz sunucuya kaydedilmemiş cevaplar var. Kaydın tamamlanmasını bekle.");
+        }
         if (reason === "manual" && failedAnswerIdsRef.current.size > 0) {
           throw new Error(
             `${failedAnswerIdsRef.current.size} sorunun cevabı kaydedilemedi. ` +
@@ -926,7 +989,7 @@ export default function DenemeDetailPage() {
           }
         );
 
-        let result: any = null;
+        let result: { error?: string; session?: Partial<NonNullable<typeof testSession>> } | null = null;
 
         try {
           result = await response.json();
@@ -951,6 +1014,13 @@ export default function DenemeDetailPage() {
           );
         }
 
+        try {
+          window.sessionStorage.removeItem(
+            `teosfer:aktif-soru:${authenticatedUserId}:${sessionId}`
+          );
+        } catch {
+          // Test tamamlanması tarayıcı depolamasına bağlı değildir.
+        }
         setLoading(true);
         setSessionReloadKey((current) => current + 1);
       } catch (err) {
@@ -967,6 +1037,7 @@ export default function DenemeDetailPage() {
     },
     [
       accessToken,
+      authenticatedUserId,
       sessionId,
       sessionStatus,
     ]
@@ -1275,18 +1346,31 @@ export default function DenemeDetailPage() {
     }
 
     if (sessionStatus === "in_progress") {
+      const deadline = Date.now() + 15000;
+      while (pendingSaveCountRef.current > 0 && Date.now() < deadline) {
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 40));
+      }
       try {
+        if (!authenticatedUserId || pendingSaveCountRef.current > 0 ||
+            Object.keys(readPendingAnswers(pendingAnswersKey(authenticatedUserId, sessionId))).length > 0) {
+          setError("Cevap kaydı tamamlanmadı. Cevabın cihazda saklanıyor; bağlantı geldiğinde tekrar gönderilecek. Kaydedildikten sonra çıkabilirsin.");
+          return;
+        }
         await pauseActiveTime();
       } catch (error) {
         console.warn(
           "Çıkış sırasında aktif süre durdurulamadı:",
           error
         );
+        setError("Çıkış güvenli şekilde tamamlanamadı. Lütfen tekrar dene.");
+        return;
       }
     }
 
     router.push(backHref);
   }, [
+    authenticatedUserId,
+    sessionId,
     backHref,
     pauseActiveTime,
     router,
@@ -1419,7 +1503,38 @@ export default function DenemeDetailPage() {
           setSelectedReviewQuestionId(null);
         }
 
-        setCurrentIndex(0);
+        const positionKey = `teosfer:aktif-soru:${authenticatedUserId}:${sessionId}`;
+        let savedQuestionId: string | null = null;
+        try {
+          savedQuestionId = window.sessionStorage.getItem(positionKey);
+          if (mergedSession?.status === "completed") {
+            window.sessionStorage.removeItem(positionKey);
+          }
+        } catch {
+          // Depolama izni yoksa kayıtlı cevaplardan devam konumu bulunur.
+        }
+
+        const savedIndex = loadedQuestions.findIndex(
+          (item) => item.session_question_id === savedQuestionId
+        );
+        const lastAnsweredIndex = loadedQuestions.reduce(
+          (last, item, index) => item.selected_option ? index : last,
+          -1
+        );
+        const firstUnansweredIndex = loadedQuestions.findIndex(
+          (item) => !item.selected_option
+        );
+        const resumeIndex = savedIndex >= 0
+          ? savedIndex
+          : lastAnsweredIndex + 1 < loadedQuestions.length
+            ? lastAnsweredIndex + 1
+            : firstUnansweredIndex >= 0
+              ? firstUnansweredIndex
+              : 0;
+
+        setCurrentIndex(
+          mergedSession?.status === "completed" ? 0 : resumeIndex
+        );
 
         if (mergedSession) {
           const initialElapsed = getInitialElapsedSeconds(
@@ -1666,7 +1781,9 @@ export default function DenemeDetailPage() {
     }
 
     resetQuestionPanels();
-    setCurrentIndex((value) => value + 1);
+    const nextIndex = currentIndex + 1;
+    rememberQuestion(nextIndex);
+    setCurrentIndex(nextIndex);
 
     window.scrollTo({
       top: 0,
@@ -1680,7 +1797,9 @@ export default function DenemeDetailPage() {
     }
 
     resetQuestionPanels();
-    setCurrentIndex((value) => value - 1);
+    const previousIndex = currentIndex - 1;
+    rememberQuestion(previousIndex);
+    setCurrentIndex(previousIndex);
 
     window.scrollTo({
       top: 0,
@@ -2511,7 +2630,7 @@ export default function DenemeDetailPage() {
 
                     {!isCorrect && (
                       <div className="mt-4 text-xs font-bold text-red-700/80 dark:text-red-300/80">
-                        Yanlış cevap test tamamlandığında Hata Defteri'ne otomatik olarak işlenir.
+                        Yanlış cevap test tamamlandığında Hata Defteri&apos;ne otomatik olarak işlenir.
                       </div>
                     )}
                   </div>

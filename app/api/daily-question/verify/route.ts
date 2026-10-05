@@ -1,6 +1,7 @@
 // app/api/daily-question/verify/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { createRouteHandlerCookies, withSupabaseCookies } from "@/lib/server/route-handler-cookies";
+import { istanbulDay } from "@/lib/daily-10-pending";
 import { createServerClient } from "@supabase/ssr";
 
 function normalizeAnswer(value: unknown) {
@@ -31,26 +32,12 @@ function statusForRpcError(message: string) {
   return 500;
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   try {
-    const cookieStore = await cookies();
-
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return cookieStore.getAll();
-          },
-
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) => {
-              cookieStore.set(name, value, options);
-            });
-          },
-        },
-      }
+      { cookies: createRouteHandlerCookies() }
     );
 
     const {
@@ -67,7 +54,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ success: false, error: "Geçersiz istek." }, { status: 400 });
+    }
+    if (body.userId !== undefined && body.userId !== user.id) {
+      return NextResponse.json({ success: false, error: "Oturum değişti. Sayfayı yeniden açın." }, { status: 409 });
+    }
+    // Older released clients omit dayDate; their original contract stays compatible.
+    if (body.dayDate !== undefined && body.dayDate !== istanbulDay()) {
+      return NextResponse.json({
+        success: false, code: "DAILY_SET_EXPIRED",
+        error: "Gün değişti. Bugünün setini yüklemek için Tekrar Dene'ye basın.",
+      }, { status: 409 });
+    }
 
     const questionId = String(
       body?.questionId ?? ""
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
       body?.answer
     );
 
-    if (!questionId || !answer) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(questionId) || !/^[A-E]$/.test(answer)) {
       return NextResponse.json(
         {
           success: false,
@@ -152,3 +152,4 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+export const POST = withSupabaseCookies(handlePOST);

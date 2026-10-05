@@ -1,3 +1,4 @@
+import { limitRequestBody } from "@/lib/server/request-body-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/server/commerce";
 
@@ -46,7 +47,9 @@ export async function POST(request: NextRequest) {
   try {
     const auth = await requireAdmin(request);
     if ("error" in auth) return NextResponse.json({ error: auth.error }, { status: auth.status });
-    const body: unknown = await request.json();
+    const bounded = await limitRequestBody(request);
+    if (bounded.response) return bounded.response;
+    const body: unknown = await bounded.request.json();
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "İstek geçersiz." }, { status: 400 });
     }

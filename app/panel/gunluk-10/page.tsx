@@ -1,7 +1,9 @@
-﻿"use client";
+"use client";
+import { getErrorDetails } from "@/lib/error-details";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { acknowledgeDailyAnswer, enqueueDailyAnswer, istanbulDay, readDailyQueue, writeDailyQueue, type PendingDailyAnswer } from "@/lib/daily-10-pending";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/app/context/AuthContext";
 import QuestionTextContent from "@/components/tests/QuestionTextContent";
@@ -128,7 +130,10 @@ function optionEntries(options: unknown): Array<[string, string]> {
 
 export default function GunlukOnPage() {
   const router = useRouter();
-  const { refreshProfile } = useAuth();
+  const { user, refreshProfile } = useAuth();
+  const userId = user?.id;
+  const refreshProfileRef = useRef(refreshProfile);
+  useEffect(() => { refreshProfileRef.current = refreshProfile; }, [refreshProfile]);
 
   const [questions, setQuestions] = useState<DailyQuestion[]>([]);
   const [progress, setProgress] = useState<DailyProgress | null>(null);
@@ -154,28 +159,26 @@ export default function GunlukOnPage() {
     "feedback" | "next" | null
   >(null);
 
-  const [optimisticAnsweredIds, setOptimisticAnsweredIds] =
-    useState<string[]>([]);
+  const [dayDate, setDayDate] = useState<string | null>(null);
+  const [pendingAnswers, setPendingAnswers] = useState<PendingDailyAnswer[]>([]);
+  const [feedbackQuestionId, setFeedbackQuestionId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const busyRef = useRef(false);
+  const submittingRef = useRef(false);
+  const runRef = useRef<(item?: PendingDailyAnswer) => Promise<void>>(async () => {});
+  const dayRef = useRef<string | null>(null);
 
   const answeredIds = useMemo(
-    () => new Set(progress?.answeredQuestionIds || []),
-    [progress]
+    () => new Set([
+      ...(progress?.answeredQuestionIds || []),
+      ...pendingAnswers.filter((item) => item.dayDate === dayDate).map((item) => item.questionId),
+    ]), [progress, pendingAnswers, dayDate]
   );
-
-  const visibleAnsweredIds = useMemo(() => {
-    const ids = new Set(answeredIds);
-
-    optimisticAnsweredIds.forEach((id) => ids.add(id));
-
-    return ids;
-  }, [answeredIds, optimisticAnsweredIds]);
-
+  // A confirmed answer can stay visible until its explanation is dismissed.
   const currentQuestion = useMemo(
-    () =>
-      questions.find(
-        (question) => !visibleAnsweredIds.has(question.id)
-      ) || null,
-    [questions, visibleAnsweredIds]
+    () => ((feedback || feedbackQuestionId) ? questions.find((question) => question.id === (feedback?.questionId ?? feedbackQuestionId)) : null)
+      || questions.find((question) => !answeredIds.has(question.id)) || null,
+    [questions, answeredIds, feedback, feedbackQuestionId]
   );
 
   const selectedAnswer = currentQuestion
@@ -189,17 +192,17 @@ export default function GunlukOnPage() {
       ? feedback
       : null;
 
-  function setQuestionAnswer(
+  const setQuestionAnswer = useCallback((
     questionId: string,
     optionKey: string
-  ) {
+  ) => {
     setSelectedAnswersByQuestion((previous) => ({
       ...previous,
       [questionId]: optionKey,
     }));
-  }
+  }, []);
 
-  function clearQuestionAnswer(questionId: string) {
+  const clearQuestionAnswer = useCallback((questionId: string) => {
     setSelectedAnswersByQuestion((previous) => {
       if (!(questionId in previous)) {
         return previous;
@@ -210,231 +213,215 @@ export default function GunlukOnPage() {
 
       return next;
     });
-  }
-
-  async function loadDailySet() {
-    setLoading(true);
-    setLoadError(null);
-
-    try {
-      const response = await fetch("/api/daily-question", {
-        method: "GET",
-        cache: "no-store",
-      });
-
-      const result = await response.json();
-
-      if (!response.ok || !result?.success) {
-        throw new Error(
-          result?.error ||
-            "Bugünün soru seti yüklenemedi."
-        );
-      }
-
-      setQuestions(result.questions || []);
-      setProgress(result.progress || null);
-      setDailyExamType(result.examType || null);
-      setRequestedExamType(
-        result.requestedExamType || null
-      );
-    } catch (error: any) {
-      setLoadError(
-        error?.message ||
-          "Bugünün soru seti yüklenemedi."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    loadDailySet();
   }, []);
 
-  function commitVerifiedAnswer(
-    questionId: string,
-    isCorrect: boolean
-  ) {
-    setProgress((previous) => {
-      if (
-        !previous ||
-        previous.answeredQuestionIds.includes(questionId)
-      ) {
-        return previous;
-      }
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    let refreshNeeded = true;
+    let controller: AbortController | null = null;
+    let retryTimer: number | null = null;
+    let retryDelay = 2000;
+    dayRef.current = null;
+    busyRef.current = false;
+    submittingRef.current = false;
 
-      const answeredQuestionIds = [
-        ...previous.answeredQuestionIds,
-        questionId,
-      ];
-
-      const solvedCount =
-        answeredQuestionIds.length;
-
-      return {
-        ...previous,
-        solvedCount,
-        correctCount:
-          previous.correctCount +
-          (isCorrect ? 1 : 0),
-        completed:
-          solvedCount >= previous.total,
-        answeredQuestionIds,
-      };
-    });
-  }
-
-  async function submitAnswer(
-    showFeedback = true
-  ) {
-    if (
-      !currentQuestion ||
-      !selectedAnswer ||
-      submissionMode
-    ) {
-      return;
-    }
-
-    const questionId = currentQuestion.id;
-    const answer = selectedAnswer;
-
-    const isLastUnansweredQuestion =
-      (progress?.solvedCount || 0) +
-        optimisticAnsweredIds.length >=
-      9;
-
-    setSubmissionMode(
-      showFeedback ? "feedback" : "next"
-    );
-
-    setLoadError(null);
-
-    /*
-     * "Sonraki Soru" akışında ilk 9 soruda ekran ağ turunu beklemez.
-     * Soru geçici olarak tamamlandı kabul edilip bir sonraki soru anında açılır;
-     * gerçek sonuç yalnız server doğrulaması geldikten sonra progress'e işlenir.
-     * Son soruda sonuç ekranını erken açmamak için server cevabı beklenir.
-     */
-    const optimisticAdvance =
-      !showFeedback &&
-      !isLastUnansweredQuestion;
-
-    if (optimisticAdvance) {
-      setOptimisticAnsweredIds((previous) =>
-        previous.includes(questionId)
-          ? previous
-          : [...previous, questionId]
-      );
-
-      clearQuestionAnswer(questionId);
-      setFeedback(null);
-      setSubmissionMode(null);
-    }
-
-    try {
-      const response = await fetch(
-        "/api/daily-question/verify",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            questionId,
-            answer,
-          }),
+    async function request(url: string, init: RequestInit = {}) {
+      const currentController = new AbortController();
+      controller = currentController;
+      const timer = window.setTimeout(() => currentController.abort(), 20000);
+      try {
+        const response = await fetch(url, { ...init, cache: "no-store", signal: currentController.signal });
+        const result = await response.json();
+        if (!response.ok || !result?.success) {
+          const error = new Error(result?.error || "İşlem tamamlanamadı. Tekrar deneyin.");
+          Object.assign(error, { status: response.status });
+          throw error;
         }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || !result?.success) {
-        throw new Error(
-          result?.error ||
-            "Cevap kontrol edilemedi."
-        );
+        return result;
+      } finally {
+        window.clearTimeout(timer);
+        if (controller === currentController) controller = null;
       }
+    }
 
-      if (
-        result?.streak &&
-        typeof result.streak === "object"
-      ) {
-        setStreakResult(
-          result.streak as StreakResult
-        );
-
-        void refreshProfile();
+    function validatedSet(result: {
+      dayDate?: string; userId?: string; questions?: DailyQuestion[];
+      progress?: DailyProgress; examType?: string; requestedExamType?: string;
+    }) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(result.dayDate || "")
+        || result.userId !== userId || !Array.isArray(result.questions)
+        || result.questions.length !== 10 || !result.progress
+        || !Array.isArray(result.progress.answeredQuestionIds)) {
+        throw new Error("Günlük set doğrulanamadı. Sayfayı yeniden yükleyin.");
       }
-
-      const isCorrect =
-        result.correct === true;
-
-      if (showFeedback) {
-        setFeedback({
-          questionId,
-          correct: isCorrect,
-          correctAnswer: String(
-            result.correctAnswer || ""
-          ),
-          explanation:
-            result.explanation || null,
-        });
-
-        return;
-      }
-
-      commitVerifiedAnswer(
-        questionId,
-        isCorrect
-      );
-
-      setOptimisticAnsweredIds(
-        (previous) =>
-          previous.filter(
-            (id) => id !== questionId
-          )
-      );
-
-      if (!optimisticAdvance) {
-        clearQuestionAnswer(questionId);
+      const changedDay = dayRef.current !== null && dayRef.current !== result.dayDate;
+      dayRef.current = result.dayDate!;
+      setDayDate(result.dayDate!);
+      setQuestions(result.questions);
+      setProgress(result.progress);
+      setDailyExamType(result.examType ?? null);
+      setRequestedExamType(result.requestedExamType ?? null);
+      if (changedDay) {
         setFeedback(null);
-      }
-    } catch (error: any) {
-      setOptimisticAnsweredIds(
-        (previous) =>
-          previous.filter(
-            (id) => id !== questionId
-          )
-      );
-
-      setLoadError(
-        error?.message ||
-          "Cevap kaydedilirken hata oluştu."
-      );
-    } finally {
-      if (!optimisticAdvance) {
+        setFeedbackQuestionId(null);
         setSubmissionMode(null);
+        submittingRef.current = false;
+        setSelectedAnswersByQuestion({});
+        setStreakResult(null);
+        setNotice("Yeni gün başladı. Bugünün Günlük 10 seti yüklendi.");
       }
+      const queue = readDailyQueue(window.localStorage, userId!);
+      const current = queue.filter((item) => item.dayDate === result.dayDate);
+      if (current.length !== queue.length) {
+        writeDailyQueue(window.localStorage, userId!, current);
+        setNotice("Yeni gün başladı. Önceki günün cevapları bugünün setine gönderilmedi.");
+      }
+      setPendingAnswers(current);
+      return result as Required<Pick<typeof result, "dayDate" | "questions" | "progress">>;
+    }
+
+    async function run() {
+      if (!active || busyRef.current) return;
+      busyRef.current = true;
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
+      retryTimer = null;
+      setLoadError(null);
+      try {
+        if (refreshNeeded || dayRef.current !== istanbulDay()) {
+          const loaded = await request("/api/daily-question");
+          if (!active) return;
+          validatedSet(loaded);
+          refreshNeeded = false;
+        }
+        while (active) {
+          const queue = readDailyQueue(window.localStorage, userId!);
+          setPendingAnswers(queue);
+          const item = queue[0];
+          if (!item) break;
+          if (item.dayDate !== dayRef.current || item.dayDate !== istanbulDay()) {
+            refreshNeeded = true;
+            const loaded = await request("/api/daily-question");
+            if (!active) return;
+            validatedSet(loaded);
+            refreshNeeded = false;
+            continue;
+          }
+          // A successful idempotent verification is already the server's acknowledgement.
+          // No GET is needed before and after every answer.
+          const verification = await request("/api/daily-question/verify", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              questionId: item.questionId, answer: item.answer, dayDate: item.dayDate, userId: item.userId,
+            }),
+          });
+          if (!active) return;
+          if (typeof verification.correct !== "boolean"
+            || !/^[A-E]$/.test(String(verification.correctAnswer || ""))) {
+            throw new Error("Cevap sonucu doğrulanamadı. Tekrar deneyin.");
+          }
+          const remaining = acknowledgeDailyAnswer(window.localStorage, item);
+          setPendingAnswers(remaining);
+          setProgress((previous) => {
+            if (!previous || previous.answeredQuestionIds.includes(item.questionId)) return previous;
+            const ids = [...previous.answeredQuestionIds, item.questionId];
+            return { ...previous, answeredQuestionIds: ids, solvedCount: ids.length,
+              correctCount: previous.correctCount + (verification.correct ? 1 : 0),
+              completed: false }; // Final totals are refreshed once from the server below.
+          });
+          if (verification.streak && typeof verification.streak === "object") {
+            setStreakResult(verification.streak as StreakResult);
+            void refreshProfileRef.current();
+          }
+          if (item.showFeedback) {
+            setFeedback({ questionId: item.questionId, correct: verification.correct,
+              correctAnswer: String(verification.correctAnswer), explanation: verification.explanation || null });
+            setFeedbackQuestionId(null);
+            setSubmissionMode(null);
+            submittingRef.current = false;
+          } else {
+            clearQuestionAnswer(item.questionId);
+          }
+          if (remaining.length === 0 && verification.progress?.completed === true) {
+            const updated = await request("/api/daily-question");
+            if (!active) return;
+            validatedSet(updated);
+          }
+        }
+        retryDelay = 2000;
+      } catch (errorValue: unknown) {
+        if (!active) return;
+        const status = errorValue && typeof errorValue === "object" && "status" in errorValue
+          ? Number(errorValue.status) : 0;
+        setLoadError(getErrorDetails(errorValue).message || "Bağlantı kurulamadı. Tekrar deneyin.");
+        refreshNeeded = true;
+        if (!status || status === 429 || status >= 500) {
+          retryTimer = window.setTimeout(() => void run(), retryDelay);
+          retryDelay = Math.min(retryDelay * 2, 30000);
+        }
+      } finally {
+        if (active) {
+          busyRef.current = false;
+          setLoading(false);
+        }
+      }
+    }
+
+    runRef.current = run;
+    const start = window.setTimeout(() => {
+      setQuestions([]); setProgress(null); setFeedback(null);
+      setFeedbackQuestionId(null); setSubmissionMode(null);
+      setSelectedAnswersByQuestion({}); setPendingAnswers([]);
+      setStreakResult(null); setLoading(true);
+      void run();
+    }, 0);
+    const resume = () => {
+      if (document.visibilityState === "visible") {
+        refreshNeeded = true;
+        void run();
+      }
+    };
+    const checkDay = () => {
+      if (dayRef.current && dayRef.current !== istanbulDay() && !busyRef.current) void run();
+    };
+    window.addEventListener("online", resume);
+    window.addEventListener("focus", resume);
+    document.addEventListener("visibilitychange", resume);
+    const clock = window.setInterval(checkDay, 15000);
+    return () => {
+      active = false; controller?.abort(); window.clearTimeout(start);
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
+      window.clearInterval(clock);
+      window.removeEventListener("online", resume);
+      window.removeEventListener("focus", resume);
+      document.removeEventListener("visibilitychange", resume);
+      runRef.current = async () => {};
+    };
+  }, [userId, clearQuestionAnswer]);
+
+  function submitAnswer(showFeedback = true) {
+    if (!userId || !dayDate || !currentQuestion || !selectedAnswer || submittingRef.current || feedback) return;
+    const item: PendingDailyAnswer = {
+      userId, dayDate, questionId: currentQuestion.id, answer: selectedAnswer, showFeedback,
+    };
+    try {
+      // Persist before moving on, even while a previous answer is in flight.
+      const queue = enqueueDailyAnswer(window.localStorage, item);
+      setPendingAnswers(queue);
+      if (showFeedback) {
+        submittingRef.current = true;
+        setSubmissionMode("feedback");
+        setFeedbackQuestionId(item.questionId);
+      }
+      void runRef.current();
+    } catch (errorValue: unknown) {
+      setLoadError(getErrorDetails(errorValue).message || "Cevap kaydedilemedi. Tekrar deneyin.");
     }
   }
 
   function goNext() {
-    if (
-      !currentQuestion ||
-      !currentFeedback
-    ) {
-      return;
-    }
-
-    commitVerifiedAnswer(
-      currentQuestion.id,
-      currentFeedback.correct
-    );
-
-    clearQuestionAnswer(
-      currentQuestion.id
-    );
-
+    if (!currentFeedback) return;
+    clearQuestionAnswer(currentFeedback.questionId);
     setFeedback(null);
   }
 
@@ -464,16 +451,11 @@ export default function GunlukOnPage() {
   }
 
   const completed =
-    progress?.completed === true;
+    progress?.completed === true && pendingAnswers.length === 0 && !feedback;
 
-  const solvedCount =
-    progress?.solvedCount || 0;
+  const solvedCount = answeredIds.size;
 
-  const visibleSolvedCount = Math.min(
-    10,
-    solvedCount +
-      optimisticAnsweredIds.length
-  );
+  const visibleSolvedCount = Math.max(0, solvedCount - (currentFeedback || feedbackQuestionId ? 1 : 0));
 
   const correctCount =
     progress?.correctCount || 0;
@@ -508,6 +490,18 @@ export default function GunlukOnPage() {
         {loadError && (
           <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm font-bold text-red-700 dark:text-red-400">
             {loadError}
+            <button type="button"
+              className="ml-3 rounded-lg border border-current px-3 py-2 disabled:opacity-50"
+              onClick={() => void runRef.current()}>Tekrar Dene</button>
+          </div>
+        )}
+
+        {notice && <p role="status" className="rounded-xl bg-blue-50 p-3 text-sm text-blue-900">{notice}</p>}
+
+
+        {!completed && !currentQuestion && questions.length > 0 && (
+          <div role="status" className="rounded-2xl border border-slate-200 p-5 text-center dark:border-slate-800">
+            Sonuçlar hazırlanıyor. Bağlantı kurulunca sonuçların burada görünecek.
           </div>
         )}
 
@@ -653,7 +647,7 @@ export default function GunlukOnPage() {
                   null
                 }
                 locked={Boolean(
-                  currentFeedback
+                  currentFeedback || submissionMode
                 )}
                 onSelect={(key) =>
                   setQuestionAnswer(
@@ -703,11 +697,7 @@ export default function GunlukOnPage() {
             {!currentFeedback ? (
               <QuestionSolverFooter
                 secondary={{
-                  label:
-                    submissionMode ===
-                    "feedback"
-                      ? "Kontrol ediliyor..."
-                      : "Cevabı Gör",
+                  label: "Cevabı Gör",
                   onClick: () =>
                     submitAnswer(true),
                   disabled:
@@ -717,14 +707,7 @@ export default function GunlukOnPage() {
                     ),
                 }}
                 primary={{
-                  label:
-                    submissionMode ===
-                    "next"
-                      ? "Kaydediliyor..."
-                      : visibleSolvedCount >=
-                          9
-                        ? "Sonucu Gör"
-                        : "Sonraki Soru",
+                  label: visibleSolvedCount >= 9 ? "Sonucu Gör" : "Sonraki Soru",
                   onClick: () =>
                     submitAnswer(false),
                   disabled:

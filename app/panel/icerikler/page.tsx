@@ -51,7 +51,7 @@ function CatalogRow({
       href={href}
       className="group flex min-h-[76px] items-center gap-3 border-b border-[var(--ts-border)] px-1 py-3.5 last:border-b-0 sm:px-2"
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ts-brand-soft)] text-[var(--ts-brand)]">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--ts-brand-soft)] text-[var(--ts-brand)]">
         <Icon size={19} strokeWidth={1.9} />
       </div>
 

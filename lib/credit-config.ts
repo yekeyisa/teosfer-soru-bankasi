@@ -30,7 +30,7 @@ export const CREDIT_CONFIG = {
   },
 
   // 3. Yeni Üye Başlangıç Hoş Geldin Hediyesi
-  INITIAL_USER_CREDITS: 50, // İlk kayıt olan kullanıcıya tanımlanacak hediye kredi
+  INITIAL_USER_CREDITS: 100, // Canlı handle_new_user() ile eşleşen referans; gerçek kredi sunucuda atanır
 
   // 4. Ödüllü Reklam (Rewarded Ads) Ayarları
   REWARDED_ADS: {

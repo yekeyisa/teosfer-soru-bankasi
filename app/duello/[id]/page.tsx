@@ -1,5 +1,7 @@
 "use client";
 
+import { getErrorDetails } from "@/lib/error-details";
+
 import React, {
   useCallback,
   useEffect,
@@ -23,7 +25,6 @@ import {
   Zap,
 } from "lucide-react";
 import { useAuth } from "@/app/context/AuthContext";
-// @ts-ignore
 import { supabase } from "@/lib/supabaseClient";
 import { getDuelLeague } from "@/lib/duelLeague";
 import { DUEL_RULES } from "@/lib/exams";
@@ -33,7 +34,6 @@ const QUESTION_TIME = DUEL_RULES.secondsPerQuestion;
 const QUESTION_TIME_MS = QUESTION_TIME * 1000;
 const POINT_PER_CORRECT = DUEL_RULES.correctPoints;
 const MAX_QUESTIONS = DUEL_RULES.questionCount;
-const HUMAN_SEARCH_SECONDS = DUEL_RULES.humanSearchSeconds;
 
 type DuelStatus =
   | "waiting"
@@ -293,7 +293,37 @@ function normalizeOptions(
   return {};
 }
 
-function normalizeQuestion(row: any): DuelQuestion {
+
+type DuelRpcRow = Partial<Omit<DuelState, "status">> & {
+  status?: string;
+  question_id?: string;
+  text?: string;
+  question?: string;
+  options?: unknown;
+  order_no?: number;
+  questions?: { id?: string; question_id?: string; text?: string; question?: string; options?: unknown };
+  rank?: number;
+  user_id?: string;
+  full_name?: string;
+  avatar_url?: string | null;
+  duel_rating?: number;
+  duel_wins?: number;
+  duel_id?: string;
+  server_now?: string;
+  question_deadline_at?: string | null;
+  match_deadline_at?: string | null;
+  question_duration_seconds?: number;
+  reward_amount?: number;
+  reward?: number;
+  credit_reward?: number;
+  rating_change?: number;
+  elo_change?: number;
+  duel_status?: string;
+  is_correct?: boolean | null;
+  [key: string]: unknown;
+};
+
+function normalizeQuestion(row: DuelRpcRow): DuelQuestion {
   const realQuestionId =
     row?.question_id ??
     row?.questions?.id ??
@@ -326,7 +356,7 @@ function normalizeQuestion(row: any): DuelQuestion {
 }
 
 function normalizeDuelState(
-  row: any,
+  row: DuelRpcRow,
   fallbackId: string
 ): DuelState {
   return {
@@ -436,7 +466,7 @@ export default function DuelGamePage() {
   const timeoutProcessingRef = useRef(false);
   const rewardProcessingRef = useRef(false);
   const rewardProcessedRef = useRef(false);
-  const realtimeChannelRef = useRef<any>(null);
+  const realtimeChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const heartbeatRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -485,26 +515,28 @@ export default function DuelGamePage() {
     };
   }, []);
 
+  const [stateDuelId, setStateDuelId] = useState(duelId);
+  if (stateDuelId !== duelId) {
+    setStateDuelId(duelId);
+    setQuestionLoadFailed(false);
+    setCurrentIndex(0);
+    setTiming(null);
+    setTimeLeft(QUESTION_TIME);
+    setCorrectStreak(0);
+    setScoreBurst(false);
+  }
+
   useEffect(() => {
     currentIndexRef.current = 0;
     timingRef.current = null;
     lastCountdownPulseRef.current = null;
     questionAdvanceNotBeforeRef.current = 0;
     streakQuestionRef.current = null;
-    setQuestionLoadFailed(false);
-
     if (scoreBurstTimerRef.current) {
       clearTimeout(scoreBurstTimerRef.current);
       scoreBurstTimerRef.current = null;
     }
 
-    if (mountedRef.current) {
-      setCurrentIndex(0);
-      setTiming(null);
-      setTimeLeft(QUESTION_TIME);
-      setCorrectStreak(0);
-      setScoreBurst(false);
-    }
   }, [duelId]);
 
   /*
@@ -627,7 +659,7 @@ export default function DuelGamePage() {
     }
 
     setLeaderboard(
-      asArray<any>(data).map((row) => ({
+      asArray<DuelRpcRow>(data).map((row) => ({
         rank: Number(row?.rank ?? 0),
         user_id: String(row?.user_id ?? ""),
         full_name: String(row?.full_name ?? "Öğrenci"),
@@ -718,7 +750,7 @@ export default function DuelGamePage() {
         return null;
       }
 
-      const row = firstRow<any>(matchData);
+      const row = firstRow<DuelRpcRow>(matchData);
       const canonicalDuelId = row?.duel_id ? String(row.duel_id) : null;
 
       if (canonicalDuelId && canonicalDuelId !== duelId) {
@@ -743,7 +775,7 @@ export default function DuelGamePage() {
 
     if (rpcError) throw rpcError;
 
-    const raw = firstRow<any>(data);
+    const raw = firstRow<DuelRpcRow>(data);
     if (!raw) {
       const recoveredDuelId = await recoverCanonicalDuel();
       if (recoveredDuelId) return null;
@@ -813,7 +845,7 @@ export default function DuelGamePage() {
 
     if (rpcError) throw rpcError;
 
-    const loaded = asArray<any>(data)
+    const loaded = asArray<DuelRpcRow>(data)
       .map(normalizeQuestion)
       .filter((question) => Boolean(question.question_id) && Boolean(question.text))
       .sort((a, b) => Number(a.order_no ?? 0) - Number(b.order_no ?? 0));
@@ -840,7 +872,7 @@ export default function DuelGamePage() {
       return;
     }
 
-    const row = firstRow<any>(data);
+    const row = firstRow<DuelRpcRow>(data);
     if (!row) return;
 
     const nextUserScore = Number(row?.user_score ?? 0);
@@ -865,7 +897,7 @@ export default function DuelGamePage() {
       return null;
     }
 
-    const raw = firstRow<any>(data);
+    const raw = firstRow<DuelRpcRow>(data);
     if (!raw) return null;
 
     const normalized: TimingState = {
@@ -1103,7 +1135,7 @@ export default function DuelGamePage() {
 
     if (rpcError) throw rpcError;
 
-    const raw = firstRow<any>(data);
+    const raw = firstRow<DuelRpcRow>(data);
     if (!raw) throw new Error("Düello başlatılamadı.");
 
     const freshState = await loadState();
@@ -1156,7 +1188,7 @@ export default function DuelGamePage() {
         return;
       }
 
-      const raw = firstRow<any>(data);
+      const raw = firstRow<DuelRpcRow>(data);
       if (raw && mountedRef.current) {
         const reward = Number(
           raw?.reward_amount ?? raw?.reward ?? raw?.credit_reward ?? 0
@@ -1211,7 +1243,7 @@ export default function DuelGamePage() {
         return;
       }
 
-      const raw = firstRow<any>(data);
+      const raw = firstRow<DuelRpcRow>(data);
       const rpcStatus = String(
         raw?.duel_status ?? raw?.status ?? ""
       ) as DuelStatus;
@@ -1292,7 +1324,8 @@ export default function DuelGamePage() {
         });
         setWaitingForOpponent(true);
       }
-    } catch (timeoutError: any) {
+    } catch (timeoutErrorValue: unknown) {
+      const timeoutError = getErrorDetails(timeoutErrorValue);
       console.error("processTimeout:", timeoutError);
       if (mountedRef.current) {
         setError(
@@ -1320,7 +1353,7 @@ export default function DuelGamePage() {
   const submitAnswer = useCallback(
     async (answer: string) => {
       const currentState = duelStateRef.current;
-      let serverQuestionNumber = Math.max(
+      const serverQuestionNumber = Math.max(
         1,
         Math.floor(
           Number(
@@ -1331,7 +1364,7 @@ export default function DuelGamePage() {
         )
       );
 
-      let question = questionsRef.current[serverQuestionNumber - 1];
+      const question = questionsRef.current[serverQuestionNumber - 1];
 
       if (
         !duelId ||
@@ -1449,7 +1482,7 @@ export default function DuelGamePage() {
           );
         }
 
-        const raw = firstRow<any>(data);
+        const raw = firstRow<DuelRpcRow>(data);
         if (!raw) {
           throw new Error("Cevap sonucu alınamadı.");
         }
@@ -1648,7 +1681,8 @@ export default function DuelGamePage() {
         if (mountedRef.current) {
           setWaitingForOpponent(true);
         }
-      } catch (submitError: any) {
+      } catch (submitErrorValue: unknown) {
+      const submitError = getErrorDetails(submitErrorValue);
         console.warn("submitAnswer handled:", {
           code: submitError?.code ?? null,
           message: submitError?.message ?? String(submitError ?? ""),
@@ -1735,7 +1769,8 @@ export default function DuelGamePage() {
       await loadState();
       await loadScores();
       await loadLeaderboard();
-    } catch (forfeitError: any) {
+    } catch (forfeitErrorValue: unknown) {
+      const forfeitError = getErrorDetails(forfeitErrorValue);
       console.error("forfeit_duel:", forfeitError);
       if (mountedRef.current) {
         setError(
@@ -1781,7 +1816,8 @@ export default function DuelGamePage() {
       }
 
       router.replace("/duello");
-    } catch (cancelError: any) {
+    } catch (cancelErrorValue: unknown) {
+      const cancelError = getErrorDetails(cancelErrorValue);
       console.warn("cancel_waiting_duel handled:", cancelError);
       if (mountedRef.current) {
         setError(
@@ -1860,7 +1896,7 @@ export default function DuelGamePage() {
           }
         } else {
           const matchResult =
-            firstRow<any>(
+            firstRow<DuelRpcRow>(
               matchData
             );
 
@@ -1963,7 +1999,8 @@ export default function DuelGamePage() {
          */
         void processReward();
       }
-    } catch (initializeError: any) {
+    } catch (initializeErrorValue: unknown) {
+      const initializeError = getErrorDetails(initializeErrorValue);
       console.error("Duel initialize:", initializeError);
       if (mountedRef.current) {
         setError(
@@ -2008,12 +2045,12 @@ export default function DuelGamePage() {
           table: "duels",
           filter: `id=eq.${duelId}`,
         },
-        async (payload: any) => {
+        async (payload) => {
           if (!mountedRef.current) return;
 
           if (
             payload?.eventType === "DELETE" ||
-            payload?.event === "DELETE"
+            ("event" in payload && payload.event === "DELETE")
           ) {
             if (timerRef.current) {
               clearInterval(timerRef.current);
@@ -2374,7 +2411,7 @@ export default function DuelGamePage() {
           return;
         }
 
-        const matchResult = firstRow<any>(matchData);
+        const matchResult = firstRow<DuelRpcRow>(matchData);
         const matchedDuelId = matchResult?.duel_id
           ? String(matchResult.duel_id)
           : null;
@@ -2476,7 +2513,8 @@ export default function DuelGamePage() {
             matchedReadyPollRef.current = null;
           }
         }
-      } catch (activateError: any) {
+      } catch (activateErrorValue: unknown) {
+      const activateError = getErrorDetails(activateErrorValue);
         console.error("activate_matched_duel:", activateError);
         if (mountedRef.current && !cancelled) {
           setError(
@@ -2674,7 +2712,8 @@ export default function DuelGamePage() {
             }
           }
         }
-      } catch (pollError: any) {
+      } catch (pollErrorValue: unknown) {
+      const pollError = getErrorDetails(pollErrorValue);
         console.warn("Answered wait sync handled:", {
           code: pollError?.code ?? null,
           message: pollError?.message ?? String(pollError ?? ""),

@@ -71,13 +71,23 @@ type RevenueCatPlugin = {
   getCustomerInfo(): Promise<{ customerInfo: RevenueCatCustomerInfo }>;
 };
 
-const Purchases = registerPlugin<RevenueCatPlugin>("Purchases");
+// Fast Refresh can re-evaluate this module. Keep the plugin proxy on the
+// current JavaScript runtime so re-evaluation does not register it again.
+const revenueCatRuntime = globalThis as typeof globalThis & {
+  __teosferRevenueCatPlugin?: RevenueCatPlugin;
+};
+
+const Purchases =
+  revenueCatRuntime.__teosferRevenueCatPlugin ??
+  (revenueCatRuntime.__teosferRevenueCatPlugin =
+    registerPlugin<RevenueCatPlugin>("Purchases"));
 
 let configuredUserId: string | null = null;
 let configurationPromise: Promise<RevenueCatReadyState> | null = null;
 
 export type RevenueCatReadyState = {
   nativeAndroid: boolean;
+  nativeIos?: boolean;
   ready: boolean;
   reason:
     | "web"
@@ -100,8 +110,10 @@ export type NativeCreditProduct = {
 
 export type NativeCreditCatalog = Record<string, NativeCreditProduct>;
 
-function getAndroidPublicApiKey() {
-  return process.env.NEXT_PUBLIC_REVENUECAT_ANDROID_API_KEY?.trim() || "";
+function getNativePublicApiKey() {
+  return isIosNativeApp()
+    ? process.env.NEXT_PUBLIC_REVENUECAT_IOS_API_KEY?.trim() || ""
+    : process.env.NEXT_PUBLIC_REVENUECAT_ANDROID_API_KEY?.trim() || "";
 }
 
 function getEntitlementKey() {
@@ -110,7 +122,9 @@ function getEntitlementKey() {
 
 function parseCreditProductMap() {
   const raw =
-    process.env.NEXT_PUBLIC_REVENUECAT_CREDIT_PRODUCT_MAP?.trim() || "";
+    (isIosNativeApp()
+      ? process.env.NEXT_PUBLIC_REVENUECAT_IOS_CREDIT_PRODUCT_MAP?.trim()
+      : process.env.NEXT_PUBLIC_REVENUECAT_CREDIT_PRODUCT_MAP?.trim()) || "";
   const productToPackage = new Map<string, string>();
 
   for (const entry of raw.split(",").map((value) => value.trim()).filter(Boolean)) {
@@ -138,20 +152,23 @@ export function isAndroidNativeApp() {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
 }
 
+export function isIosNativeApp() {
+  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios";
+}
+
 export function getRevenueCatReadyState(): RevenueCatReadyState {
-  if (!isAndroidNativeApp()) {
-    return { nativeAndroid: false, ready: false, reason: "web" };
+  const nativeAndroid = isAndroidNativeApp();
+  const nativeIos = isIosNativeApp();
+  if (!nativeAndroid && !nativeIos) {
+    return { nativeAndroid, nativeIos, ready: false, reason: "web" };
   }
-
-  if (!getAndroidPublicApiKey()) {
-    return { nativeAndroid: true, ready: false, reason: "missing_public_key" };
+  if (!getNativePublicApiKey()) {
+    return { nativeAndroid, nativeIos, ready: false, reason: "missing_public_key" };
   }
-
   if (!Capacitor.isPluginAvailable("Purchases")) {
-    return { nativeAndroid: true, ready: false, reason: "plugin_not_installed" };
+    return { nativeAndroid, nativeIos, ready: false, reason: "plugin_not_installed" };
   }
-
-  return { nativeAndroid: true, ready: true, reason: "ready" };
+  return { nativeAndroid, nativeIos, ready: true, reason: "ready" };
 }
 
 async function configureForUser(userId: string): Promise<RevenueCatReadyState> {
@@ -171,7 +188,7 @@ async function configureForUser(userId: string): Promise<RevenueCatReadyState> {
 
   if (!configuration.isConfigured) {
     await Purchases.configure({
-      apiKey: getAndroidPublicApiKey(),
+      apiKey: getNativePublicApiKey(),
       appUserID: normalizedUserId,
     });
     configuredUserId = normalizedUserId;

@@ -21,11 +21,12 @@ const sections = [
     body: (
       <>
         <p>
-          Kredi, deneme ve diğer dijital içerikler elektronik ortamda teslim
-          edilir. Cayma hakkı istisnası; satın alma öncesinde gerekli
-          bilgilendirmenin yapılması, içeriğin hemen sunulmasına açıkça onay
-          verilmesi ve bu durumda cayma hakkının kaybedilebileceğinin kabul
-          edilmesi hâlinde uygulanır.
+          Kredi, deneme ve diğer dijital içerikler elektronik ortamda sunulur.
+          Cayma hakkı ve istisnaları hizmetin niteliğine ve yürürlükteki
+          tüketici mevzuatına göre değerlendirilir. Elektronik ortamda anında
+          ifa veya anında teslim için kanuni istisna uygulanabilir; işlem
+          öncesinde gerekli bilgilendirme ve ilgili onaylar sağlanmalıdır.
+          Her kredi yüklemesi tüm tüketici haklarını otomatik olarak kaldırmaz.
         </p>
         <p>
           Bu şartlar oluşmadan teslim edilen, hiç teslim edilmeyen, ayıplı
@@ -88,6 +89,35 @@ const sections = [
       </p>
     ),
   },
+  {
+    icon: CreditCard,
+    title: "Deneme erişim süresi ve eski işlemler",
+    body: (
+      <>
+        <p>
+          Krediyle açılan ücretli branş testleri, branş denemeleri ve genel
+          denemelerde mevcut erişim dönemi Türkiye saatine göre takvim yılıdır.
+          Açma hakkı ilgili yıl için tanımlanır; takip eden yılın 1 Ocak
+          tarihinde saat 00.00 itibarıyla yeni çözüm başlatmak için yeniden
+          krediyle açma gerekebilir. Bu süre hesap kayıt tarihinden itibaren
+          bir yıl veya açılıştan itibaren 12 ay değildir.
+        </p>
+        <p>
+          Dönem değişikliği geçmiş sonuçları kendiliğinden silmez.
+          Başlatılmış ve devam eden oturum mevcut akışta tamamlanabilir.
+          Yeni dönem için otomatik ücret tahsilatı veya otomatik kredi kesintisi
+          yapılmaz; yeniden açma kullanıcının işlemiyle gerçekleşir.
+        </p>
+        <p>
+          Erişim süresi ve kullanılacak kredi tutarı açma işlemi öncesinde
+          açıklanmalıdır. Önceki işlemler için o işlem sırasında bildirilen
+          koşullar ve zorunlu tüketici hakları geçerlidir; bu metin güncellemesi
+          önceden kazanılmış hakları geriye dönük kısaltmaz.
+          Ücretsiz içerik ve Premium abonelik koşulları ayrı değerlendirilir.
+        </p>
+      </>
+    ),
+  },
 ];
 
 export default function IadeKosullariPage() {
@@ -118,7 +148,7 @@ export default function IadeKosullariPage() {
                   İptal ve İade Koşulları
                 </h1>
                 <p className="mt-1 text-xs text-[var(--ts-text-muted)]">
-                  Son güncelleme: 23 Eylül 2026
+                  Son güncelleme: 4 Ekim 2026
                 </p>
               </div>
             </div>
@@ -206,6 +236,16 @@ export default function IadeKosullariPage() {
               </div>
             </div>
           </aside>
+
+          <section className="mt-4 rounded-2xl border border-[var(--ts-border)] p-4 text-sm">
+            <h2 className="mb-3 font-extrabold">Hizmet sağlayıcı ve başvuru bilgileri</h2>
+            <div className="space-y-2">
+          <p><strong>Hizmet sağlayıcı:</strong> Yasir Karaköy — TEOSFER</p>
+          <p><strong>Adres:</strong> Karaköy Mah. Karaköy Sok. No:46/A, Battalgazi / Malatya, Türkiye</p>
+          <p><strong>E-posta:</strong> <a href="mailto:7teosfer@gmail.com" className="font-bold underline">7teosfer@gmail.com</a></p>
+          <p><strong>Telefon:</strong> <a href="tel:+905537944473" className="font-bold underline">0553 794 44 73</a></p>
+        </div>
+          </section>
 
           <p className="mt-4 text-xs leading-5 text-[var(--ts-text-muted)]">
             Bu koşullar, 6502 sayılı Kanun ve ilgili ikincil mevzuattan doğan

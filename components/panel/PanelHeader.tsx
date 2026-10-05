@@ -196,7 +196,7 @@ export default function PanelHeader({
       onCopy={(e) => e.preventDefault()}
       className="select-none sticky top-0 z-40 border-b border-slate-200/70 bg-white/[0.94] shadow-[0_8px_24px_-22px_rgba(15,23,42,0.34)] backdrop-blur-xl transition-colors dark:border-white/[0.07] dark:bg-[#090e17]/[0.94]"
     >
-      <div className="flex h-[78px] items-center justify-between gap-5 px-6 xl:px-8">
+      <div className="flex h-[72px] items-center justify-between gap-5 px-6 xl:px-8">
         {onMenuClick ? (
           <button
             type="button"

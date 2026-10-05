@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { ShieldAlert, AlertTriangle } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 
 export default function SecurityGuard() {
   const [securityBreach, setSecurityBreach] = useState<string | null>(null);
@@ -127,7 +127,7 @@ export default function SecurityGuard() {
             }
           }
         }
-      } catch (err) {
+      } catch {
         // Offline modda sessizce devam et
       }
     };

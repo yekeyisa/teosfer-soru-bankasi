@@ -39,6 +39,7 @@ const eslintConfig = defineConfig([
 
   globalIgnores([
     ".next/**",
+    "vendor/**",
     ".vercel/**",
     "out/**",
     "build/**",

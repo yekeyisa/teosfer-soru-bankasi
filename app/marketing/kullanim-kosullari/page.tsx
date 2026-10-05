@@ -17,13 +17,21 @@ const sections = [
     icon: ShieldCheck,
     title: "1. Taraflar ve Hizmetin Kapsamı",
     body: (
-      <p>
-        Bu sözleşme, Teosfer platformuna kayıt olan kullanıcı ile Teosfer
-        Akademi arasında düzenlenmiştir. Teosfer; adaylara online karma
-        denemeler, branş testleri, 1v1 canlı düellolar ve konu notları sunan
-        dijital bir sınav hazırlık platformudur. Siteye kayıt olan her kullanıcı
-        bu şartları peşinen kabul etmiş sayılır.
-      </p>
+      <>
+        <p>
+          TEOSFER, Yasir Karaköy tarafından sunulan dijital sınav hazırlık
+          platformudur. Branş testleri, denemeler, günlük çalışma, düello ve
+          gelişim takibi gibi hizmetlerin kullanılmasına ilişkin koşulları
+          açıklar. Ücretli işlemlerde ayrıca işlem öncesi bilgilendirme,
+          ilgili sözleşme ve zorunlu tüketici mevzuatı uygulanır.
+        </p>
+        <div className="space-y-2">
+          <p><strong>Hizmet sağlayıcı:</strong> Yasir Karaköy — TEOSFER</p>
+          <p><strong>Adres:</strong> Karaköy Mah. Karaköy Sok. No:46/A, Battalgazi / Malatya, Türkiye</p>
+          <p><strong>E-posta:</strong> <a href="mailto:7teosfer@gmail.com" className="font-bold underline">7teosfer@gmail.com</a></p>
+          <p><strong>Telefon:</strong> <a href="tel:+905537944473" className="font-bold underline">0553 794 44 73</a></p>
+        </div>
+      </>
     ),
   },
   {
@@ -34,7 +42,7 @@ const sections = [
         Platformda yer alan tüm özgün sorular, deneme sınavları, konu özetleri,
         arayüz tasarımları, yazılım kodları ve grafik materyallerinin fikri
         mülkiyet hakları 5846 sayılı Fikir ve Sanat Eserleri Kanunu kapsamında
-        Teosfer Akademi&apos;ye aittir. İçeriklerin izinsiz kopyalanması, ekran
+        ilgili hak sahiplerine aittir. İçeriklerin izinsiz kopyalanması, ekran
         görüntüsü alınarak çoğaltılması, dijital filigranların silinmeye
         çalışılması veya ticari platformlarda paylaşılması durumunda hukuki ve
         cezai yollara başvurulur.
@@ -46,11 +54,12 @@ const sections = [
     title: "3. Hesap Güvenliği ve Kullanım Kuralları",
     body: (
       <p>
-        Kullanıcılar hesap giriş bilgilerinin güvenliğinden bizzat sorumludur.
-        Hesabın birden fazla kullanıcı tarafından ortak kullanımı, sistem
-        açıklarını istismar eden yazılımlar veya bot hesapların tespiti halinde
-        Teosfer Akademi hesabı uyarı yapmaksızın süresiz kapatma ve erişimi
-        engelleme hakkını saklı tutar.
+        Kullanıcılar giriş bilgilerini gizli tutmalı; hesap paylaşımı,
+        izinsiz içerik dağıtımı ve sistemin kötüye kullanılması önlenmelidir.
+        Güvenlik riski veya somut ihlal halinde ölçülü erişim kısıtlaması
+        uygulanabilir. Kullanıcı uygun olduğunda bilgilendirilir ve
+        itirazını destek kanallarına iletebilir. Bu işlemler zorunlu tüketici
+        haklarını ve sağlayıcının güvenlik yükümlülüklerini ortadan kaldırmaz.
       </p>
     ),
   },
@@ -58,12 +67,70 @@ const sections = [
     icon: BellRing,
     title: "4. Değişiklik ve Bildirimler",
     body: (
-      <p>
-        Teosfer Akademi, platformda sunulan içeriklerin kapsamını, soru havuzunu
-        ve kredi tarifelerini önceden bildirmeksizin güncelleme hakkına
-        sahiptir. Tüm bildirimler kullanıcının kayıtlı e-posta adresi ve
-        platform duyuruları üzerinden yapılır.
-      </p>
+      <>
+        <p>
+          Yeni işlemlere uygulanacak içerik kapsamı, kredi tutarı ve erişim
+          koşulları işlem öncesinde açıklanır. Mevcut sözleşme süresi içinde
+          koşullar tüketici aleyhine değiştirilmez; satın alınmış erişim hakları
+          ve zorunlu tüketici hakları korunur.
+        </p>
+        <p>
+          Kullanıcıyı etkileyen önemli değişiklikler kayıtlı e-posta ve
+          platform üzerinden bildirilir. Koşulların yalnızca bu sayfada
+          değiştirilmesi, önceki işlemlerde verilmiş hakları ortadan kaldırmaz.
+        </p>
+      </>
+    ),
+  },
+  {
+    icon: FileText,
+    title: "5. Ücretli Denemelerin Erişim Dönemi",
+    body: (
+      <>
+        <p>
+          Krediyle açılan ücretli branş testleri, branş denemeleri ve genel
+          denemelerde mevcut erişim dönemi Türkiye saatine göre takvim yılıdır.
+          Açma hakkı ilgili yıl için tanımlanır; takip eden yılın 1 Ocak
+          tarihinde saat 00.00 itibarıyla yeni çözüm başlatmak için yeniden
+          krediyle açma gerekebilir. Bu süre hesap kayıt tarihinden itibaren
+          bir yıl veya açılıştan itibaren 12 ay değildir.
+        </p>
+        <p>
+          Dönem değişikliği geçmiş sonuçları kendiliğinden silmez.
+          Başlatılmış ve devam eden oturum mevcut akışta tamamlanabilir.
+          Yeni dönem için otomatik ücret tahsilatı veya otomatik kredi kesintisi
+          yapılmaz; yeniden açma kullanıcının işlemiyle gerçekleşir.
+        </p>
+        <p>
+          Erişim süresi ve kullanılacak kredi tutarı açma işlemi öncesinde
+          açıklanmalıdır. Önceki işlemler için o işlem sırasında bildirilen
+          koşullar ve zorunlu tüketici hakları geçerlidir; bu metin güncellemesi
+          önceden kazanılmış hakları geriye dönük kısaltmaz.
+          Ücretsiz içerik ve Premium abonelik koşulları ayrı değerlendirilir.
+        </p>
+      </>
+    ),
+  },
+  {
+    icon: Scale,
+    title: "6. Kredi, Premium ve Tüketici Hakları",
+    body: (
+      <>
+        <p>
+          Deneme erişim dönemi, hesabınızdaki kredilerin son kullanma tarihi
+          anlamına gelmez. Kredi paketinin ve Premium planın kendi koşulları
+          satın alma öncesinde ayrıca açıklanır. TEOSFER sınav başarısı veya
+          belirli bir puan garantisi vermez.
+        </p>
+        <p>
+          <Link href="/marketing/mesafeli-satis" className="font-bold underline">Mesafeli satış bilgileri</Link>
+          {" ve "}
+          <Link href="/marketing/iade-kosullari" className="font-bold underline">iptal ve iade koşulları</Link>
+          {" "}ayrıca uygulanır. Hiçbir hüküm zorunlu tüketici haklarını sınırlamaz.
+          Uyuşmazlıklarda yasal başvuru koşullarına göre tüketici hakem heyetlerine
+          ve tüketici mahkemelerine başvurulabilir.
+        </p>
+      </>
     ),
   },
 ];
@@ -166,7 +233,7 @@ export default function KullanimKosullariPage() {
                 </h1>
 
                 <p className="mt-1 text-xs text-[var(--ts-text-muted)]">
-                  Son güncelleme: 2026
+                  Son güncelleme: 4 Ekim 2026
                 </p>
               </div>
             </div>

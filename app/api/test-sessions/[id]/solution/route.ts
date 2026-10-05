@@ -1,3 +1,4 @@
+import { createRouteHandlerCookies, withSupabaseCookies } from "@/lib/server/route-handler-cookies";
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
@@ -21,11 +22,11 @@ function createSupabaseFromRequest(request: NextRequest) {
   }
 
   return createServerClient(url, key, {
-    cookies: { getAll: () => request.cookies.getAll(), setAll: () => {} },
+    cookies: createRouteHandlerCookies(),
   });
 }
 
-export async function GET(request: NextRequest, context: RouteContext) {
+async function handleGET(request: NextRequest, context: RouteContext) {
   try {
     const { id: sessionId } = await context.params;
     const questionId = request.nextUrl.searchParams.get("question_id")?.trim();
@@ -74,3 +75,4 @@ export async function GET(request: NextRequest, context: RouteContext) {
     );
   }
 }
+export const GET = withSupabaseCookies(handleGET);

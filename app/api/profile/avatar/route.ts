@@ -1,3 +1,4 @@
+import { createRouteHandlerCookies, withSupabaseCookies } from "@/lib/server/route-handler-cookies";
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
@@ -100,7 +101,7 @@ function readWebpDimensions(bytes: Uint8Array) {
   return null;
 }
 
-async function getAuthenticatedUser(request: NextRequest) {
+async function getAuthenticatedUser() {
   const { supabaseUrl } = requireServerConfig();
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 
@@ -109,10 +110,7 @@ async function getAuthenticatedUser(request: NextRequest) {
   }
 
   const userClient = createServerClient(supabaseUrl, anonKey, {
-    cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll: () => {},
-    },
+    cookies: createRouteHandlerCookies(),
   });
 
   const {
@@ -234,7 +232,7 @@ function noStoreJson(
   });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   let uploadedObjectPath: string | null = null;
 
   try {
@@ -242,7 +240,7 @@ export async function POST(request: NextRequest) {
       return noStoreJson({ error: "Geçersiz istek kaynağı." }, 403);
     }
 
-    const user = await getAuthenticatedUser(request);
+    const user = await getAuthenticatedUser();
     if (!user) {
       return noStoreJson(
         {
@@ -374,13 +372,13 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     if (!sameProductionOrigin(request)) {
       return noStoreJson({ error: "Geçersiz istek kaynağı." }, 403);
     }
 
-    const user = await getAuthenticatedUser(request);
+    const user = await getAuthenticatedUser();
     if (!user) {
       return noStoreJson(
         {
@@ -457,3 +455,7 @@ export async function DELETE(request: NextRequest) {
     );
   }
 }
+
+export const POST = withSupabaseCookies(handlePOST);
+
+export const DELETE = withSupabaseCookies(handleDELETE);

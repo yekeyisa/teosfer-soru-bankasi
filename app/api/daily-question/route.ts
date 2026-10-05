@@ -1,5 +1,7 @@
+import { getErrorDetails } from "@/lib/error-details";
+import { createRouteHandlerCookies, withSupabaseCookies } from "@/lib/server/route-handler-cookies";
 // app/api/daily-question/route.ts
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 
@@ -27,18 +29,13 @@ interface Daily10SetResult {
   question_ids?: unknown[];
 }
 
-export async function GET(req: NextRequest) {
+async function handleGET() {
   try {
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       {
-        cookies: {
-          getAll() {
-            return req.cookies.getAll();
-          },
-          setAll() {},
-        },
+        cookies: createRouteHandlerCookies(),
       }
     );
 
@@ -128,7 +125,9 @@ export async function GET(req: NextRequest) {
         .in("source_type", ["daily_10", "daily_plan"])
         .gte("created_at", start)
         .lt("created_at", end)
-        .in("question_id", selectedIds),
+        .in("question_id", selectedIds)
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true }),
     ]);
 
     const { data: questionRows, error: questionError } = questionResult;
@@ -171,14 +170,20 @@ export async function GET(req: NextRequest) {
       new Set((performanceRows || []).map((row) => String(row.question_id)))
     );
 
+    // Preserve the first answer even for historical duplicate performance rows.
+    const firstAnswers = new Map<string, boolean>();
+    for (const row of performanceRows || []) {
+      const id = String(row.question_id);
+      if (!firstAnswers.has(id)) firstAnswers.set(id, row.is_correct === true);
+    }
     const correctIds = new Set(
-      (performanceRows || [])
-        .filter((row) => row.is_correct === true)
-        .map((row) => String(row.question_id))
+      [...firstAnswers].filter(([, correct]) => correct).map(([id]) => id)
     );
 
     return NextResponse.json({
       success: true,
+      dayDate: dayKey,
+      userId: user.id,
       examType,
       requestedExamType,
       scopeLocked:
@@ -191,8 +196,9 @@ export async function GET(req: NextRequest) {
         completed: answeredIds.length >= 10,
         answeredQuestionIds: answeredIds,
       },
-    });
-  } catch (error: any) {
+    }, { headers: { "Cache-Control": "private, no-store" } });
+  } catch (errorValue: unknown) {
+      const error = getErrorDetails(errorValue);
     console.error("Günlük 10 GET hatası:", error);
 
     return NextResponse.json(
@@ -204,3 +210,4 @@ export async function GET(req: NextRequest) {
     );
   }
 }
+export const GET = withSupabaseCookies(handleGET);

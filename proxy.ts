@@ -18,6 +18,19 @@ export async function proxy(request: NextRequest) {
     },
   });
 
+  const authHeaders = new Map<string, string>();
+  const finishResponse = (target: NextResponse) => {
+    if (target !== response) {
+      for (const cookie of response.cookies.getAll()) {
+        target.cookies.set(cookie);
+      }
+    }
+    for (const [name, value] of authHeaders) {
+      target.headers.set(name, value);
+    }
+    return target;
+  };
+
   const pathname = request.nextUrl.pathname;
   const isProtectedRoute =
     pathname.startsWith("/panel") || pathname.startsWith("/admin");
@@ -32,10 +45,10 @@ export async function proxy(request: NextRequest) {
   if (!supabaseUrl || !supabaseAnonKey) {
     if (production && isProtectedRoute) {
       console.error("Protected route proxy Supabase yapılandırması eksik.");
-      return protectedRouteUnavailable();
+      return finishResponse(protectedRouteUnavailable());
     }
 
-    return response;
+    return finishResponse(response);
   }
 
   try {
@@ -48,7 +61,7 @@ export async function proxy(request: NextRequest) {
             return request.cookies.getAll();
           },
 
-          setAll(cookiesToSet) {
+          setAll(cookiesToSet, cacheHeaders) {
             cookiesToSet.forEach(
               ({ name, value }) => {
                 request.cookies.set(
@@ -58,9 +71,22 @@ export async function proxy(request: NextRequest) {
               }
             );
 
+            const previousCookies = response.cookies.getAll();
             response = NextResponse.next({
               request,
             });
+
+            for (const cookie of previousCookies) {
+              response.cookies.set(cookie);
+            }
+            for (const [name, value] of Object.entries(cacheHeaders ?? {})) {
+              authHeaders.set(name, value);
+            }
+            if (cookiesToSet.length > 0) {
+              authHeaders.set("Cache-Control", "private, no-cache, no-store, must-revalidate, max-age=0");
+              authHeaders.set("Pragma", "no-cache");
+              authHeaders.set("Expires", "0");
+            }
 
             cookiesToSet.forEach(
               ({ name, value, options }) => {
@@ -100,9 +126,7 @@ export async function proxy(request: NextRequest) {
           pathname
         );
 
-        return NextResponse.redirect(
-          redirectUrl
-        );
+        return finishResponse(NextResponse.redirect(redirectUrl));
       }
     }
 
@@ -122,9 +146,7 @@ export async function proxy(request: NextRequest) {
           pathname
         );
 
-        return NextResponse.redirect(
-          redirectUrl
-        );
+        return finishResponse(NextResponse.redirect(redirectUrl));
       }
 
       /*
@@ -157,9 +179,7 @@ export async function proxy(request: NextRequest) {
           "admin_profile_error"
         );
 
-        return NextResponse.redirect(
-          redirectUrl
-        );
+        return finishResponse(NextResponse.redirect(redirectUrl));
       }
 
       const userRole = String(
@@ -178,9 +198,7 @@ export async function proxy(request: NextRequest) {
           "admin_required"
         );
 
-        return NextResponse.redirect(
-          redirectUrl
-        );
+        return finishResponse(NextResponse.redirect(redirectUrl));
       }
     }
 
@@ -198,9 +216,7 @@ export async function proxy(request: NextRequest) {
 
       redirectUrl.pathname = "/panel";
 
-      return NextResponse.redirect(
-        redirectUrl
-      );
+      return finishResponse(NextResponse.redirect(redirectUrl));
     }
   } catch (error) {
     console.error(
@@ -209,13 +225,13 @@ export async function proxy(request: NextRequest) {
     );
 
     if (production && isProtectedRoute) {
-      return protectedRouteUnavailable();
+      return finishResponse(protectedRouteUnavailable());
     }
 
-    return response;
+    return finishResponse(response);
   }
 
-  return response;
+  return finishResponse(response);
 }
 
 export const config = {

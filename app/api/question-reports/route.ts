@@ -1,3 +1,5 @@
+import { enforceApiRateLimit } from "@/lib/server/api-rate-limit";
+import { createRouteHandlerCookies, withSupabaseCookies } from "@/lib/server/route-handler-cookies";
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
@@ -9,7 +11,7 @@ const ALLOWED_REASONS = new Set([
   "Diğer",
 ]);
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -23,10 +25,13 @@ export async function POST(request: NextRequest) {
           global: { headers: { Authorization: authorization } },
         })
       : createServerClient(url, anonKey, {
-          cookies: { getAll: () => request.cookies.getAll(), setAll: () => {} },
+          cookies: createRouteHandlerCookies(),
         });
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Yetkisiz erişim." }, { status: 401 });
+
+    const rateLimitResponse = await enforceApiRateLimit(user.id, "question_report");
+    if (rateLimitResponse) return rateLimitResponse;
 
     const body = await request.json().catch(() => null);
     const questionId = typeof body?.question_id === "string" ? body.question_id.trim() : "";
@@ -54,3 +59,4 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Bildirim gönderilemedi." }, { status: 500 });
   }
 }
+export const POST = withSupabaseCookies(handlePOST, { allowBearerAuth: true });

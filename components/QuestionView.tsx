@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 
 import QuestionTextContent from "@/components/tests/QuestionTextContent";
@@ -51,9 +51,11 @@ export default function QuestionView({
 }: QuestionViewProps) {
   const [optimisticAnswer, setOptimisticAnswer] = useState<string | null>(selectedAnswer);
 
-  useEffect(() => {
+  const [answerSource, setAnswerSource] = useState({ selectedAnswer, text });
+  if (answerSource.selectedAnswer !== selectedAnswer || answerSource.text !== text) {
+    setAnswerSource({ selectedAnswer, text });
     setOptimisticAnswer(selectedAnswer);
-  }, [selectedAnswer, text]);
+  }
 
   const selectOption = (key: string) => {
     if (feedback) return;

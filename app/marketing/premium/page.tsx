@@ -1,5 +1,7 @@
 "use client";
 
+import { useClientReady } from "@/lib/use-client-ready";
+
 import { useEffect, useState } from "react";
 import type { ElementType } from "react";
 import Link from "next/link";
@@ -25,6 +27,7 @@ import {
 } from "@/lib/commerce/iyzico-buyer";
 import {
   isAndroidNativeApp,
+  isIosNativeApp,
   loadNativePremiumCatalog,
   purchaseNativePremium,
   restoreNativePremium,
@@ -64,17 +67,21 @@ export default function PremiumPage() {
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
   const [restoreLoading, setRestoreLoading] = useState(false);
-  const [commercePlatform, setCommercePlatform] =
-    useState<"checking" | "web" | "android-native">("checking");
-  const [nativeStoreState, setNativeStoreState] = useState<RevenueCatReadyState | null>(null);
+  const clientReady = useClientReady();
+  const commercePlatform = clientReady
+    ? isAndroidNativeApp() ? "android-native" : isIosNativeApp() ? "ios-native" : "web"
+    : "checking";
   const [webBuyer, setWebBuyer] = useState<IyzicoBuyerInput>(EMPTY_IYZICO_BUYER_INPUT);
+  const [nativeStoreState, setNativeStoreState] = useState<RevenueCatReadyState | null>(null);
   const [nativeCatalog, setNativeCatalog] = useState<NativePremiumCatalog>({
     monthly: null,
     annual: null,
   });
-  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
+  const requestedPlanId = clientReady ? new URLSearchParams(window.location.search).get("plan") : null;
+  const selectedPlanId = plans.some((plan) => plan.id === requestedPlanId) ? requestedPlanId : null;
 
   const nativeAndroid = commercePlatform === "android-native";
+  const nativeIos = commercePlatform === "ios-native";
   const commercePlatformResolved = commercePlatform !== "checking";
   const hasActivePremium = profile?.is_premium === true;
 
@@ -121,12 +128,7 @@ export default function PremiumPage() {
 
     const planId = new URLSearchParams(window.location.search).get("plan");
 
-    if (!planId || !plans.some((plan) => plan.id === planId)) {
-      setSelectedPlanId(null);
-      return;
-    }
-
-    setSelectedPlanId(planId);
+    if (!planId || !plans.some((plan) => plan.id === planId)) return;
 
     window.requestAnimationFrame(() => {
       document
@@ -137,14 +139,18 @@ export default function PremiumPage() {
     });
   }, [loading, plans]);
 
+  const [catalogUserId, setCatalogUserId] = useState(user?.id);
+  if (catalogUserId !== user?.id) {
+    setCatalogUserId(user?.id);
+    setNativeStoreState(null);
+    setNativeCatalog({ monthly: null, annual: null });
+  }
+
   useEffect(() => {
     let mounted = true;
     const isNative = isAndroidNativeApp();
-    setCommercePlatform(isNative ? "android-native" : "web");
 
     if (!isNative || !user) {
-      setNativeStoreState(null);
-      setNativeCatalog({ monthly: null, annual: null });
       return () => {
         mounted = false;
       };
@@ -190,6 +196,10 @@ export default function PremiumPage() {
     setCheckoutNotice(null);
 
     try {
+      if (nativeIos) {
+        throw new Error("iOS satın alma henüz kullanıma açılmadı.");
+      }
+
       if (nativeAndroid) {
         const purchase = await purchaseNativePremium({
           userId: user.id,
@@ -328,6 +338,11 @@ export default function PremiumPage() {
         )}
 
         <section className="mt-10">
+          {nativeIos && (
+            <div className="mb-4 rounded-2xl border border-[#C1A15D]/20 bg-[#C1A15D]/10 p-4 text-center text-xs font-bold text-[#C1A15D]">
+              iOS satın alımları henüz kullanıma açılmadı.
+            </div>
+          )}
           {nativeAndroid && nativeStoreState && !nativeStoreState.ready && (
             <div className="mb-4 rounded-2xl border border-[#C1A15D]/20 bg-[#C1A15D]/10 p-4 text-center text-xs font-bold text-[#C1A15D] dark:text-[#C1A15D]">
               Google Play Premium kodu hazır. Proje sonunda RevenueCat Android public key ve native SDK bağlantısı tamamlandığında satın alma otomatik olarak Google Play üzerinden açılacak.
@@ -369,8 +384,8 @@ export default function PremiumPage() {
                   ? nativePackage?.product.priceString?.trim() || null
                   : null;
                 const nativePlanUnavailable =
-                  nativeAndroid &&
-                  (nativeStoreState?.ready !== true || nativePackage === null);
+                  nativeIos || (nativeAndroid &&
+                  (nativeStoreState?.ready !== true || nativePackage === null));
                 const monthlyPlan = plans.find(
                   (candidate) => Math.max(1, Number(candidate.duration_months ?? 1)) === 1
                 );
@@ -425,6 +440,8 @@ export default function PremiumPage() {
                         <span className="text-4xl font-black text-[#C1A15D] dark:text-[#C1A15D]">
                           {!commercePlatformResolved
                             ? "—"
+                            : nativeIos
+                              ? "Yakında"
                             : nativePriceString ??
                               (Number.isFinite(price)
                                 ? `${price.toLocaleString("tr-TR", {
@@ -508,7 +525,9 @@ export default function PremiumPage() {
                       ) : (
                         <>
                           <Crown size={17} />
-                          {nativeAndroid
+                          {nativeIos
+                            ? "iOS Satın Alma Hazırlanıyor"
+                            : nativeAndroid
                             ? nativeStoreState === null
                               ? "Google Play Hazırlanıyor"
                               : nativeStoreState.ready === false
