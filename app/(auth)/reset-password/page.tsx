@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Capacitor } from "@capacitor/core";
 import OfficialBrandLogo from "@/components/brand/OfficialBrandLogo";
 import TurnstileChallenge, {
   type TurnstileChallengeHandle,
@@ -47,11 +46,7 @@ export default function ResetPasswordPage() {
     setLoading(true);
 
     try {
-      const recoveryRedirect =
-        Capacitor.isNativePlatform() &&
-        Capacitor.getPlatform() === "android"
-          ? "com.teosfer.app://auth/recovery"
-          : `${window.location.origin}/auth/recovery`;
+      const recoveryRedirect = "https://teosfer-soru-bankasi.vercel.app/auth/recovery";
 
       const { error } = await supabase.auth.resetPasswordForEmail(
         email.trim(),
