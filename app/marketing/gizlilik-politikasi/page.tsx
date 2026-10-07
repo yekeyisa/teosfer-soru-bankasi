@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { Capacitor } from "@capacitor/core";
 import Link from "next/link";
+import InfoLink from "@/components/marketing/InfoLink";
 import {
   ArrowLeft,
   ChevronDown,
@@ -20,6 +22,10 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
+
+const subscribe = () => () => {};
+const getNativeSnapshot = () => Capacitor.isNativePlatform();
+const getServerSnapshot = () => false;
 
 const sections = [
   {
@@ -305,7 +311,7 @@ const sections = [
           açık web hesap silme sayfasından talepte bulunulabilir.
         </p>
 
-        <Link
+        <InfoLink
           href="/marketing/hesap-silme"
           className="inline-flex items-center gap-2 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3 py-2 font-bold text-[var(--ts-brand)] transition hover:border-[var(--ts-brand)]"
         >
@@ -315,7 +321,7 @@ const sections = [
             aria-hidden="true"
             className="rotate-180"
           />
-        </Link>
+        </InfoLink>
       </>
     ),
   },
@@ -367,11 +373,13 @@ const sections = [
 
 export default function GizlilikPolitikasiPage() {
   const [openSection, setOpenSection] = useState<number | null>(0);
+  const nativeApp = useSyncExternalStore(subscribe, getNativeSnapshot, getServerSnapshot);
 
   return (
-    <main className="bg-[var(--ts-page)] px-4 py-5 text-[var(--ts-text)] sm:px-6 sm:py-8">
+    <main className="bg-[var(--ts-bg)] px-4 py-5 text-[var(--ts-text)] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-3xl">
-        {/* Mobil geri butonu */}
+        {/* Native uygulamada geri başlığı marketing layout tarafından gösterilir. */}
+        {!nativeApp && (
         <Link
           href="/panel/ayarlar"
           aria-label="Ayarlara geri dön"
@@ -379,6 +387,8 @@ export default function GizlilikPolitikasiPage() {
         >
           <ArrowLeft size={19} aria-hidden="true" />
         </Link>
+
+        )}
 
         <article className="rounded-3xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-5 shadow-sm sm:p-8">
           {/* Başlık */}
@@ -397,24 +407,26 @@ export default function GizlilikPolitikasiPage() {
                   Gizlilik Politikası
                 </h1>
 
-                <p className="mt-1 text-xs text-[var(--ts-text-muted)]">
+                <p className="mt-1 text-xs text-[var(--ts-text-secondary)]">
                   Son güncelleme: 25 Eylül 2026
                 </p>
               </div>
             </div>
 
+            {!nativeApp && (
             <Link
               href="/"
-              className="hidden shrink-0 items-center gap-1.5 text-xs font-bold text-[var(--ts-text-muted)] transition hover:text-[var(--ts-brand)] md:inline-flex"
+              className="hidden shrink-0 items-center gap-1.5 text-xs font-bold text-[var(--ts-text-secondary)] transition hover:text-[var(--ts-brand)] md:inline-flex"
             >
               <ArrowLeft size={15} aria-hidden="true" />
               Ana Sayfa
             </Link>
+            )}
           </header>
 
           {/* Giriş */}
           <div className="mt-5">
-            <p className="text-sm leading-6 text-[var(--ts-text-muted)]">
+            <p className="text-sm leading-6 text-[var(--ts-text-secondary)]">
               Bu Gizlilik Politikası, TEOSFER uygulaması ve ilgili web
               hizmetlerinde kullanıcı verilerinin nasıl toplandığını,
               kullanıldığını, aktarıldığını, saklandığını ve silindiğini açıklar.
@@ -426,7 +438,7 @@ export default function GizlilikPolitikasiPage() {
                   <UserRound size={18} aria-hidden="true" />
                 </div>
 
-                <div className="min-w-0 space-y-1 text-sm leading-6 text-[var(--ts-text-muted)]">
+                <div className="min-w-0 space-y-1 text-sm leading-6 text-[var(--ts-text-secondary)]">
                   <p>
                     <strong className="text-[var(--ts-text)]">
                       Veri Sorumlusu / Geliştirici:
@@ -494,7 +506,7 @@ export default function GizlilikPolitikasiPage() {
                       <ChevronDown
                         size={19}
                         aria-hidden="true"
-                        className={`shrink-0 text-[var(--ts-text-muted)] transition-transform ${
+                        className={`shrink-0 text-[var(--ts-text-secondary)] transition-transform ${
                           isOpen ? "rotate-180" : ""
                         }`}
                       />
@@ -506,7 +518,7 @@ export default function GizlilikPolitikasiPage() {
                       id={contentId}
                       className="border-t border-[var(--ts-border)] px-4 pb-4 pt-3 sm:px-5 sm:pb-5"
                     >
-                      <div className="space-y-3 pl-12 text-sm leading-6 text-[var(--ts-text-muted)]">
+                      <div className="space-y-3 sm:pl-12 text-sm leading-6 text-[var(--ts-text-secondary)]">
                         {body}
                       </div>
                     </div>
@@ -530,7 +542,7 @@ export default function GizlilikPolitikasiPage() {
                   Gizlilik ve veri talepleri
                 </h2>
 
-                <p className="mt-1 text-sm leading-6 text-[var(--ts-text-muted)]">
+                <p className="mt-1 text-sm leading-6 text-[var(--ts-text-secondary)]">
                   Kişisel verileriniz, hesap bilgileriniz veya veri silme
                   talepleriniz hakkında bizimle iletişime geçebilirsiniz.
                 </p>

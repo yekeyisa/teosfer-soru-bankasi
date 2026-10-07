@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import Link from "next/link";
+import { Capacitor } from "@capacitor/core";
 import { useRouter } from "next/navigation";
 import OfficialBrandLogo from "@/components/brand/OfficialBrandLogo";
 import TurnstileChallenge, {
@@ -87,6 +88,9 @@ export default function SignUpPage() {
           email: email.trim(),
           password,
           options: {
+            emailRedirectTo: Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android"
+              ? "com.teosfer.app://auth/confirmed"
+              : `${window.location.origin}/sign-in`,
             data: {
               full_name: fullName.trim(),
             },

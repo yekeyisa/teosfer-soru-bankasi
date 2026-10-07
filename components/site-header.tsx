@@ -8,7 +8,6 @@ import {
   Moon,
   Menu,
   X,
-  Coins,
   User,
   Settings,
   LogOut,
@@ -17,7 +16,6 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
-import { useCredits } from "@/components/credit-context";
 import TeosferLogo from "@/components/brand/TeosferLogo";
 
 export function SiteHeader() {
@@ -25,7 +23,6 @@ export function SiteHeader() {
   const router = useRouter();
 
   const { user, profile, signOut } = useAuth();
-  const { credits } = useCredits();
 
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -56,6 +53,9 @@ export function SiteHeader() {
     const initialIsDark =
       savedTheme !== "light" &&
       (Boolean(savedTheme) || prefersDark);
+
+    document.documentElement.dataset.theme = initialIsDark ? "dark" : "light";
+    document.documentElement.style.colorScheme = initialIsDark ? "dark" : "light";
 
     if (initialIsDark) {
       document.documentElement.classList.add("dark");
@@ -161,16 +161,20 @@ export function SiteHeader() {
 
   const navLinks = [
     {
-      href: "/",
+      href: "/panel",
       label: "Ana Sayfa",
     },
     {
-      href: "/brans-testleri",
+      href: "/panel/brans-testleri",
       label: "Branş Testleri",
     },
     {
-      href: "/deneme",
-      label: "Denemeler",
+      href: "/panel/denemeler/brans",
+      label: "Branş Denemeleri",
+    },
+    {
+      href: "/panel/denemeler/genel",
+      label: "Genel Denemeler",
     },
     {
       href: "/duello",
@@ -178,17 +182,17 @@ export function SiteHeader() {
       isBadge: true,
     },
     {
-      href: "/market",
+      href: "/panel/market",
       label: "Market",
     },
   ];
 
   const checkIsActive = (href: string) => {
-    if (href === "/") {
-      return pathname === "/";
+    if (href === "/panel") {
+      return pathname === "/panel";
     }
 
-    return pathname.startsWith(href);
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   const isAdmin = (profile as (typeof profile & { name?: string }) )?.role === "admin";
@@ -206,22 +210,24 @@ export function SiteHeader() {
     .toLocaleUpperCase("tr-TR");
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/90 backdrop-blur-md transition-colors duration-300 dark:border-white/10 dark:bg-[#080b11]/90">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 w-full border-b border-[var(--ts-border)] bg-[var(--ts-surface)] text-[var(--ts-text)] transition-colors">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Sol Logo */}
         <Link
-          href="/"
+          href="/panel"
           aria-label="TEOSFER Ana Sayfa"
-          className="rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/40"
+          className="inline-flex shrink-0 items-center gap-2.5 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/40 dark:[&_img]:brightness-0 dark:[&_img]:invert"
         >
+          <TeosferLogo variant="mark" markSize={30} />
           <TeosferLogo
             variant="wordmark"
-            wordmarkSize={18}
+            wordmarkSize={22}
+            className="hidden sm:inline-flex"
           />
         </Link>
 
         {/* Masaüstü Menü */}
-        <nav className="hidden items-center gap-2 text-sm font-semibold md:flex">
+        <nav aria-label="Ana menü" className="hidden items-center gap-1 text-sm font-semibold xl:flex">
           {navLinks.map((link) => {
             const isActive = checkIsActive(link.href);
 
@@ -233,7 +239,7 @@ export function SiteHeader() {
                   "relative inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors",
                   isActive
                     ? "border-[var(--ts-brand)]/20 bg-[var(--ts-brand-soft)] text-[var(--ts-brand)]"
-                    : "border-transparent text-slate-700 hover:bg-slate-100 hover:text-[var(--ts-brand)] dark:text-slate-300 dark:hover:bg-white/[0.05] dark:hover:text-[var(--ts-brand-strong)]",
+                    : "border-transparent text-[var(--ts-text-secondary)] hover:bg-[var(--ts-surface-soft)] hover:text-[var(--ts-brand)]",
                 ].join(" ")}
               >
                 <span>{link.label}</span>
@@ -256,20 +262,20 @@ export function SiteHeader() {
         </nav>
 
         {/* Sağ Alan */}
-        <div className="flex items-center gap-3 sm:gap-4">
+        <div className="flex shrink-0 items-center gap-2">
           {/* Tema Değiştirici */}
           <button
             type="button"
             onClick={toggleTheme}
             aria-label="Açık / Koyu Tema Değiştir"
             title="Açık / Koyu Mod"
-            className="cursor-pointer rounded-xl border border-slate-200 bg-slate-100 p-2.5 text-slate-700 shadow-sm transition hover:bg-slate-200 active:scale-95 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] text-[var(--ts-text-secondary)] transition hover:bg-[var(--ts-surface-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/40"
           >
             {mounted ? (
               !isDarkMode ? (
                 <Moon
                   size={18}
-                  className="text-slate-800"
+                  className="text-[var(--ts-text-secondary)]"
                 />
               ) : (
                 <Sun
@@ -283,25 +289,6 @@ export function SiteHeader() {
           </button>
 
           <div className="flex items-center gap-2.5">
-            {/* Kredi */}
-            <Link
-              href="/market"
-              className="flex items-center gap-1.5 rounded-full border border-[var(--ts-border)] bg-[var(--ts-brand-soft)] px-3.5 py-1.5 text-xs font-bold text-[var(--ts-brand)] transition hover:border-[var(--ts-brand)]/30"
-            >
-              <Coins
-                size={14}
-                className="text-[var(--ts-brand)]"
-              />
-
-              <span>
-                {user ? (credits ?? 0) : 0}
-              </span>
-
-              <span className="hidden sm:inline">
-                Kredi
-              </span>
-            </Link>
-
             {/* Profil veya Giriş */}
             {user ? (
               <div
@@ -317,14 +304,14 @@ export function SiteHeader() {
                       (previous) => !previous
                     )
                   }
-                  className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-5 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--ts-brand-pressed)] active:scale-[0.98]"
+                  className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-3 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--ts-brand-pressed)] active:scale-[0.98]"
                   title="Hesabım"
                 >
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/15 text-[11px] font-black">
                     {userInitial}
                   </span>
 
-                  <span className="max-w-[80px] truncate">
+                  <span className="hidden max-w-[80px] truncate lg:inline">
                     {displayName}
                   </span>
 
@@ -342,7 +329,7 @@ export function SiteHeader() {
                 {profileMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900"
+                    className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] shadow-xl"
                   >
                     <Link
                       href="/panel"
@@ -350,7 +337,7 @@ export function SiteHeader() {
                       onClick={() =>
                         setProfileMenuOpen(false)
                       }
-                      className="flex items-center gap-2.5 px-4 py-3 text-xs font-bold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                      className="flex items-center gap-2.5 px-4 py-3 text-xs font-bold text-[var(--ts-text)] transition hover:bg-[var(--ts-surface-soft)]"
                     >
                       <User
                         size={15}
@@ -367,7 +354,7 @@ export function SiteHeader() {
                         onClick={() =>
                           setProfileMenuOpen(false)
                         }
-                        className="flex items-center gap-2.5 border-t border-slate-100 px-4 py-3 text-xs font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800"
+                        className="flex items-center gap-2.5 border-t border-[var(--ts-border)] px-4 py-3 text-xs font-bold text-[var(--ts-text)] transition hover:bg-[var(--ts-surface-soft)]"
                       >
                         <ShieldCheck
                           size={15}
@@ -379,12 +366,12 @@ export function SiteHeader() {
                     )}
 
                     <Link
-                      href="/ayarlar"
+                      href="/panel/ayarlar"
                       role="menuitem"
                       onClick={() =>
                         setProfileMenuOpen(false)
                       }
-                      className="flex items-center gap-2.5 border-t border-slate-100 px-4 py-3 text-xs font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800"
+                      className="flex items-center gap-2.5 border-t border-[var(--ts-border)] px-4 py-3 text-xs font-bold text-[var(--ts-text)] transition hover:bg-[var(--ts-surface-soft)]"
                     >
                       <Settings
                         size={15}
@@ -398,7 +385,7 @@ export function SiteHeader() {
                       type="button"
                       role="menuitem"
                       onClick={handleSignOut}
-                      className="flex w-full cursor-pointer items-center gap-2.5 border-t border-slate-100 px-4 py-3 text-xs font-bold text-rose-600 transition hover:bg-slate-50 dark:border-slate-800 dark:text-rose-400 dark:hover:bg-slate-800"
+                      className="flex w-full cursor-pointer items-center gap-2.5 border-t border-[var(--ts-border)] px-4 py-3 text-xs font-bold text-rose-600 transition hover:bg-[var(--ts-surface-soft)] dark:text-rose-400"
                     >
                       <LogOut size={15} />
                       Çıkış Yap
@@ -422,12 +409,14 @@ export function SiteHeader() {
           <button
             type="button"
             aria-label="Menüyü Aç/Kapat"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="site-mobile-menu"
             onClick={() =>
               setMobileMenuOpen(
                 (previous) => !previous
               )
             }
-            className="cursor-pointer rounded-xl border border-slate-200 bg-slate-100 p-2.5 text-slate-800 transition hover:bg-slate-200 md:hidden dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] text-[var(--ts-text-secondary)] transition hover:bg-[var(--ts-surface-soft)] xl:hidden"
           >
             {mobileMenuOpen ? (
               <X size={20} />
@@ -440,7 +429,7 @@ export function SiteHeader() {
 
       {/* Mobil Menü */}
       {mobileMenuOpen && (
-        <div className="space-y-2 border-t border-slate-200 bg-white px-4 py-4 shadow-lg md:hidden dark:border-white/10 dark:bg-[#080b11]">
+        <div id="site-mobile-menu" className="max-h-[calc(100dvh-4rem)] space-y-2 overflow-y-auto border-t border-[var(--ts-border)] bg-[var(--ts-surface)] px-4 py-4 shadow-lg xl:hidden">
           {navLinks.map((link) => {
             const isActive = checkIsActive(link.href);
 
@@ -452,7 +441,7 @@ export function SiteHeader() {
                   "flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition-colors",
                   isActive
                     ? "border-[var(--ts-brand)]/20 bg-[var(--ts-brand-soft)] font-bold text-[var(--ts-brand)]"
-                    : "border-transparent text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.05]",
+                    : "border-transparent text-[var(--ts-text-secondary)] hover:bg-[var(--ts-surface-soft)]",
                 ].join(" ")}
               >
                 <span>{link.label}</span>
@@ -470,7 +459,7 @@ export function SiteHeader() {
             <>
               <Link
                 href="/panel"
-                className="mt-2 flex items-center gap-2.5 border-t border-slate-100 px-3.5 pt-3 pb-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-white/[0.05]"
+                className="mt-2 flex items-center gap-2.5 border-t border-[var(--ts-border)] px-3.5 pt-3 pb-2.5 text-sm font-semibold text-[var(--ts-text)] transition hover:bg-[var(--ts-surface-soft)]"
               >
                 <User
                   size={16}
@@ -483,7 +472,7 @@ export function SiteHeader() {
               {isAdmin && (
                 <Link
                   href="/admin"
-                  className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.05]"
+                  className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[var(--ts-text)] transition hover:bg-[var(--ts-surface-soft)]"
                 >
                   <ShieldCheck
                     size={16}
@@ -495,8 +484,8 @@ export function SiteHeader() {
               )}
 
               <Link
-                href="/ayarlar"
-                className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.05]"
+                href="/panel/ayarlar"
+                className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[var(--ts-text)] transition hover:bg-[var(--ts-surface-soft)]"
               >
                 <Settings
                   size={16}
@@ -509,7 +498,7 @@ export function SiteHeader() {
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-rose-600 transition hover:bg-slate-100 dark:text-rose-400 dark:hover:bg-white/[0.05]"
+                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-rose-600 transition hover:bg-[var(--ts-surface-soft)] dark:text-rose-400"
               >
                 <LogOut size={16} />
                 Çıkış Yap

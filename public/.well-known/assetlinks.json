@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.teosfer.app",
+      "sha256_cert_fingerprints": [
+        "82:CD:65:4E:E6:F2:2B:D7:66:E0:9B:11:46:74:6F:DD:A6:E3:FA:C0:C4:C5:32:BA:34:57:26:91:A3:0A:E0:D1"
+      ]
+    }
+  }
+]

@@ -2,7 +2,6 @@
 
 import ContinueStudyCard from "@/components/dashboard/ContinueStudyCard";
 import DashboardHero from "@/components/dashboard/DashboardHero";
-import DuelQuickCard from "@/components/dashboard/DuelQuickCard";
 import HataReviewCard from "@/components/dashboard/HataReviewCard";
 import TaskGrid from "@/components/dashboard/TaskGrid";
 import WeakBranchesCard from "@/components/dashboard/WeakBranchesCard";
@@ -43,8 +42,6 @@ export default function PanelDashboardPage() {
             <WeakBranchesCard />
           </div>
         </section>
-
-        <DuelQuickCard />
       </div>
     </>
   );

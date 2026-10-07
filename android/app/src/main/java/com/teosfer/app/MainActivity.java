@@ -1,6 +1,7 @@
 package com.teosfer.app;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -30,6 +31,7 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
 
 public class MainActivity extends BridgeActivity {
+    private boolean confirmationNavigationReady;
     private ConnectivityManager connectivityManager;
     private ConnectivityManager.NetworkCallback networkCallback;
     private FrameLayout offlineOverlay;
@@ -48,6 +50,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        registerPlugin(PlayIntegrityPlugin.class);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE,
             WindowManager.LayoutParams.FLAG_SECURE);
         connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -55,6 +58,82 @@ public class MainActivity extends BridgeActivity {
         installWebViewClient();
         registerNetworkCallback();
         updateConnectionViews();
+        confirmationNavigationReady = true;
+        openConfirmationReturn(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (confirmationNavigationReady) openConfirmationReturn(intent);
+    }
+
+    private void openConfirmationReturn(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
+
+        Uri link = intent.getData();
+
+        if (link == null) return;
+
+        boolean customAuthLink = "com.teosfer.app".equals(link.getScheme())
+            && "auth".equals(link.getHost());
+        boolean verifiedRecoveryLink = "https".equalsIgnoreCase(link.getScheme())
+            && "teosfer-soru-bankasi.vercel.app".equalsIgnoreCase(link.getHost())
+            && link.getPort() == -1
+            && link.getUserInfo() == null
+            && "/auth/recovery-open".equals(link.getPath());
+
+        if (!customAuthLink && !verifiedRecoveryLink) return;
+
+        if (getBridge() == null || getBridge().getWebView() == null) return;
+
+        String serverUrl = getBridge().getServerUrl();
+        if (serverUrl == null) return;
+
+        Uri server = Uri.parse(serverUrl);
+
+        if (!"https".equals(server.getScheme()) || server.getHost() == null) return;
+        if (verifiedRecoveryLink && !server.getHost().equalsIgnoreCase(link.getHost())) return;
+
+        String target;
+
+        if (customAuthLink && "/confirmed".equals(link.getPath())) {
+            // Email confirmation only returns to the configured TEOSFER sign-in page.
+            target = server.buildUpon()
+                .path("/sign-in")
+                .clearQuery()
+                .fragment(null)
+                .build()
+                .toString();
+        } else if (verifiedRecoveryLink || (customAuthLink && "/recovery".equals(link.getPath()))) {
+            String tokenHash = link.getQueryParameter("token_hash");
+            String type = link.getQueryParameter("type");
+
+            if (tokenHash == null
+                    || tokenHash.isEmpty()
+                    || !"recovery".equals(type)) {
+                return;
+            }
+
+            // Only forward the expected recovery token to TEOSFER's own recovery route.
+            target = server.buildUpon()
+                .path("/auth/recovery")
+                .clearQuery()
+                .fragment(null)
+                .appendQueryParameter("token_hash", tokenHash)
+                .appendQueryParameter("type", "recovery")
+                .build()
+                .toString();
+        } else {
+            return;
+        }
+
+        getBridge().getWebView().post(
+            () -> getBridge().getWebView().loadUrl(target)
+        );
+
+        intent.setData(null);
     }
 
     private void installWebViewClient() {

@@ -2,41 +2,20 @@ import { getIstanbulDateKey } from "@/lib/istanbulDate";
 
 export type DailyDashboardCopy = {
   primary: string;
+  primarySource: string;
   quote: string;
 };
 
 export const DAILY_PRIMARY_MESSAGES = [
-  "Bugün biraz daha yaklaşmak için güzel bir gün.",
-  "Bugünkü odak, yarınki özgüveninin temelidir.",
-  "Her düzenli çalışma, hedefini biraz daha yakınlaştırır.",
-  "Bugün öğrendiğin küçük bir ayrıntı büyük fark yaratabilir.",
-  "Kısa ama odaklı bir çalışma, doğru yönde güçlü bir adımdır.",
-  "İstikrar, hedefe giden yolu her gün biraz daha netleştirir.",
-  "Bugün bir konuyu daha güvenle tamamlayabilirsin.",
-  "Her tekrar, bilgini sınav anına biraz daha hazırlar.",
-  "Bugün attığın adım, yarının yükünü hafifletir.",
-  "Bir soruyla başla; ilerleme ardından gelir.",
-  "Düzenli emek, zor görüneni zamanla yönetilebilir kılar.",
-  "Bugün yalnızca bir sonraki doğru adıma odaklan.",
-  "Öğrendiğin her şey, doğru tekrarlarla kalıcı hale gelir.",
-  "Bugün dünden daha hazır olmak için küçük bir adım yeter.",
-  "Zorlandığın yer, güçleneceğin yeri gösterir.",
-  "Bugünkü çalışman, sınav günündeki sakinliğine dönüşür.",
-  "Bilgi, düzenli tekrarlarla yerini sağlamlaştırır.",
-  "Her tamamlanan görev, hedefinin bir parçasını yerine koyar.",
-  "Bugün bir eksiğini kapatmak için iyi bir fırsat.",
-  "Hızdan önce netlik; netlikten sonra kalıcılık gelir.",
-  "Başlamak için kusursuz hissetmen gerekmez.",
-  "Bugün çözdüğün her soru, yarınki kararlarını hızlandırır.",
-  "Bir konuyu gerçekten anlamak, birçok soruyu kolaylaştırır.",
-  "Odaklı her çalışma, birikerek güçlü bir sonuca dönüşür.",
-  "Bugün bilgini biraz daha güvenilir hale getirebilirsin.",
-  "Büyük hedefler, günlük küçük adımlarla tamamlanır.",
-  "Tekrar ettikçe hatırlamak daha doğal hale gelir.",
-  "Bugünkü planın, zihnindeki yükü sadeleştirsin.",
-  "Sakin bir başlangıç, verimli bir çalışma ritmine dönüşebilir.",
-  "Bir soruyu anlamak, benzer birçok sorunun kapısını açar.",
-  "Bugün kendine net ve ulaşılabilir tek bir hedef koy.",
+  "Şüphesiz güçlükle beraber bir kolaylık vardır.",
+  "Komşunu kendin gibi seveceksin.",
+  "Ne mutlu barışı sağlayanlara!",
+] as const;
+
+const DAILY_PRIMARY_SOURCES = [
+  "Kur’an · İnşirâh 94:5",
+  "Tevrat · Levililer 19:18",
+  "İncil · Matta 5:9",
 ] as const;
 
 export const DAILY_QUOTES = [
@@ -92,8 +71,11 @@ export function getDailyDashboardCopy(
 
   return {
     primary:
-      DAILY_PRIMARY_MESSAGES[dayIndex] ??
+      DAILY_PRIMARY_MESSAGES[dayIndex % DAILY_PRIMARY_MESSAGES.length] ??
       DAILY_PRIMARY_MESSAGES[0],
+    primarySource:
+      DAILY_PRIMARY_SOURCES[dayIndex % DAILY_PRIMARY_SOURCES.length] ??
+      DAILY_PRIMARY_SOURCES[0],
     quote:
       DAILY_QUOTES[dayIndex] ??
       DAILY_QUOTES[0],

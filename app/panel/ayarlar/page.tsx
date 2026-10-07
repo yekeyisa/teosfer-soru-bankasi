@@ -178,9 +178,6 @@ export default function AyarlarPage() {
             <span className="block text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
               Tema
             </span>
-            <span className="mt-1 block text-[12px] leading-[1.35] text-[var(--ts-text-secondary)]">
-              Açık ve koyu görünüm arasında geçiş yap
-            </span>
           </span>
 
           <ThemeToggle className="shrink-0" />
@@ -206,10 +203,9 @@ export default function AyarlarPage() {
         </h2>
 
         <QuickLink
-          href="/marketing/iletisim"
+          href={isAndroidNative ? "/panel/bilgiler/iletisim" : "/marketing/iletisim"}
           icon={HelpCircle}
           title="Yardım"
-          description="Destek ve iletişim kanalları"
         />
       </section>
 
@@ -220,12 +216,12 @@ export default function AyarlarPage() {
 
         <div className="space-y-2.5">
           <QuickLink
-            href="/marketing/kullanim-kosullari"
+            href={isAndroidNative ? "/panel/bilgiler/kullanim-kosullari" : "/marketing/kullanim-kosullari"}
             icon={FileText}
             title="Kullanım Koşulları"
           />
           <QuickLink
-            href="/marketing/gizlilik-politikasi"
+            href={isAndroidNative ? "/panel/bilgiler/gizlilik-politikasi" : "/marketing/gizlilik-politikasi"}
             icon={LockKeyhole}
             title="Gizlilik Politikası"
           />
@@ -250,9 +246,6 @@ export default function AyarlarPage() {
                   <span className="block text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
                     Reklam izinlerini yönet
                   </span>
-                  <span className="mt-1 block text-[12px] leading-[1.35] text-[var(--ts-text-secondary)]">
-                    Reklam kişiselleştirme ve rıza tercihlerini değiştir
-                  </span>
                 </span>
 
                 <ChevronRight
@@ -274,7 +267,7 @@ export default function AyarlarPage() {
             </>
           ) : null}
           <QuickLink
-            href="/marketing/iade-kosullari"
+            href={isAndroidNative ? "/panel/bilgiler/iade-kosullari" : "/marketing/iade-kosullari"}
             icon={RotateCcw}
             title="İptal ve İade"
           />
@@ -290,9 +283,6 @@ export default function AyarlarPage() {
           href="/panel/premium"
           icon={ShieldCheck}
           title="Premium"
-          description={
-            profile?.is_premium ? "Aktif üyelik" : "Üyelik ve planlar"
-          }
         />
       </section>
 
@@ -319,9 +309,6 @@ export default function AyarlarPage() {
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
                 Hesabı sil
-              </span>
-              <span className="mt-1 block truncate text-[12px] leading-[1.35] text-[var(--ts-text-secondary)]">
-                Hesabını ve çalışma verilerini kalıcı olarak sil
               </span>
             </span>
 
@@ -424,7 +411,7 @@ export default function AyarlarPage() {
                 </button>
 
                 <Link
-                  href="/marketing/hesap-silme"
+                  href={isAndroidNative ? "/panel/bilgiler/hesap-silme" : "/marketing/hesap-silme"}
                   className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-4 text-center text-xs font-bold text-[var(--ts-text-secondary)] transition hover:bg-[var(--ts-surface-muted)] hover:text-[var(--ts-text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30"
                 >
                   Hesap silme hakkında
@@ -442,13 +429,11 @@ function QuickLink({
   href,
   icon: Icon,
   title,
-  description,
   nativeNavigation = false,
 }: {
   href: string;
   icon: ElementType;
   title: string;
-  description?: string;
   nativeNavigation?: boolean;
 }) {
   const content = (
@@ -461,12 +446,6 @@ function QuickLink({
         <span className="block truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
           {title}
         </span>
-
-        {description ? (
-          <span className="mt-1 block truncate text-[12px] leading-[1.35] text-[var(--ts-text-secondary)]">
-            {description}
-          </span>
-        ) : null}
       </span>
 
       <ChevronRight

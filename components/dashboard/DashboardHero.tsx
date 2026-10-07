@@ -170,6 +170,9 @@ export default function DashboardHero() {
               <h1 className="mt-1.5 max-w-[210px] text-[16px] font-bold leading-[1.18] tracking-[-0.025em] text-[#081F43] min-[390px]:max-w-[228px] min-[390px]:text-[17px] min-[412px]:max-w-[240px]">
                 {dailyCopy.primary}
               </h1>
+              <p className="mt-2 max-w-[240px] text-[11px] font-medium leading-[1.4] text-[#53697B]">
+                {dailyCopy.primarySource}
+              </p>
             </div>
           </div>
         </div>

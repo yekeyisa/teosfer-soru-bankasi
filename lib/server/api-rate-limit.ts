@@ -2,7 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/server/commerce";
 
-export type ApiRateLimitAction = "checkout" | "question_report" | "premium_sync";
+export type ApiRateLimitAction = "checkout" | "question_report" | "premium_sync" | "play_integrity";
 
 /** Call only after auth.getUser() has verified the user, before side effects. */
 export async function enforceApiRateLimit(

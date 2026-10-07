@@ -1,9 +1,18 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { Capacitor } from "@capacitor/core";
 import Link from "next/link";
 import { ArrowLeft, ChevronRight, Mail, ShieldAlert, Trash2 } from "lucide-react";
 
 const SUPPORT_EMAIL = "7teosfer@gmail.com";
 
+const subscribe = () => () => {};
+const getNativeSnapshot = () => Capacitor.isNativePlatform();
+const getServerSnapshot = () => false;
+
 export default function HesapSilmePage() {
+  const nativeApp = useSyncExternalStore(subscribe, getNativeSnapshot, getServerSnapshot);
   const mailSubject = encodeURIComponent("TEOSFER hesap silme talebi");
   const mailBody = encodeURIComponent(
     "TEOSFER hesabımın ve hesabımla ilişkili kişisel verilerin silinmesini talep ediyorum.\n\nKayıtlı e-posta adresim: "
@@ -13,6 +22,7 @@ export default function HesapSilmePage() {
     <main className="bg-[var(--ts-bg)] px-4 py-4 text-[var(--ts-text)] sm:px-6 md:py-12">
       <div className="mx-auto max-w-2xl">
         <header className="mb-4 flex items-center gap-3">
+        {!nativeApp && (
         <Link
           href="/panel/ayarlar"
           aria-label="Ayarlara dön"
@@ -20,6 +30,7 @@ export default function HesapSilmePage() {
         >
           <ArrowLeft size={18} aria-hidden="true" />
         </Link>
+        )}
           <h1 className="text-[21px] font-extrabold tracking-[-0.03em] text-[var(--ts-text)]">
             Hesap silme
           </h1>
@@ -48,7 +59,7 @@ export default function HesapSilmePage() {
             <ChevronRight size={17} aria-hidden="true" />
           </Link>
 
-          <p className="mt-3 text-center text-xs leading-5 text-[var(--ts-text-muted)]">
+          <p className="mt-3 text-center text-xs leading-5 text-[var(--ts-text-secondary)]">
             Yol: Profil → Ayarlar → Hesabı sil
           </p>
         </section>

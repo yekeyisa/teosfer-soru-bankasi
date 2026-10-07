@@ -12,6 +12,7 @@ import { ExamProvider } from "./context/ExamContext";
 import QueryProvider from "./QueryProvider";
 
 import AndroidBackButtonController from "@/components/mobile/AndroidBackButtonController";
+import AndroidPlayIntegrityController from "@/components/mobile/AndroidPlayIntegrityController";
 import { CreditProvider } from "@/components/credit-context";
 import MobileBottomNav from "@/components/panel/MobileBottomNav";
 
@@ -87,6 +88,7 @@ export default function RootLayout({
             <ExamProvider>
               <CreditProvider>
                 <AndroidBackButtonController />
+                <AndroidPlayIntegrityController />
                 {children}
                 <MobileBottomNav />
               </CreditProvider>

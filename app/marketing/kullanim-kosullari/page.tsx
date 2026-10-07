@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { Capacitor } from "@capacitor/core";
 import Link from "next/link";
+import InfoLink from "@/components/marketing/InfoLink";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -11,6 +13,10 @@ import {
   Scale,
   ShieldCheck,
 } from "lucide-react";
+
+const subscribe = () => () => {};
+const getNativeSnapshot = () => Capacitor.isNativePlatform();
+const getServerSnapshot = () => false;
 
 const sections = [
   {
@@ -123,9 +129,9 @@ const sections = [
           belirli bir puan garantisi vermez.
         </p>
         <p>
-          <Link href="/marketing/mesafeli-satis" className="font-bold underline">Mesafeli satış bilgileri</Link>
+          <InfoLink href="/marketing/mesafeli-satis" className="font-bold underline">Mesafeli satış bilgileri</InfoLink>
           {" ve "}
-          <Link href="/marketing/iade-kosullari" className="font-bold underline">iptal ve iade koşulları</Link>
+          <InfoLink href="/marketing/iade-kosullari" className="font-bold underline">iptal ve iade koşulları</InfoLink>
           {" "}ayrıca uygulanır. Hiçbir hüküm zorunlu tüketici haklarını sınırlamaz.
           Uyuşmazlıklarda yasal başvuru koşullarına göre tüketici hakem heyetlerine
           ve tüketici mahkemelerine başvurulabilir.
@@ -137,11 +143,13 @@ const sections = [
 
 export default function KullanimKosullariPage() {
   const [openSection, setOpenSection] = useState<number | null>(0);
+  const nativeApp = useSyncExternalStore(subscribe, getNativeSnapshot, getServerSnapshot);
 
   return (
-    <main className="bg-[var(--ts-page)] px-4 py-5 text-[var(--ts-text)] sm:px-6 sm:py-8">
+    <main className="bg-[var(--ts-bg)] px-4 py-5 text-[var(--ts-text)] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-3xl">
         {/* Mobil geri butonu */}
+        {!nativeApp && (
         <Link
           href="/panel/ayarlar"
           aria-label="Ayarlara geri dön"
@@ -164,6 +172,7 @@ export default function KullanimKosullariPage() {
         >
           <ArrowLeft size={19} aria-hidden="true" />
         </Link>
+        )}
 
         <article
           className="
@@ -232,12 +241,13 @@ export default function KullanimKosullariPage() {
                   Kullanım Koşulları ve Üyelik Sözleşmesi
                 </h1>
 
-                <p className="mt-1 text-xs text-[var(--ts-text-muted)]">
+                <p className="mt-1 text-xs text-[var(--ts-text-secondary)]">
                   Son güncelleme: 4 Ekim 2026
                 </p>
               </div>
             </div>
 
+            {!nativeApp && (
             <Link
               href="/"
               className="
@@ -247,7 +257,7 @@ export default function KullanimKosullariPage() {
                 gap-1.5
                 text-xs
                 font-bold
-                text-[var(--ts-text-muted)]
+                text-[var(--ts-text-secondary)]
                 transition
                 hover:text-[var(--ts-brand)]
                 md:inline-flex
@@ -256,6 +266,7 @@ export default function KullanimKosullariPage() {
               <ArrowLeft size={15} aria-hidden="true" />
               Ana Sayfa
             </Link>
+            )}
           </header>
 
           {/* Accordion */}
@@ -324,7 +335,7 @@ export default function KullanimKosullariPage() {
                         size={19}
                         aria-hidden="true"
                         className={[
-                          "shrink-0 text-[var(--ts-text-muted)] transition-transform duration-200",
+                          "shrink-0 text-[var(--ts-text-secondary)] transition-transform duration-200",
                           isOpen ? "rotate-180" : "",
                         ].join(" ")}
                       />
@@ -347,10 +358,10 @@ export default function KullanimKosullariPage() {
                       <div
                         className="
                           space-y-3
-                          pl-12
+                          sm:pl-12
                           text-sm
                           leading-6
-                          text-[var(--ts-text-muted)]
+                          text-[var(--ts-text-secondary)]
                         "
                       >
                         {body}
@@ -390,7 +401,7 @@ export default function KullanimKosullariPage() {
                     mt-1
                     text-sm
                     leading-6
-                    text-[var(--ts-text-muted)]
+                    text-[var(--ts-text-secondary)]
                   "
                 >
                   Platformun kullanılması, yukarıdaki kullanım koşulları ve

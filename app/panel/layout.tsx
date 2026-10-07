@@ -95,6 +95,7 @@ export default function PanelLayout({
     pathname === "/panel/profil" ||
     pathname === "/panel/ayarlar" ||
     pathname.startsWith("/panel/ayarlar/") ||
+    pathname.startsWith("/panel/bilgiler/") ||
     pathname === "/panel/market" ||
     pathname === "/panel/premium" ||
     pathname.startsWith("/panel/premium/");

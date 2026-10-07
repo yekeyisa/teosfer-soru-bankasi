@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { Capacitor } from "@capacitor/core";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -13,6 +14,10 @@ import {
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
+
+const subscribe = () => () => {};
+const getNativeSnapshot = () => Capacitor.isNativePlatform();
+const getServerSnapshot = () => false;
 
 const sections = [
   {
@@ -122,10 +127,12 @@ const sections = [
 
 export default function IadeKosullariPage() {
   const [openSection, setOpenSection] = useState<number | null>(0);
+  const nativeApp = useSyncExternalStore(subscribe, getNativeSnapshot, getServerSnapshot);
 
   return (
-    <main className="bg-[var(--ts-page)] px-4 py-5 text-[var(--ts-text)] sm:px-6 sm:py-8">
+    <main className="bg-[var(--ts-bg)] px-4 py-5 text-[var(--ts-text)] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-3xl">
+        {!nativeApp && (
         <Link
           href="/panel/ayarlar"
           aria-label="Ayarlara geri dön"
@@ -133,6 +140,7 @@ export default function IadeKosullariPage() {
         >
           <ArrowLeft size={19} aria-hidden="true" />
         </Link>
+        )}
 
         <article className="rounded-3xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-5 shadow-sm sm:p-8">
           <header className="flex items-start justify-between gap-4 border-b border-[var(--ts-border)] pb-5">
@@ -147,17 +155,19 @@ export default function IadeKosullariPage() {
                 <h1 className="text-xl font-black leading-tight sm:text-2xl">
                   İptal ve İade Koşulları
                 </h1>
-                <p className="mt-1 text-xs text-[var(--ts-text-muted)]">
+                <p className="mt-1 text-xs text-[var(--ts-text-secondary)]">
                   Son güncelleme: 4 Ekim 2026
                 </p>
               </div>
             </div>
+            {!nativeApp && (
             <Link
               href="/"
-              className="hidden shrink-0 items-center gap-1.5 text-xs font-bold text-[var(--ts-text-muted)] hover:text-[var(--ts-brand)] md:inline-flex"
+              className="hidden shrink-0 items-center gap-1.5 text-xs font-bold text-[var(--ts-text-secondary)] hover:text-[var(--ts-brand)] md:inline-flex"
             >
               <ArrowLeft size={15} aria-hidden="true" /> Ana Sayfa
             </Link>
+            )}
           </header>
 
           <div className="mt-5 space-y-3">
@@ -191,7 +201,7 @@ export default function IadeKosullariPage() {
                       <ChevronDown
                         size={19}
                         aria-hidden="true"
-                        className={`shrink-0 text-[var(--ts-text-muted)] ${
+                        className={`shrink-0 text-[var(--ts-text-secondary)] ${
                           isOpen ? "rotate-180" : ""
                         }`}
                       />
@@ -203,7 +213,7 @@ export default function IadeKosullariPage() {
                       id={contentId}
                       className="border-t border-[var(--ts-border)] px-4 pb-4 pt-3 sm:px-5 sm:pb-5"
                     >
-                      <div className="space-y-2 pl-12 text-sm leading-6 text-[var(--ts-text-muted)]">
+                      <div className="space-y-2 sm:pl-12 text-sm leading-6 text-[var(--ts-text-secondary)]">
                         {body}
                       </div>
                     </div>
@@ -222,7 +232,7 @@ export default function IadeKosullariPage() {
               />
               <div>
                 <h2 className="font-extrabold">Talep oluşturma</h2>
-                <p className="mt-1 text-sm leading-6 text-[var(--ts-text-muted)]">
+                <p className="mt-1 text-sm leading-6 text-[var(--ts-text-secondary)]">
                   Kayıtlı e-posta adresinizden sipariş numarası ve sorun
                   açıklamasıyla bize ulaşın. Kart numarası, şifre veya CVV
                   göndermeyin.
@@ -247,7 +257,7 @@ export default function IadeKosullariPage() {
         </div>
           </section>
 
-          <p className="mt-4 text-xs leading-5 text-[var(--ts-text-muted)]">
+          <p className="mt-4 text-xs leading-5 text-[var(--ts-text-secondary)]">
             Bu koşullar, 6502 sayılı Kanun ve ilgili ikincil mevzuattan doğan
             zorunlu tüketici haklarını sınırlamaz.
           </p>

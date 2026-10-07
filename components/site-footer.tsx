@@ -9,7 +9,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:px-6 md:flex-row lg:px-8">
         {/* Sol Alan: Marka + Telif */}
         <Link
-          href="/"
+          href="/panel"
           aria-label="TEOSFER Ana Sayfa"
           className="group flex items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/40"
         >
@@ -30,7 +30,7 @@ export function SiteFooter() {
         {/* Sağ Alan: Sözleşme ve Yasal Linkler */}
         <div className="flex flex-wrap items-center justify-center gap-5 text-xs font-medium text-slate-600 dark:text-slate-400">
           <Link
-            href="/"
+            href="/panel"
             className="transition-colors hover:text-[var(--ts-brand)] dark:hover:text-[var(--ts-brand-strong)]"
           >
             Ana Sayfa

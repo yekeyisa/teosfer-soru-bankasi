@@ -1,59 +1,69 @@
 "use client";
-import React from "react";
+
+import { useSyncExternalStore } from "react";
+import { Capacitor } from "@capacitor/core";
 import Link from "next/link";
+import InfoLink from "@/components/marketing/InfoLink";
 import { ArrowLeft, FileText } from "lucide-react";
 
+const subscribe = () => () => {};
+const getNativeSnapshot = () => Capacitor.isNativePlatform();
+const getServerSnapshot = () => false;
+
 export default function MesafeliSatisPage() {
+  const nativeApp = useSyncExternalStore(subscribe, getNativeSnapshot, getServerSnapshot);
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0a0d14] text-slate-800 dark:text-slate-300 py-16 px-4 sm:px-8 transition-colors duration-300">
-      <div className="max-w-4xl mx-auto bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-10 shadow-sm">
+    <main className="bg-[var(--ts-bg)] px-4 py-5 text-[var(--ts-text)] sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-4xl rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-5 shadow-sm sm:p-8">
         
         {/* Başlık & Geri Butonu */}
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 pb-6 mb-8">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--ts-border)] pb-5">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-[#C1A15D]/10 border border-[#C1A15D]/20 text-[#C1A15D]">
+            <div className="shrink-0 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-brand-soft)] p-2.5 text-[var(--ts-brand)]">
               <FileText size={26} />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white">
+              <h1 className="text-xl font-extrabold tracking-tight text-[var(--ts-text)] sm:text-2xl">
                 MESAFELİ SATIŞ SÖZLEŞMESİ
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="mt-1 text-xs leading-5 text-[var(--ts-text-secondary)]">
                 Elektronik hizmet ve dijital içerik koşulları · 4 Ekim 2026
               </p>
             </div>
           </div>
 
+          {!nativeApp && (
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-[#C1A15D] transition"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[var(--ts-text-secondary)] transition-colors hover:bg-[var(--ts-surface-soft)] hover:text-[var(--ts-brand)]"
           >
             <ArrowLeft size={16} />
             <span>Ana Sayfa</span>
           </Link>
+          )}
         </div>
 
         {/* Sözleşme İçeriği */}
-        <div className="space-y-6 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+        <div className="space-y-6 break-words text-sm leading-7 text-[var(--ts-text-secondary)]">
           <section>
-            <h2 className="text-base font-bold text-[#C1A15D] dark:text-[#C1A15D] mb-2">
+            <h2 className="mb-2 text-base font-bold text-[var(--ts-brand)]">
               1. TARAFLAR
             </h2>
-            <div className="bg-slate-50 dark:bg-slate-950/40 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
-              <p><strong className="text-slate-900 dark:text-white">SATICI:</strong></p>
+            <div className="space-y-1 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] p-4">
+              <p><strong className="text-[var(--ts-text)]">SATICI:</strong></p>
               <div className="space-y-2">
           <p><strong>Hizmet sağlayıcı:</strong> Yasir Karaköy — TEOSFER</p>
           <p><strong>Adres:</strong> Karaköy Mah. Karaköy Sok. No:46/A, Battalgazi / Malatya, Türkiye</p>
           <p><strong>E-posta:</strong> <a href="mailto:7teosfer@gmail.com" className="font-bold underline">7teosfer@gmail.com</a></p>
           <p><strong>Telefon:</strong> <a href="tel:+905537944473" className="font-bold underline">0553 794 44 73</a></p>
         </div>
-              <p className="pt-2"><strong className="text-slate-900 dark:text-white">ALICI:</strong></p>
+              <p className="pt-2"><strong className="text-[var(--ts-text)]">ALICI:</strong></p>
               <p>Teosfer platformu üzerinden dijital ürün, kredi veya deneme paketi satın alan kayıtlı kullanıcı.</p>
             </div>
           </section>
 
           <section>
-            <h2 className="text-base font-bold text-[#C1A15D] dark:text-[#C1A15D] mb-2">
+            <h2 className="mb-2 text-base font-bold text-[var(--ts-brand)]">
               2. SÖZLEŞMENİN KONUSU
             </h2>
             <p>
@@ -62,7 +72,7 @@ export default function MesafeliSatisPage() {
           </section>
 
           <section>
-            <h2 className="text-base font-bold text-[#C1A15D] dark:text-[#C1A15D] mb-2">
+            <h2 className="mb-2 text-base font-bold text-[var(--ts-brand)]">
               3. HİZMETİN TESLİMİ VE İFASI
             </h2>
             <p>
@@ -71,7 +81,7 @@ export default function MesafeliSatisPage() {
           </section>
 
           <section>
-            <h2 className="text-base font-bold text-[#C1A15D] dark:text-[#C1A15D] mb-2">
+            <h2 className="mb-2 text-base font-bold text-[var(--ts-brand)]">
               ÜCRETLİ DENEMELERİN ERİŞİM DÖNEMİ
             </h2>
             <div className="space-y-2"><p>
@@ -98,7 +108,7 @@ export default function MesafeliSatisPage() {
           </section>
 
           <section>
-            <h2 className="text-base font-bold text-[#C1A15D] dark:text-[#C1A15D] mb-2">
+            <h2 className="mb-2 text-base font-bold text-[var(--ts-brand)]">
               4. CAYMA HAKKI İSTİSNASI
             </h2>
             <p>
@@ -115,14 +125,14 @@ export default function MesafeliSatisPage() {
               tahsilat gibi durumlarda zorunlu tüketici hakları saklıdır.
               Google Play üzerinden yapılan işlemler ilgili mağaza süreçleri
               ve zorunlu mevzuat birlikte dikkate alınarak incelenir.
-              <Link href="/marketing/iade-kosullari" className="ml-1 font-bold underline">
+              <InfoLink href="/marketing/iade-kosullari" className="ml-1 font-bold underline">
                 İptal ve iade koşullarını inceleyin.
-              </Link>
+              </InfoLink>
             </p>
           </section>
 
           <section>
-            <h2 className="text-base font-bold text-[#C1A15D] dark:text-[#C1A15D] mb-2">
+            <h2 className="mb-2 text-base font-bold text-[var(--ts-brand)]">
               5. FİKRİ MÜLKİYET VE GÜVENLİK
             </h2>
             <p>
@@ -131,7 +141,7 @@ export default function MesafeliSatisPage() {
           </section>
 
           <section>
-            <h2 className="text-base font-bold text-[#C1A15D] dark:text-[#C1A15D] mb-2">
+            <h2 className="mb-2 text-base font-bold text-[var(--ts-brand)]">
               6. YÜRÜRLÜK VE UYUŞMAZLIKLAR
             </h2>
             <p>
@@ -141,6 +151,6 @@ export default function MesafeliSatisPage() {
         </div>
 
       </div>
-    </div>
+    </main>
   );
 }
