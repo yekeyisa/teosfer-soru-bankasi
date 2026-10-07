@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   Metadata,
   Viewport,
 } from "next";
@@ -13,6 +13,7 @@ import QueryProvider from "./QueryProvider";
 
 import AndroidBackButtonController from "@/components/mobile/AndroidBackButtonController";
 import AndroidPlayIntegrityController from "@/components/mobile/AndroidPlayIntegrityController";
+import AndroidDeepLinkController from "@/components/mobile/AndroidDeepLinkController";
 import { CreditProvider } from "@/components/credit-context";
 import MobileBottomNav from "@/components/panel/MobileBottomNav";
 
@@ -89,6 +90,7 @@ export default function RootLayout({
               <CreditProvider>
                 <AndroidBackButtonController />
                 <AndroidPlayIntegrityController />
+                <AndroidDeepLinkController />
                 {children}
                 <MobileBottomNav />
               </CreditProvider>
