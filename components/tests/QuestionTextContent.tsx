@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { parseQuestionPresentation, parseStructuredParagraph, protectNameBindings } from "@/lib/questions/presentation";
 
 type QuestionTextContentProps = {
@@ -7,6 +8,31 @@ type QuestionTextContentProps = {
   options?: unknown;
   compact?: boolean;
 };
+
+// ÖSYM olumsuz ve dikkat çekici kelimeleri altı çizili vurgulayan fonksiyon
+function highlightPromptKeywords(text: string) {
+  if (!text) return text;
+  
+  const targetWords = [
+    'değildir', 'ulaşılamaz', 'söylenemez', 'yanlıştır', 
+    'yoktur', 'çıkarılamaz', 'beklenmez', 'kesinlikle', 
+    'en az', 'en çok', 'öncelikle', 'asıl'
+  ];
+
+  const regex = new RegExp(`\\b(${targetWords.join('|')})\\b`, 'gi');
+  const parts = text.split(regex);
+
+  return parts.map((part, index) => {
+    if (targetWords.includes(part.toLowerCase())) {
+      return (
+        <span key={index} className="underline underline-offset-[3px] decoration-2">
+          {part}
+        </span>
+      );
+    }
+    return part;
+  });
+}
 
 function StructuredText({ text, compact = false }: { text: string; compact?: boolean }) {
   const blocks = parseStructuredParagraph(text);
@@ -46,7 +72,6 @@ export default function QuestionTextContent({
   options,
   compact = false,
 }: QuestionTextContentProps) {
-  // The parser handles existing breaks; never inject breaks before Roman numerals.
   const cleanText = text || "Soru bulunamadı.";
   const parsed = parseQuestionPresentation(cleanText, options);
   const hasBody = parsed.intro.length > 0 || parsed.premises.length > 0;
@@ -95,7 +120,7 @@ export default function QuestionTextContent({
                 : "text-[17px] font-bold leading-[1.68] tracking-[-0.014em] [overflow-wrap:anywhere] sm:text-[18px]"
             }
           >
-            {protectNameBindings(parsed.prompt)}
+            {highlightPromptKeywords(protectNameBindings(parsed.prompt))}
           </p>
         </div>
       ) : null}
