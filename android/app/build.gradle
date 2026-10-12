@@ -2,7 +2,7 @@ apply plugin: 'com.android.application'
 
 
 // ============================================================================
-// TEOSFER â€” Environment / Gradle property helpers
+// TEOSFER — Environment / Gradle property helpers
 // ============================================================================
 
 def envValue = { String name ->
@@ -38,11 +38,11 @@ def gradlePropertyValue = { String name ->
 // ============================================================================
 // Version metadata
 //
-// Release gate aÅŸaÄŸÄ±da production build iÃ§in bu iki environment variable'Ä±n
+// Release gate aşağıda production build için bu iki environment variable'ın
 // explicit olarak verilmesini zorunlu tutar.
 //
-// Default deÄŸerler yalnÄ±z Gradle configuration'Ä±n gÃ¼venli biÃ§imde ayaÄŸa
-// kalkabilmesi iÃ§indir; Play release gate bunlarÄ± env olmadan kabul etmez.
+// Default değerler yalnız Gradle configuration'ın güvenli biçimde ayağa
+// kalkabilmesi içindir; Play release gate bunları env olmadan kabul etmez.
 // ============================================================================
 
 def rawTeosferVersionCode = '13'
@@ -75,7 +75,7 @@ def teosferVersionName =
 // Compatibility alias:
 //   TEOSFER_UPLOAD_KEYSTORE_PATH
 //
-// Passwords / alias source code'a yazÄ±lmaz.
+// Passwords / alias source code'a yazılmaz.
 // ============================================================================
 
 def uploadStoreFile =
@@ -104,13 +104,13 @@ def hasTeosferEnvSigning = [
 
 
 // ============================================================================
-// Android Studio â€” Generate Signed Bundle injected signing
+// Android Studio — Generate Signed Bundle injected signing
 //
 // Android Studio signing wizard bu property'leri Gradle invocation'a inject
 // eder.
 //
-// BÃ¶ylece TEOSFER signing env'leri tanÄ±mlÄ± olmasa bile Android Studio'nun
-// gÃ¶rsel signing ekranÄ± kullanÄ±labilir.
+// Böylece TEOSFER signing env'leri tanımlı olmasa bile Android Studio'nun
+// görsel signing ekranı kullanılabilir.
 // ============================================================================
 
 def injectedStoreFile =
@@ -172,8 +172,8 @@ def releaseAdMobAppId =
 // ============================================================================
 // Compile-only escape hatch
 //
-// YalnÄ±z release derlemesinin teknik olarak compile edilmesini test etmek iÃ§in.
-// Bu modda Ã¼retilen bundle Play Console'a yÃ¼klenmemelidir.
+// Yalnız release derlemesinin teknik olarak compile edilmesini test etmek için.
+// Bu modda üretilen bundle Play Console'a yüklenmemelidir.
 // ============================================================================
 
 def releaseCompileOnly =
@@ -234,11 +234,11 @@ android {
     // ========================================================================
     // Signing
     //
-    // Burada yalnÄ±z environment-controlled signing iÃ§in explicit Gradle
-    // signingConfig oluÅŸturulur.
+    // Burada yalnız environment-controlled signing için explicit Gradle
+    // signingConfig oluşturulur.
     //
-    // Android Studio GUI kullanÄ±lÄ±yorsa Studio signing parametrelerini kendi
-    // Gradle invocation'Ä±na inject eder; burada ikinci bir config oluÅŸturulmaz.
+    // Android Studio GUI kullanılıyorsa Studio signing parametrelerini kendi
+    // Gradle invocation'ına inject eder; burada ikinci bir config oluşturulmaz.
     // ========================================================================
 
     signingConfigs {
@@ -303,9 +303,9 @@ android {
 
 
             /*
-             * Gradle configuration aÅŸamasÄ±nda resource mutlaka Ã¼retilsin.
+             * Gradle configuration aşamasında resource mutlaka üretilsin.
              *
-             * Production gate aÅŸaÄŸÄ±da releaseAdMobAppId eksik/test/geÃ§ersiz
+             * Production gate aşağıda releaseAdMobAppId eksik/test/geçersiz
              * ise release build'i durdurur.
              */
             resValue(
@@ -319,11 +319,11 @@ android {
 
 
             /*
-             * Environment signing kullanÄ±lÄ±yorsa explicit config atanÄ±r.
+             * Environment signing kullanılıyorsa explicit config atanır.
              *
-             * Android Studio Generate Signed Bundle kullanÄ±lÄ±yorsa signing
-             * Android Studio tarafÄ±ndan android.injected.signing.* property'leri
-             * Ã¼zerinden build invocation'a aktarÄ±lÄ±r.
+             * Android Studio Generate Signed Bundle kullanılıyorsa signing
+             * Android Studio tarafından android.injected.signing.* property'leri
+             * üzerinden build invocation'a aktarılır.
              */
             if (hasTeosferEnvSigning) {
                 signingConfig(
@@ -332,7 +332,7 @@ android {
             }
 
 
-         minifyEnabled true
+            minifyEnabled true
             shrinkResources true
 
             proguardFiles(
@@ -341,12 +341,15 @@ android {
                 ),
                 'proguard-rules.pro'
             )
+        }
+    }
+}
 
 
 // ============================================================================
 // TEOSFER production release gate
 //
-// Release build ÅŸu ÅŸartlar saÄŸlanmadÄ±kÃ§a fail-closed:
+// Release build şu şartlar sağlanmadıkça fail-closed:
 //
 //   1. Explicit valid versionCode
 //   2. Explicit versionName
@@ -354,7 +357,7 @@ android {
 //        a) TEOSFER environment signing
 //        VEYA
 //        b) Android Studio Generate Signed Bundle injected signing
-//   4. GerÃ§ek production AdMob Android Application ID
+//   4. Gerçek production AdMob Android Application ID
 //
 // Debug build etkilenmez.
 // ============================================================================
@@ -497,9 +500,9 @@ tasks.register(
             !failures.isEmpty()
         ) {
             throw new GradleException(
-                'TEOSFER release configuration is incomplete:\n- ' +
+                'TEOSFER release configuration is incomplete:\n' +
                 failures.join(
-                    '\n- '
+                    '\n'
                 )
             )
         }
@@ -549,7 +552,7 @@ tasks.register(
 // Android Studio Generate Signed Bundle -> preReleaseBuild
 // CLI bundleRelease                  -> preReleaseBuild
 //
-// ikisi de aynÄ± doÄŸrulama task'Ä±ndan geÃ§er.
+// ikisi de aynı doğrulama task'ından geçer.
 // ============================================================================
 
 afterEvaluate {
@@ -658,7 +661,7 @@ apply from:
 // Optional Google Services
 //
 // google-services.json yoksa build devam eder.
-// Push notification kullanÄ±lÄ±yorsa dosya ayrÄ±ca saÄŸlanmalÄ±dÄ±r.
+// Push notification kullanılıyorsa dosya ayrıca sağlanmalıdır.
 // ============================================================================
 
 try {
@@ -680,4 +683,3 @@ try {
         "google-services.json not found, google-services plugin not applied. Push Notifications won't work"
     )
 }
-
