@@ -1,9 +1,16 @@
 "use client";
-import { getErrorDetails } from "@/lib/error-details";
 
+import { getErrorDetails } from "@/lib/error-details";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { acknowledgeDailyAnswer, enqueueDailyAnswer, istanbulDay, readDailyQueue, writeDailyQueue, type PendingDailyAnswer } from "@/lib/daily-10-pending";
+import {
+  acknowledgeDailyAnswer,
+  enqueueDailyAnswer,
+  istanbulDay,
+  readDailyQueue,
+  writeDailyQueue,
+  type PendingDailyAnswer,
+} from "@/lib/daily-10-pending";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/app/context/AuthContext";
 import QuestionTextContent from "@/components/tests/QuestionTextContent";
@@ -133,7 +140,9 @@ export default function GunlukOnPage() {
   const { user, refreshProfile } = useAuth();
   const userId = user?.id;
   const refreshProfileRef = useRef(refreshProfile);
-  useEffect(() => { refreshProfileRef.current = refreshProfile; }, [refreshProfile]);
+  useEffect(() => {
+    refreshProfileRef.current = refreshProfile;
+  }, [refreshProfile]);
 
   const [questions, setQuestions] = useState<DailyQuestion[]>([]);
   const [progress, setProgress] = useState<DailyProgress | null>(null);
@@ -169,15 +178,26 @@ export default function GunlukOnPage() {
   const dayRef = useRef<string | null>(null);
 
   const answeredIds = useMemo(
-    () => new Set([
-      ...(progress?.answeredQuestionIds || []),
-      ...pendingAnswers.filter((item) => item.dayDate === dayDate).map((item) => item.questionId),
-    ]), [progress, pendingAnswers, dayDate]
+    () =>
+      new Set([
+        ...(progress?.answeredQuestionIds || []),
+        ...pendingAnswers
+          .filter((item) => item.dayDate === dayDate)
+          .map((item) => item.questionId),
+      ]),
+    [progress, pendingAnswers, dayDate]
   );
-  // A confirmed answer can stay visible until its explanation is dismissed.
+
   const currentQuestion = useMemo(
-    () => ((feedback || feedbackQuestionId) ? questions.find((question) => question.id === (feedback?.questionId ?? feedbackQuestionId)) : null)
-      || questions.find((question) => !answeredIds.has(question.id)) || null,
+    () =>
+      (feedback || feedbackQuestionId
+        ? questions.find(
+            (question) =>
+              question.id === (feedback?.questionId ?? feedbackQuestionId)
+          )
+        : null) ||
+      questions.find((question) => !answeredIds.has(question.id)) ||
+      null,
     [questions, answeredIds, feedback, feedbackQuestionId]
   );
 
@@ -231,10 +251,16 @@ export default function GunlukOnPage() {
       controller = currentController;
       const timer = window.setTimeout(() => currentController.abort(), 20000);
       try {
-        const response = await fetch(url, { ...init, cache: "no-store", signal: currentController.signal });
+        const response = await fetch(url, {
+          ...init,
+          cache: "no-store",
+          signal: currentController.signal,
+        });
         const result = await response.json();
         if (!response.ok || !result?.success) {
-          const error = new Error(result?.error || "İşlem tamamlanamadı. Tekrar deneyin.");
+          const error = new Error(
+            result?.error || "İşlem tamamlanamadı. Tekrar deneyin."
+          );
           Object.assign(error, { status: response.status });
           throw error;
         }
@@ -246,16 +272,25 @@ export default function GunlukOnPage() {
     }
 
     function validatedSet(result: {
-      dayDate?: string; userId?: string; questions?: DailyQuestion[];
-      progress?: DailyProgress; examType?: string; requestedExamType?: string;
+      dayDate?: string;
+      userId?: string;
+      questions?: DailyQuestion[];
+      progress?: DailyProgress;
+      examType?: string;
+      requestedExamType?: string;
     }) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(result.dayDate || "")
-        || result.userId !== userId || !Array.isArray(result.questions)
-        || result.questions.length !== 10 || !result.progress
-        || !Array.isArray(result.progress.answeredQuestionIds)) {
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(result.dayDate || "") ||
+        result.userId !== userId ||
+        !Array.isArray(result.questions) ||
+        result.questions.length !== 10 ||
+        !result.progress ||
+        !Array.isArray(result.progress.answeredQuestionIds)
+      ) {
         throw new Error("Günlük set doğrulanamadı. Sayfayı yeniden yükleyin.");
       }
-      const changedDay = dayRef.current !== null && dayRef.current !== result.dayDate;
+      const changedDay =
+        dayRef.current !== null && dayRef.current !== result.dayDate;
       dayRef.current = result.dayDate!;
       setDayDate(result.dayDate!);
       setQuestions(result.questions);
@@ -278,7 +313,9 @@ export default function GunlukOnPage() {
         setNotice("Yeni gün başladı. Önceki günün cevapları bugünün setine gönderilmedi.");
       }
       setPendingAnswers(current);
-      return result as Required<Pick<typeof result, "dayDate" | "questions" | "progress">>;
+      return result as Required<
+        Pick<typeof result, "dayDate" | "questions" | "progress">
+      >;
     }
 
     async function run() {
@@ -299,7 +336,10 @@ export default function GunlukOnPage() {
           setPendingAnswers(queue);
           const item = queue[0];
           if (!item) break;
-          if (item.dayDate !== dayRef.current || item.dayDate !== istanbulDay()) {
+          if (
+            item.dayDate !== dayRef.current ||
+            item.dayDate !== istanbulDay()
+          ) {
             refreshNeeded = true;
             const loaded = await request("/api/daily-question");
             if (!active) return;
@@ -307,42 +347,68 @@ export default function GunlukOnPage() {
             refreshNeeded = false;
             continue;
           }
-          // A successful idempotent verification is already the server's acknowledgement.
-          // No GET is needed before and after every answer.
           const verification = await request("/api/daily-question/verify", {
-            method: "POST", headers: { "Content-Type": "application/json" },
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              questionId: item.questionId, answer: item.answer, dayDate: item.dayDate, userId: item.userId,
+              questionId: item.questionId,
+              answer: item.answer,
+              dayDate: item.dayDate,
+              userId: item.userId,
             }),
           });
           if (!active) return;
-          if (typeof verification.correct !== "boolean"
-            || !/^[A-E]$/.test(String(verification.correctAnswer || ""))) {
+          if (
+            typeof verification.correct !== "boolean" ||
+            !/^[A-E]$/.test(String(verification.correctAnswer || ""))
+          ) {
             throw new Error("Cevap sonucu doğrulanamadı. Tekrar deneyin.");
           }
-          const remaining = acknowledgeDailyAnswer(window.localStorage, item);
+          const remaining = acknowledgeDailyAnswer(
+            window.localStorage,
+            item
+          );
           setPendingAnswers(remaining);
           setProgress((previous) => {
-            if (!previous || previous.answeredQuestionIds.includes(item.questionId)) return previous;
+            if (
+              !previous ||
+              previous.answeredQuestionIds.includes(item.questionId)
+            )
+              return previous;
             const ids = [...previous.answeredQuestionIds, item.questionId];
-            return { ...previous, answeredQuestionIds: ids, solvedCount: ids.length,
-              correctCount: previous.correctCount + (verification.correct ? 1 : 0),
-              completed: false }; // Final totals are refreshed once from the server below.
+            return {
+              ...previous,
+              answeredQuestionIds: ids,
+              solvedCount: ids.length,
+              correctCount:
+                previous.correctCount + (verification.correct ? 1 : 0),
+              completed: false,
+            };
           });
-          if (verification.streak && typeof verification.streak === "object") {
+          if (
+            verification.streak &&
+            typeof verification.streak === "object"
+          ) {
             setStreakResult(verification.streak as StreakResult);
             void refreshProfileRef.current();
           }
           if (item.showFeedback) {
-            setFeedback({ questionId: item.questionId, correct: verification.correct,
-              correctAnswer: String(verification.correctAnswer), explanation: verification.explanation || null });
+            setFeedback({
+              questionId: item.questionId,
+              correct: verification.correct,
+              correctAnswer: String(verification.correctAnswer),
+              explanation: verification.explanation || null,
+            });
             setFeedbackQuestionId(null);
             setSubmissionMode(null);
             submittingRef.current = false;
           } else {
             clearQuestionAnswer(item.questionId);
           }
-          if (remaining.length === 0 && verification.progress?.completed === true) {
+          if (
+            remaining.length === 0 &&
+            verification.progress?.completed === true
+          ) {
             const updated = await request("/api/daily-question");
             if (!active) return;
             validatedSet(updated);
@@ -351,9 +417,16 @@ export default function GunlukOnPage() {
         retryDelay = 2000;
       } catch (errorValue: unknown) {
         if (!active) return;
-        const status = errorValue && typeof errorValue === "object" && "status" in errorValue
-          ? Number(errorValue.status) : 0;
-        setLoadError(getErrorDetails(errorValue).message || "Bağlantı kurulamadı. Tekrar deneyin.");
+        const status =
+          errorValue &&
+          typeof errorValue === "object" &&
+          "status" in errorValue
+            ? Number(errorValue.status)
+            : 0;
+        setLoadError(
+          getErrorDetails(errorValue).message ||
+            "Bağlantı kurulamadı. Tekrar deneyin."
+        );
         refreshNeeded = true;
         if (!status || status === 429 || status >= 500) {
           retryTimer = window.setTimeout(() => void run(), retryDelay);
@@ -369,10 +442,15 @@ export default function GunlukOnPage() {
 
     runRef.current = run;
     const start = window.setTimeout(() => {
-      setQuestions([]); setProgress(null); setFeedback(null);
-      setFeedbackQuestionId(null); setSubmissionMode(null);
-      setSelectedAnswersByQuestion({}); setPendingAnswers([]);
-      setStreakResult(null); setLoading(true);
+      setQuestions([]);
+      setProgress(null);
+      setFeedback(null);
+      setFeedbackQuestionId(null);
+      setSubmissionMode(null);
+      setSelectedAnswersByQuestion({});
+      setPendingAnswers([]);
+      setStreakResult(null);
+      setLoading(true);
       void run();
     }, 0);
     const resume = () => {
@@ -382,14 +460,21 @@ export default function GunlukOnPage() {
       }
     };
     const checkDay = () => {
-      if (dayRef.current && dayRef.current !== istanbulDay() && !busyRef.current) void run();
+      if (
+        dayRef.current &&
+        dayRef.current !== istanbulDay() &&
+        !busyRef.current
+      )
+        void run();
     };
     window.addEventListener("online", resume);
     window.addEventListener("focus", resume);
     document.addEventListener("visibilitychange", resume);
     const clock = window.setInterval(checkDay, 15000);
     return () => {
-      active = false; controller?.abort(); window.clearTimeout(start);
+      active = false;
+      controller?.abort();
+      window.clearTimeout(start);
       if (retryTimer !== null) window.clearTimeout(retryTimer);
       window.clearInterval(clock);
       window.removeEventListener("online", resume);
@@ -400,12 +485,23 @@ export default function GunlukOnPage() {
   }, [userId, clearQuestionAnswer]);
 
   function submitAnswer(showFeedback = true) {
-    if (!userId || !dayDate || !currentQuestion || !selectedAnswer || submittingRef.current || feedback) return;
+    if (
+      !userId ||
+      !dayDate ||
+      !currentQuestion ||
+      !selectedAnswer ||
+      submittingRef.current ||
+      feedback
+    )
+      return;
     const item: PendingDailyAnswer = {
-      userId, dayDate, questionId: currentQuestion.id, answer: selectedAnswer, showFeedback,
+      userId,
+      dayDate,
+      questionId: currentQuestion.id,
+      answer: selectedAnswer,
+      showFeedback,
     };
     try {
-      // Persist before moving on, even while a previous answer is in flight.
       const queue = enqueueDailyAnswer(window.localStorage, item);
       setPendingAnswers(queue);
       if (showFeedback) {
@@ -415,7 +511,10 @@ export default function GunlukOnPage() {
       }
       void runRef.current();
     } catch (errorValue: unknown) {
-      setLoadError(getErrorDetails(errorValue).message || "Cevap kaydedilemedi. Tekrar deneyin.");
+      setLoadError(
+        getErrorDetails(errorValue).message ||
+          "Cevap kaydedilemedi. Tekrar deneyin."
+      );
     }
   }
 
@@ -425,10 +524,7 @@ export default function GunlukOnPage() {
     setFeedback(null);
   }
 
-  if (
-    loading &&
-    questions.length === 0
-  ) {
+  if (loading && questions.length === 0) {
     return (
       <div
         className="flex min-h-[60vh] items-center justify-center bg-[var(--ts-bg)]"
@@ -450,68 +546,72 @@ export default function GunlukOnPage() {
     );
   }
 
+  const isAllAnswered = answeredIds.size >= 10 && questions.length > 0;
+
   const completed =
-    progress?.completed === true && pendingAnswers.length === 0 && !feedback;
+    (progress?.completed === true || isAllAnswered) &&
+    pendingAnswers.length === 0 &&
+    !feedback &&
+    !feedbackQuestionId;
 
   const solvedCount = answeredIds.size;
 
-  const visibleSolvedCount = Math.max(0, solvedCount - (currentFeedback || feedbackQuestionId ? 1 : 0));
-
-  const correctCount =
-    progress?.correctCount || 0;
-
-  const streakDays = Number(
-    streakResult?.streak_days || 0
+  const visibleSolvedCount = Math.max(
+    0,
+    solvedCount - (currentFeedback || feedbackQuestionId ? 1 : 0)
   );
 
-  const rewardCredits = Number(
-    streakResult?.reward_credits || 0
-  );
+  const correctCount = progress?.correctCount || 0;
+
+  const streakDays = Number(streakResult?.streak_days || 0);
+
+  const rewardCredits = Number(streakResult?.reward_credits || 0);
 
   return (
     <div className="min-h-screen bg-[var(--ts-bg)] px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))] sm:px-6 sm:pb-8">
       <div className="mx-auto max-w-3xl space-y-4 sm:space-y-5">
         <QuestionSolverHeader
-          current={Math.min(
-            visibleSolvedCount + 1,
-            10
-          )}
+          current={Math.min(visibleSolvedCount + 1, 10)}
           total={10}
-          progress={Math.min(
-            (visibleSolvedCount / 10) * 100,
-            100
-          )}
-          onBack={() =>
-            router.push("/panel")
-          }
+          progress={Math.min((visibleSolvedCount / 10) * 100, 100)}
+          onBack={() => router.push("/panel")}
           title="Günlük 10"
         />
 
         {loadError && (
           <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm font-bold text-red-700 dark:text-red-400">
             {loadError}
-            <button type="button"
+            <button
+              type="button"
               className="ml-3 rounded-lg border border-current px-3 py-2 disabled:opacity-50"
-              onClick={() => void runRef.current()}>Tekrar Dene</button>
+              onClick={() => void runRef.current()}
+            >
+              Tekrar Dene
+            </button>
           </div>
         )}
 
-        {notice && <p role="status" className="rounded-xl bg-blue-50 p-3 text-sm text-blue-900">{notice}</p>}
-
-
-        {!completed && !currentQuestion && questions.length > 0 && (
-          <div role="status" className="rounded-2xl border border-slate-200 p-5 text-center dark:border-slate-800">
-            Sonuçlar hazırlanıyor. Bağlantı kurulunca sonuçların burada görünecek.
+        {notice && (
+          <div
+            role="status"
+            className="flex items-center justify-between rounded-xl bg-blue-50 p-3 text-sm text-blue-900"
+          >
+            <span>{notice}</span>
+            <button
+              type="button"
+              onClick={() => setNotice(null)}
+              className="ml-2 font-bold text-blue-700 hover:text-blue-900"
+              aria-label="Bildirimi kapat"
+            >
+              ✕
+            </button>
           </div>
         )}
 
         {completed ? (
           <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900/60">
             <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--ts-brand)]/25 bg-[var(--ts-brand)]/10 text-[var(--ts-brand)]">
-              <CheckCircle2
-                size={22}
-                strokeWidth={1.75}
-              />
+              <CheckCircle2 size={22} strokeWidth={1.75} />
             </div>
 
             <h2 className="mt-4 text-xl font-black text-slate-950 dark:text-white">
@@ -524,27 +624,20 @@ export default function GunlukOnPage() {
               </span>
 
               <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                {10 - correctCount}{" "}
-                Gelişim Sorusu
+                {Math.max(0, 10 - correctCount)} Gelişim Sorusu
               </span>
             </div>
 
             <p className="mx-auto mt-3 max-w-xl text-xs leading-5 text-slate-500 dark:text-slate-400">
-              Yanlış çözdüğün{" "}
-              {10 - correctCount} soru
-              hata defterine eklendi;
-              tekrar ederek netlerini
-              artırabilirsin.
+              Yanlış çözdüğün {Math.max(0, 10 - correctCount)} soru hata
+              defterine eklendi; tekrar ederek netlerini artırabilirsin.
             </p>
 
             {streakDays > 0 && (
               <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-950/40">
                   <div className="flex items-center justify-center gap-2 text-slate-700 dark:text-slate-300">
-                    <Flame
-                      size={18}
-                      strokeWidth={1.75}
-                    />
+                    <Flame size={18} strokeWidth={1.75} />
 
                     <span className="text-sm font-black">
                       {streakDays} günlük seri
@@ -552,8 +645,7 @@ export default function GunlukOnPage() {
                   </div>
 
                   <p className="mt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    Günlük 10 serin devam
-                    ediyor.
+                    Günlük 10 serin devam ediyor.
                   </p>
                 </div>
 
@@ -571,10 +663,7 @@ export default function GunlukOnPage() {
                         : "text-slate-600 dark:text-slate-300"
                     }`}
                   >
-                    <Gift
-                      size={18}
-                      strokeWidth={1.75}
-                    />
+                    <Gift size={18} strokeWidth={1.75} />
 
                     <span className="text-sm font-black">
                       {rewardCredits > 0
@@ -604,56 +693,35 @@ export default function GunlukOnPage() {
           <div className="exam-protected-content select-none pb-24 pt-2 sm:pb-8 sm:pt-3">
             <QuestionMetaBar
               examLabel={
-                (
-                  dailyExamType ??
-                  requestedExamType
-                ) === "DKAB"
+                (dailyExamType ?? requestedExamType) === "DKAB"
                   ? "DKAB ÖABT"
-                  : dailyExamType ??
-                    requestedExamType
+                  : dailyExamType ?? requestedExamType
               }
               branchLabel={
                 currentQuestion.subject
                   ? examBranchDisplayName(
-                      dailyExamType ??
-                        requestedExamType,
+                      dailyExamType ?? requestedExamType,
                       currentQuestion.subject
                     )
                   : null
               }
             />
 
-            <QuestionTextContent
-              text={
-                currentQuestion.text
-              }
-            />
+            <QuestionTextContent text={currentQuestion.text} />
 
             <div className="mt-7">
               <QuestionOptions
-                options={optionEntries(
-                  currentQuestion.options
-                ).map(
+                options={optionEntries(currentQuestion.options).map(
                   ([key, text]) => ({
                     key: key.toUpperCase(),
                     text,
                   })
                 )}
-                selectedKey={
-                  selectedAnswer
-                }
-                correctKey={
-                  currentFeedback?.correctAnswer ??
-                  null
-                }
-                locked={Boolean(
-                  currentFeedback || submissionMode
-                )}
+                selectedKey={selectedAnswer}
+                correctKey={currentFeedback?.correctAnswer ?? null}
+                locked={Boolean(currentFeedback || submissionMode)}
                 onSelect={(key) =>
-                  setQuestionAnswer(
-                    currentQuestion.id,
-                    key.toUpperCase()
-                  )
+                  setQuestionAnswer(currentQuestion.id, key.toUpperCase())
                 }
               />
             </div>
@@ -686,9 +754,7 @@ export default function GunlukOnPage() {
 
                 {currentFeedback.explanation && (
                   <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
-                    {
-                      currentFeedback.explanation
-                    }
+                    {currentFeedback.explanation}
                   </p>
                 )}
               </div>
@@ -698,23 +764,16 @@ export default function GunlukOnPage() {
               <QuestionSolverFooter
                 secondary={{
                   label: "Cevabı Gör",
-                  onClick: () =>
-                    submitAnswer(true),
+                  onClick: () => submitAnswer(true),
                   disabled:
-                    !selectedAnswer ||
-                    Boolean(
-                      submissionMode
-                    ),
+                    !selectedAnswer || Boolean(submissionMode),
                 }}
                 primary={{
-                  label: visibleSolvedCount >= 9 ? "Sonucu Gör" : "Sonraki Soru",
-                  onClick: () =>
-                    submitAnswer(false),
+                  label:
+                    visibleSolvedCount >= 9 ? "Sonucu Gör" : "Sonraki Soru",
+                  onClick: () => submitAnswer(false),
                   disabled:
-                    !selectedAnswer ||
-                    Boolean(
-                      submissionMode
-                    ),
+                    !selectedAnswer || Boolean(submissionMode),
                   icon: ArrowRight,
                 }}
               />
@@ -722,20 +781,27 @@ export default function GunlukOnPage() {
               <QuestionSolverFooter
                 primary={{
                   label:
-                    visibleSolvedCount >= 9
-                      ? "Sonucu Gör"
-                      : "Sonraki Soru",
+                    visibleSolvedCount >= 9 ? "Sonucu Gör" : "Sonraki Soru",
                   onClick: goNext,
                   icon: ArrowRight,
                 }}
               />
             )}
           </div>
+        ) : questions.length > 0 ? (
+          <div
+            role="status"
+            className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900/60"
+          >
+            <div className="mx-auto mb-3 h-1 w-10 animate-pulse rounded-full bg-[var(--ts-brand)]" />
+            <p className="text-sm font-bold text-slate-600 dark:text-slate-300">
+              Sonuçlar hazırlanıyor...
+            </p>
+          </div>
         ) : (
           <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900/60">
             <p className="text-sm font-bold text-slate-500 dark:text-slate-400">
-              Bugünün soru seti
-              görüntülenemedi.
+              Bugünün soru seti görüntülenemedi.
             </p>
           </div>
         )}

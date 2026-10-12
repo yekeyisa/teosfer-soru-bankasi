@@ -1,9 +1,17 @@
-import { getErrorDetails } from "@/lib/error-details";
-import { createRouteHandlerCookies, withSupabaseCookies } from "@/lib/server/route-handler-cookies";
 // app/api/daily-question/route.ts
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
+import { getErrorDetails } from "@/lib/error-details";
+import {
+  createRouteHandlerCookies,
+  withSupabaseCookies,
+} from "@/lib/server/route-handler-cookies";
+
+// Next.js sunucu önbelleğini tamamen devre dışı bırak:
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+export const fetchCache = "force-no-store";
 
 const VALID_EXAMS = new Set(["DKAB", "DHBT", "MBSTS"]);
 
@@ -180,25 +188,34 @@ async function handleGET() {
       [...firstAnswers].filter(([, correct]) => correct).map(([id]) => id)
     );
 
-    return NextResponse.json({
-      success: true,
-      dayDate: dayKey,
-      userId: user.id,
-      examType,
-      requestedExamType,
-      scopeLocked:
-        dailySet.scope_locked === true || examType !== requestedExamType,
-      questions,
-      progress: {
-        solvedCount: answeredIds.length,
-        total: 10,
-        correctCount: correctIds.size,
-        completed: answeredIds.length >= 10,
-        answeredQuestionIds: answeredIds,
+    return NextResponse.json(
+      {
+        success: true,
+        dayDate: dayKey,
+        userId: user.id,
+        examType,
+        requestedExamType,
+        scopeLocked:
+          dailySet.scope_locked === true || examType !== requestedExamType,
+        questions,
+        progress: {
+          solvedCount: answeredIds.length,
+          total: 10,
+          correctCount: correctIds.size,
+          completed: answeredIds.length >= 10,
+          answeredQuestionIds: answeredIds,
+        },
       },
-    }, { headers: { "Cache-Control": "private, no-store" } });
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      }
+    );
   } catch (errorValue: unknown) {
-      const error = getErrorDetails(errorValue);
+    const error = getErrorDetails(errorValue);
     console.error("Günlük 10 GET hatası:", error);
 
     return NextResponse.json(
@@ -210,4 +227,5 @@ async function handleGET() {
     );
   }
 }
+
 export const GET = withSupabaseCookies(handleGET);

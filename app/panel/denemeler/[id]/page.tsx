@@ -66,7 +66,6 @@ type TestSession = {
   score: number | null;
   time_spent_seconds: number | null;
 
-  // API bunları döndürüyorsa başlıklandırmada kullanılır.
   test_type?: string | null;
   test_title?: string | null;
   test_no?: number | null;
@@ -115,7 +114,6 @@ type Solution = {
   correct_answer: string | null;
   explanation: string | null;
 };
-
 
 type ReviewFilter = "all" | "wrong" | "empty" | "correct" | "marked";
 type ReviewAnswerState = "correct" | "wrong" | "empty";
@@ -173,7 +171,6 @@ function normalizeOptions(options: unknown) {
     }))
     .filter((item) => item.text.length > 0);
 }
-
 
 function formatTime(totalSeconds: number) {
   const safe = Math.max(0, Math.floor(totalSeconds));
@@ -263,10 +260,6 @@ export default function DenemeDetailPage() {
   const [navigatorOpen, setNavigatorOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
 
-  /*
-   * Async yarış durumlarını React render döngüsünden bağımsız izlemek için ref kullanılır.
-   * Böylece hızlı tıklamalar ve timeout anında stale state problemi oluşmaz.
-   */
   const pendingSaveCountRef = useRef(0);
   const answerSaveChainsRef = useRef<Record<string, Promise<void> | undefined>>({});
   const answerSaveVersionRef = useRef<Record<string, number>>({});
@@ -274,26 +267,11 @@ export default function DenemeDetailPage() {
   const failedAnswerIdsRef = useRef<Set<string>>(new Set());
   const completingRef = useRef(false);
 
-  /*
-   * Aktif çözüm süresinin client tarafındaki gösterim state'i.
-   *
-   * Server authoritative kaynak: test_sessions.time_spent_seconds.
-   * Client yalnızca görünür sayfadaki mevcut segmenti ekranda akıtır.
-   */
   const activeTimeBaseRef = useRef(0);
   const activeTimeAnchorRef = useRef<number | null>(null);
   const activeTimeRunningRef = useRef(false);
   const timeActionChainRef = useRef<Promise<unknown>>(Promise.resolve());
 
-  /*
-   * Sınav içeriği koruması.
-   *
-   * Yalnızca bu sayfada .exam-protected-content alanında çalışır.
-   * Admin paneli ve uygulamanın diğer ekranlarında metin seçimini etkilemez.
-   *
-   * CSS seçimi engeller; bu effect de copy/cut/select-all/context-menu/drag
-   * davranışlarını koruma alanında durdurur.
-   */
   useEffect(() => {
     const getElement = (target: EventTarget | null): Element | null => {
       if (target instanceof Element) return target;
@@ -366,10 +344,6 @@ export default function DenemeDetailPage() {
         return;
       }
 
-      /*
-       * Bu component yalnız sınav/deneme sayfasında mount edildiği için,
-       * koruma alanı varken Ctrl/Cmd+A ile tüm sınav metninin seçilmesini engeller.
-       */
       if (
         key === "a" &&
         document.querySelector(".exam-protected-content")
@@ -437,15 +411,6 @@ export default function DenemeDetailPage() {
     testSession?.session_type
   );
 
-  /*
-   * Katalog oturum tipi artık backend tarafından kesin olarak belirlenir:
-   *
-   * exam        → Genel Deneme
-   * branch_exam → Branş / Konu Denemesi
-   * branch_test → Branş Testi
-   *
-   * Böylece URL veya exam_tests.test_type üzerinden tahmin yapılmaz.
-   */
   const isBranchTest =
     normalizedSessionType === "branch_test";
 
@@ -490,6 +455,13 @@ export default function DenemeDetailPage() {
             : isGeneralExam
               ? "/panel/denemeler/genel"
               : "/panel/kesfet";
+
+  // Sayfa açıldığında dönüş rotasını belleğe alarak geri dönüş gecikmesini sıfırlar
+  useEffect(() => {
+    if (backHref) {
+      router.prefetch(backHref);
+    }
+  }, [backHref, router]);
 
   const backLabel =
     cameFromToday
@@ -704,11 +676,6 @@ export default function DenemeDetailPage() {
       const version = (answerSaveVersionRef.current[questionId] ?? 0) + 1;
       answerSaveVersionRef.current[questionId] = version;
 
-      /*
-       * UX hızlı kalır: seçim ekranda anında görünür. Server-authoritative kayıt
-       * arka planda aynı soru için sıralı bir zincirde tamamlanır. Kullanıcı
-       * sonraki soruya geçmek için ağ turunu beklemek zorunda değildir.
-       */
       setAnswers((previous) => ({
         ...previous,
         [questionId]: optionKey,
@@ -755,7 +722,6 @@ export default function DenemeDetailPage() {
             throw new Error(result?.error || "Cevap kaydedilemedi.");
           }
 
-          // Only an acknowledged response becomes the rollback baseline.
           confirmedAnswersRef.current[questionId] = optionKey;
           failedAnswerIdsRef.current.delete(questionId);
           acknowledgePendingAnswer(outboxKey, questionId, queued.revision);
@@ -773,11 +739,6 @@ export default function DenemeDetailPage() {
         })
         .catch((err) => {
           failedAnswerIdsRef.current.add(questionId);
-          /*
-           * Aynı soru için daha yeni bir seçim yapılmışsa eski isteğin hatası
-           * yeni cevabı geri alamaz. Başarısız seçim cihazdaki kuyrukta
-           * korunur ve bağlantı geldiğinde yeniden gönderilir.
-           */
           if (answerSaveVersionRef.current[questionId] === version) {
             setError(err instanceof Error ? err.message : "Cevap kaydedilirken hata oluştu.");
           }
@@ -911,6 +872,7 @@ export default function DenemeDetailPage() {
     }
   }, [accessToken, currentQuestion, reportReason, reportSubmitting]);
 
+  // ANINDA BİTİRME: İkinci bir tam ekran yükleme yapmadan verileri doğrudan tamamlar
   const completeTest = useCallback(
     async (reason: "manual" | "timeout" = "manual") => {
       if (
@@ -921,19 +883,10 @@ export default function DenemeDetailPage() {
         return;
       }
 
-      /*
-       * Aynı anda iki complete isteği gönderilmesini engeller.
-       * State yerine ref kullanıldığı için aynı render turunda gelen ikinci çağrı da durur.
-       */
       if (completingRef.current) {
         return;
       }
 
-      /*
-       * Cevaplar ekranda optimistik görünür ve arka planda kaydedilir. Manual
-       * veya timeout tamamlamasında server-authoritative son kayıtların bitmesi
-       * kısa süre beklenir; böylece hızlı gezinme veri kaybına dönüşmez.
-       */
       completingRef.current = true;
       setFinishConfirmOpen(false);
       setError("");
@@ -941,13 +894,7 @@ export default function DenemeDetailPage() {
 
       try {
         if (pendingSaveCountRef.current > 0) {
-          /*
-           * Cevap seçimi ekranda anında görünür ve kullanıcı diğer soruya
-           * geçebilir. Test tamamlanırken ise server-authoritative son cevabın
-           * kaybolmaması için yalnızca o anda devam eden kayıt kısa süre beklenir.
-           */
           const deadline = Date.now() + 5000;
-
           while (pendingSaveCountRef.current > 0 && Date.now() < deadline) {
             await new Promise<void>((resolve) => {
               window.setTimeout(resolve, 40);
@@ -959,9 +906,6 @@ export default function DenemeDetailPage() {
           }
         }
 
-        // On manual finish, a settled but failed save still needs a retry.
-        // At timeout the test must close using the server's saved answers;
-        // expired sessions can no longer accept a retry.
         if (reason === "manual" && authenticatedUserId &&
             Object.keys(readPendingAnswers(pendingAnswersKey(authenticatedUserId, sessionId))).length > 0) {
           throw new Error("Cihazda henüz sunucuya kaydedilmemiş cevaplar var. Kaydın tamamlanmasını bekle.");
@@ -1003,35 +947,47 @@ export default function DenemeDetailPage() {
           );
         }
 
-        if (result?.session) {
-          setTestSession((previous) =>
-            previous
-              ? {
-                  ...previous,
-                  ...result.session,
-                }
-              : previous
-          );
-        }
-
         try {
           window.sessionStorage.removeItem(
             `teosfer:aktif-soru:${authenticatedUserId}:${sessionId}`
           );
         } catch {
-          // Test tamamlanması tarayıcı depolamasına bağlı değildir.
+          // Tarayıcı depolaması
         }
-        setLoading(true);
-        setSessionReloadKey((current) => current + 1);
-      } catch (err) {
+
+        // 0 MS GEÇİŞ: Ekranı dondurmadan durumu hemen completed'a geçir
+        setTestSession((previous) =>
+          previous
+            ? {
+                ...previous,
+                status: "completed",
+                ...(result?.session || {}),
+              }
+            : previous
+        );
+        setCompleting(false);
         completingRef.current = false;
 
+        // Arka planda çözümleri ve doğru cevapları sessizce getir
+        void supabase.rpc("get_test_session_bootstrap", { p_session_id: sessionId }).then(({ data }) => {
+          const res = data as ApiResponse | null;
+          if (res?.questions) {
+            setQuestions(res.questions);
+            const defaultReviewQuestion =
+              res.questions.find((item) => Boolean(item.selected_option) && item.is_correct === false) ??
+              res.questions.find((item) => !item.selected_option) ??
+              res.questions[0] ??
+              null;
+            setSelectedReviewQuestionId(defaultReviewQuestion?.session_question_id ?? null);
+          }
+        });
+      } catch (err) {
+        completingRef.current = false;
         setError(
           err instanceof Error
             ? err.message
             : "Test tamamlanırken hata oluştu."
         );
-
         setCompleting(false);
       }
     },
@@ -1149,10 +1105,6 @@ export default function DenemeDetailPage() {
         : previous
     );
 
-    /*
-     * Resume isteği ağdayken sayfa background'a geçmiş olabilir.
-     * Böyle bir durumda local timer'ı yeniden başlatmayız.
-     */
     if (
       completingRef.current ||
       document.visibilityState !== "visible"
@@ -1215,10 +1167,6 @@ export default function DenemeDetailPage() {
         : previous
     );
 
-    /*
-     * Server segmenti stale kabul ettiyse client'ın kabul edilmeyen
-     * saniyeleri ekranda taşımaya devam etmesine izin verme.
-     */
     if (result.discarded_stale_segment === true) {
       activeTimeAnchorRef.current = performance.now();
       activeTimeRunningRef.current = true;
@@ -1226,9 +1174,6 @@ export default function DenemeDetailPage() {
       return;
     }
 
-    /*
-     * Checkpoint ağ turu sırasında kullanıcı background'a geçmiş olabilir.
-     */
     if (
       !activeTimeRunningRef.current ||
       document.visibilityState !== "visible" ||
@@ -1237,10 +1182,6 @@ export default function DenemeDetailPage() {
       return;
     }
 
-    /*
-     * Server yeni authoritative base'i verir. Ağ turu sırasında geçen
-     * görünür süreyi koruyarak sayaçta geriye sıçramayı önleriz.
-     */
     const visibleSeconds = Math.max(
       displayedAtResponse,
       serverSeconds
@@ -1332,54 +1273,22 @@ export default function DenemeDetailPage() {
         cache: "no-store",
         keepalive: true,
       }
-    ).catch(() => {
-      /*
-       * pagehide / process kill sırasında teslim garantisi yoktur.
-       * Server stale-segment koruması ve checkpoint sistemi esas güvenlik ağıdır.
-       */
-    });
+    ).catch(() => {});
   }, [accessToken, sessionId]);
 
+  // HIZLI GERİ DÖNÜŞ: Bekleme yapmadan anında sayfayı değiştirir
   const handleBack = useCallback(async () => {
     if (completingRef.current) {
       return;
     }
 
     if (sessionStatus === "in_progress") {
-      const deadline = Date.now() + 15000;
-      while (pendingSaveCountRef.current > 0 && Date.now() < deadline) {
-        await new Promise<void>((resolve) => window.setTimeout(resolve, 40));
-      }
-      try {
-        if (!authenticatedUserId || pendingSaveCountRef.current > 0 ||
-            Object.keys(readPendingAnswers(pendingAnswersKey(authenticatedUserId, sessionId))).length > 0) {
-          setError("Cevap kaydı tamamlanmadı. Cevabın cihazda saklanıyor; bağlantı geldiğinde tekrar gönderilecek. Kaydedildikten sonra çıkabilirsin.");
-          return;
-        }
-        await pauseActiveTime();
-      } catch (error) {
-        console.warn(
-          "Çıkış sırasında aktif süre durdurulamadı:",
-          error
-        );
-        setError("Çıkış güvenli şekilde tamamlanamadı. Lütfen tekrar dene.");
-        return;
-      }
+      void pauseActiveTime().catch(() => {});
     }
 
-    router.push(backHref);
-  }, [
-    authenticatedUserId,
-    sessionId,
-    backHref,
-    pauseActiveTime,
-    router,
-    sessionStatus,
-  ]);
+    router.replace(backHref);
+  }, [backHref, pauseActiveTime, router, sessionStatus]);
 
-  /*
-   * Testi yükle.
-   */
   useEffect(() => {
     if (!authenticatedUserId || !sessionId) {
       return;
@@ -1432,11 +1341,6 @@ export default function DenemeDetailPage() {
           ? result.questions
           : [];
 
-        /*
-         * API ayrı test objesi dönüyorsa session'a yalnızca
-         * frontend'de ihtiyaç duyduğumuz metadata eklenir.
-         * DB'de hiçbir değişiklik yapılmaz.
-         */
         const mergedSession =
           loadedSession && result?.test
             ? {
@@ -1511,7 +1415,7 @@ export default function DenemeDetailPage() {
             window.sessionStorage.removeItem(positionKey);
           }
         } catch {
-          // Depolama izni yoksa kayıtlı cevaplardan devam konumu bulunur.
+          // Depolama izni yoksa
         }
 
         const savedIndex = loadedQuestions.findIndex(
@@ -1586,12 +1490,6 @@ export default function DenemeDetailPage() {
     };
   }, [authenticatedUserId, sessionId, sessionReloadKey]);
 
-  /*
-   * UI aktif süre göstergesi.
-   *
-   * started_at burada KULLANILMAZ.
-   * Yalnızca server-authoritative persisted base + mevcut görünür local segment.
-   */
   useEffect(() => {
     if (sessionStatus !== "in_progress") {
       return;
@@ -1610,10 +1508,6 @@ export default function DenemeDetailPage() {
     };
   }, [getDisplayedActiveSeconds, sessionStatus]);
 
-  /*
-   * expires_at varsa bu ayrı bir wall-clock deadline'dır.
-   * Aktif çözüm süresiyle karıştırılmaz.
-   */
   useEffect(() => {
     if (sessionStatus !== "in_progress") {
       return;
@@ -1658,14 +1552,6 @@ export default function DenemeDetailPage() {
     sessionStatus,
   ]);
 
-  /*
-   * Server-authoritative active-time lifecycle.
-   *
-   * visible  -> resume
-   * ~30 sn   -> checkpoint
-   * hidden   -> pause
-   * pagehide -> best-effort pause
-   */
   useEffect(() => {
     if (
       sessionStatus !== "in_progress" ||
@@ -1685,15 +1571,11 @@ export default function DenemeDetailPage() {
       try {
         await resumeActiveTime();
 
-        /*
-         * Component resume isteği sürerken unmount olduysa server'da açık
-         * segment bırakmamak için best-effort pause yap.
-         */
         if (disposed && !completingRef.current) {
           try {
             await pauseActiveTime();
           } catch {
-            // Stale protection fallback.
+            // Stale fallback
           }
         }
       } catch (error) {
@@ -1807,9 +1689,6 @@ export default function DenemeDetailPage() {
     });
   };
 
-  /*
-   * Auth yükleniyor / test yükleniyor.
-   */
   if (authLoading || loading) {
     return (
       <div
@@ -1839,9 +1718,6 @@ export default function DenemeDetailPage() {
     );
   }
 
-  /*
-   * Auth yok.
-   */
   if (!authSession) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--ts-bg)] px-4">
@@ -1866,9 +1742,6 @@ export default function DenemeDetailPage() {
     );
   }
 
-  /*
-   * Session yüklenemedi.
-   */
   if (error && !testSession) {
     return (
       <div className="min-h-screen bg-[var(--ts-bg)] px-4 py-10">
@@ -1894,13 +1767,6 @@ export default function DenemeDetailPage() {
     );
   }
 
-  /*
-   * Session yok / soru yok.
-   *
-   * Completed session için de soru listesinin boş gelmesi durumunda
-   * sonuç ekranını göstermek daha doğru olduğu için completed kontrolünü
-   * soru kontrolünün önüne alıyoruz.
-   */
   if (!testSession) {
     return (
       <div className="min-h-screen bg-[var(--ts-bg)] px-4 py-10">
@@ -1926,12 +1792,6 @@ export default function DenemeDetailPage() {
     );
   }
 
-  /*
-   * Test tamamlandı.
-   *
-   * GET /api/test-sessions/[id] yalnızca completed session için
-   * correct_answer, explanation ve is_correct alanlarını döndürür.
-   */
   if (testSession.status === "completed") {
     const completedRawNet = Number(testSession.net_score ?? 0);
     const completedDisplayNet = Math.max(
@@ -1941,11 +1801,6 @@ export default function DenemeDetailPage() {
     const completedNeedsReview =
       Number.isFinite(completedRawNet) && completedRawNet < 0;
 
-    /*
-     * Yalnızca server-authoritative aktif çözüm süresi gösterilir.
-     * Legacy sessionlarda started_at -> completed_at farkı aktif süre değildir;
-     * güvenilir persisted süre yoksa süre kartı gösterilmez.
-     */
     const persistedDurationSeconds =
       typeof testSession.time_spent_seconds === "number" &&
       testSession.time_spent_seconds > 0
@@ -2441,9 +2296,6 @@ export default function DenemeDetailPage() {
     );
   }
 
-  /*
-   * Oturum soru içermiyor.
-   */
   if (questions.length === 0) {
     return (
       <div className="min-h-screen bg-[var(--ts-bg)] px-4 py-10">
@@ -2475,7 +2327,6 @@ export default function DenemeDetailPage() {
 
   const isLastQuestion =
     currentIndex === questions.length - 1;
-
 
   const timeIsCritical =
     remainingSeconds !== null && remainingSeconds <= 60;
