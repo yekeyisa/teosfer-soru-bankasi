@@ -11,11 +11,11 @@ type QuestionTextContentProps = {
 
 // ÖSYM olumsuz ve dikkat çekici kelimeleri altı çizili vurgulayan fonksiyon
 function highlightPromptKeywords(text: string) {
-  if (!text) return text;
-  
+  if (!text) return null;
+
   const targetWords = [
-    'değildir', 'ulaşılamaz', 'söylenemez', 'yanlıştır', 
-    'yoktur', 'çıkarılamaz', 'beklenmez', 'kesinlikle', 
+    'değildir', 'ulaşılamaz', 'söylenemez', 'yanlıştır',
+    'yoktur', 'çıkarılamaz', 'beklenmez', 'kesinlikle',
     'en az', 'en çok', 'öncelikle', 'asıl'
   ];
 
@@ -39,6 +39,7 @@ function StructuredText({ text, compact = false }: { text: string; compact?: boo
   const size = compact
     ? "text-[16px] leading-[1.72]"
     : "text-[17px] leading-[1.78] sm:text-[18px] sm:leading-[1.8]";
+
   return (
     <div className={`space-y-3 font-normal tracking-[-0.006em] text-[var(--ts-text)] [overflow-wrap:anywhere] ${size}`}>
       {blocks.map((block, index) => {
@@ -76,13 +77,44 @@ export default function QuestionTextContent({
   const parsed = parseQuestionPresentation(cleanText, options);
   const hasBody = parsed.intro.length > 0 || parsed.premises.length > 0;
 
+  // 1-3 kelimelik kısa soru köklerini tespit et (örn: "ulaşılamaz?", "değildir?")
+  const promptWords = parsed.prompt ? parsed.prompt.trim().split(/\s+/).length : 0;
+  const isOrphanPrompt =
+    parsed.premises.length === 0 &&
+    parsed.intro.length > 0 &&
+    Boolean(parsed.prompt) &&
+    promptWords <= 3;
+
+  const textSize = compact
+    ? "text-[16px] leading-[1.72]"
+    : "text-[17px] leading-[1.78] sm:text-[18px] sm:leading-[1.8]";
+
   return (
     <article className="w-full text-[var(--ts-text)]">
       {parsed.intro.length > 0 ? (
         <div className="space-y-3">
-          {parsed.intro.map((paragraph, index) => (
-            <StructuredText key={`intro-${index}`} text={paragraph} compact={compact} />
-          ))}
+          {parsed.intro.map((paragraph, index) => {
+            const isLast = index === parsed.intro.length - 1;
+
+            // Eğer kısa/öksüz 1-2 kelime varsa, son paragrafın sonuna bitişik bağla
+            if (isLast && isOrphanPrompt && parsed.prompt) {
+              return (
+                <div
+                  key={`intro-${index}`}
+                  className={`font-normal tracking-[-0.006em] text-[var(--ts-text)] [overflow-wrap:anywhere] ${textSize}`}
+                >
+                  <p>
+                    {protectNameBindings(paragraph)}{" "}
+                    <strong className="font-bold text-foreground">
+                      {highlightPromptKeywords(protectNameBindings(parsed.prompt))}
+                    </strong>
+                  </p>
+                </div>
+              );
+            }
+
+            return <StructuredText key={`intro-${index}`} text={paragraph} compact={compact} />;
+          })}
         </div>
       ) : null}
 
@@ -111,8 +143,8 @@ export default function QuestionTextContent({
         </div>
       ) : null}
 
-      {parsed.prompt ? (
-        <div className={hasBody ? "mt-4" : ""}>
+      {parsed.prompt && !isOrphanPrompt ? (
+        <div className={hasBody ? "mt-3" : ""}>
           <p
             className={
               compact
