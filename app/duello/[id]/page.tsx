@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { getErrorDetails } from "@/lib/error-details";
 
@@ -332,6 +332,7 @@ function normalizeQuestion(row: DuelRpcRow): DuelQuestion {
     "";
 
   const text =
+    row?.question_text ??
     row?.text ??
     row?.question ??
     row?.questions?.text ??
@@ -1364,7 +1365,8 @@ export default function DuelGamePage() {
         )
       );
 
-      const question = questionsRef.current[serverQuestionNumber - 1];
+      const targetIndex = typeof currentIndex === 'number' && currentIndex >= 0 ? currentIndex : serverQuestionNumber - 1;
+      const question = questionsRef.current[targetIndex] ?? questions[targetIndex];
 
       if (
         !duelId ||
@@ -3147,7 +3149,7 @@ export default function DuelGamePage() {
                 <span className={isMatched || waitingForQuestions ? "text-white" : "text-white/[0.55]"}>İlk soru</span>
               </div>
 
-              {!connecting && !isMatched && !waitingForQuestions ? (
+              {!connecting ? (
                 <button
                   type="button"
                   onClick={handleCancelWaiting}
