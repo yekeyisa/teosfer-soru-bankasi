@@ -85,3 +85,4 @@ ios/**/xcuserdata/
 
 # Generated lint reports
 lint-report.json
+.env
