@@ -41,7 +41,21 @@ type TurnstileChallengeProps = {
 
 const TURNSTILE_SCRIPT =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
+
+/*
+ * Cloudflare'in resmi "her zaman geçer" test site anahtarı.
+ * Yalnızca geliştirme/önizleme derlemelerinde, gerçek anahtar
+ * tanımlı değilse yedek olarak kullanılır. Üretim derlemesinde
+ * (NODE_ENV=production) gerçek anahtar zorunludur; yoksa widget
+ * fail-closed olarak "kullanılamıyor" gösterir.
+ */
+const CLOUDFLARE_DEV_TEST_SITE_KEY = "1x00000000000000000000AA";
+
+const SITE_KEY =
+  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ||
+  (process.env.NODE_ENV === "production"
+    ? ""
+    : CLOUDFLARE_DEV_TEST_SITE_KEY);
 
 const TurnstileChallenge = forwardRef<
   TurnstileChallengeHandle,
