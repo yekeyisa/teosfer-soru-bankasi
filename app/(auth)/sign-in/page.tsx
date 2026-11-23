@@ -24,10 +24,26 @@ export default function SignInPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 
   const captchaRef = useRef<TurnstileChallengeHandle>(null);
+
+  const handleGoogleSignIn = async () => {
+    setErrorMsg(null);
+    setGoogleLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin },
+      });
+      if (error) throw error;
+    } catch (error: unknown) {
+      setErrorMsg(error instanceof Error ? error.message : "Google ile giriş yapılamadı.");
+      setGoogleLoading(false);
+    }
+  };
 
   const handleSignIn = async (event: React.FormEvent) => {
     event.preventDefault();
