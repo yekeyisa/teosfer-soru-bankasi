@@ -78,7 +78,11 @@ export default function SignInPage() {
           .maybeSingle();
 
         if (profileError) {
-          throw new Error("Hesap rolü alınamadı. Lütfen tekrar deneyin.");
+          /*
+           * Rol sorgusu girişi engellememeli: oturum zaten kuruldu.
+           * Rol alınamazsa güvenli varsayılan (öğrenci paneli) kullanılır.
+           */
+          console.warn("Profil rolü alınamadı, varsayılan panele yönlendiriliyor:", profileError.message);
         }
 
         router.replace(profile?.role === "admin" ? "/admin" : "/panel");

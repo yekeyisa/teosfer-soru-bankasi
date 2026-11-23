@@ -51,6 +51,7 @@ export default function SignUpPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -59,6 +60,21 @@ export default function SignUpPage() {
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 
   const captchaRef = useRef<TurnstileChallengeHandle>(null);
+
+  const handleGoogleSignIn = async () => {
+    setErrorMsg(null);
+    setGoogleLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin },
+      });
+      if (error) throw error;
+    } catch (error: unknown) {
+      setErrorMsg(error instanceof Error ? error.message : "Google ile giriş yapılamadı.");
+      setGoogleLoading(false);
+    }
+  };
 
   const handleSignUp = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -378,6 +394,52 @@ export default function SignUpPage() {
               )}
             </button>
           </form>
+
+          <div className="relative py-1 text-center" aria-hidden="true">
+            <span className="absolute inset-x-0 top-1/2 h-px bg-slate-200 dark:border-slate-800 dark:bg-slate-800" />
+
+            <span className="relative bg-[var(--ts-bg)] px-3 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              veya
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={googleLoading}
+            className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-5 text-xs font-bold text-slate-800 shadow-sm transition hover:bg-slate-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+          >
+            {googleLoading ? (
+              <span>Google'a bağlanılıyor...</span>
+            ) : (
+              <>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 18 18"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92a8.78 8.78 0 0 0 2.68-6.62Z"
+                    fill="#4285F4"
+                  />
+                  <path
+                    d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A8.99 8.99 0 0 0 9 18Z"
+                    fill="#34A853"
+                  />
+                  <path
+                    d="M3.97 10.71a5.41 5.41 0 0 1 0-3.42V4.96H.96a9 9 0 0 0 0 8.08l3-2.33Z"
+                    fill="#FBBC05"
+                  />
+                  <path
+                    d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59A8.99 8.99 0 0 0 9 0 8.99 8.99 0 0 0 .96 4.96l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58Z"
+                    fill="#EA4335"
+                  />
+                </svg>
+                <span>Google ile Kayıt Ol</span>
+              </>
+            )}
+          </button>
 
           <div className="text-center pt-2 border-t border-slate-100 dark:border-slate-800">
             <p className="text-xs text-slate-500 font-medium">
