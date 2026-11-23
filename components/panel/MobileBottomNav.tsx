@@ -100,13 +100,22 @@ export default function MobileBottomNav() {
               aria-current={active ? "page" : undefined}
               className="relative flex min-h-[68px] flex-col items-center justify-center gap-[5px] px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ts-brand)]/40"
             >
+              <span
+                aria-hidden="true"
+                className={[
+                  "absolute top-0 h-[3px] w-9 rounded-b-full transition-all duration-200",
+                  active
+                    ? "scale-x-100 bg-[var(--ts-brand)] opacity-100"
+                    : "scale-x-0 bg-transparent opacity-0",
+                ].join(" ")}
+              />
               <Icon
                 size={22}
                 isActive={active}
                 className={[
-                  "shrink-0 transition-colors duration-150",
+                  "shrink-0 transition-transform duration-150",
                   active
-                    ? "text-[var(--ts-brand)]"
+                    ? "-translate-y-0.5 text-[var(--ts-brand)]"
                     : "text-[var(--ts-muted)]",
                 ].join(" ")}
               />

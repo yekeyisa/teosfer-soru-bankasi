@@ -304,6 +304,63 @@ textarea {
   }
 }
 
+/* =========================================================
+   MOBİL ERGONOMİ & GÖRSELLİK İYİLEŞTİRMELERİ
+   ========================================================= */
+
+/* İnce, temaya uyumlu kaydırma çubuğu (masaüstü). */
+@media (pointer: fine) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ts-border-strong) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 9999px;
+    background-color: var(--ts-border-strong);
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* Dokunmatik cihazlarda:hover'a bağımlı ipuçlarını yumuşat. */
+@media (pointer: coarse) {
+  .ts-interactive:hover {
+    transform: none;
+  }
+}
+
+/* Alt yatay çubukları olan ekranlarda içerik güvenlik alanı. */
+.ts-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Sayfa geçişinde yumuşak giriş animasyonu. */
+@keyframes ts-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ts-page-enter {
+  animation: ts-fade-up 260ms ease-out both;
+}
+
 /* Sınav sorularını tarayıcı yazdırma görünümünden kaldır. */
 @media print {
   .exam-protected-content,

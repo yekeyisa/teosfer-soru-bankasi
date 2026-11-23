@@ -53,9 +53,13 @@ export default function QuestionOptions({
             type="button"
             disabled={locked}
             onClick={() => onSelect(option.key)}
-            className={`flex min-h-14 w-full items-start gap-3.5 rounded-2xl border px-4 py-3.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${stateClass}`}
+            aria-pressed={selected}
+            className={`flex min-h-14 w-full items-start gap-3.5 rounded-2xl border px-4 py-3.5 text-left transition-[background-color,border-color,box-shadow,transform] duration-150 active:scale-[0.995] disabled:cursor-not-allowed disabled:opacity-70 ${stateClass}`}
           >
-            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-base font-extrabold ${keyClass}`}>
+            <span
+              aria-hidden="true"
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-base font-extrabold ${keyClass}`}
+            >
               {option.key}
             </span>
             <span className="pt-1.5 text-[16px] font-medium leading-6 text-[var(--ts-text)] sm:text-[17px]">

@@ -144,9 +144,16 @@ export default function QuestionSolverHeader({
         </div>
 
         {/* Progress */}
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--ts-surface-muted)]">
+        <div
+          role="progressbar"
+          aria-label="Test ilerlemesi"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(Math.min(Math.max(progress, 0), 100))}
+          className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--ts-surface-muted)]"
+        >
           <div
-            className="h-full rounded-full bg-[var(--ts-brand)] transition-[width] duration-300"
+            className="h-full rounded-full bg-gradient-to-r from-[var(--ts-brand)] to-[var(--ts-brand-strong)] transition-[width] duration-300 ease-out"
             style={{
               width: `${Math.min(
                 Math.max(progress, 0),
