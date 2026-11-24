@@ -8,6 +8,7 @@ import TurnstileChallenge, {
   type TurnstileChallengeHandle,
 } from "@/components/auth/TurnstileChallenge";
 import { supabase } from "@/lib/supabaseClient";
+import { getAuthErrorMessage } from "@/lib/auth-error-message";
 import {
   Mail,
   Lock,
@@ -16,7 +17,6 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
-import { Capacitor } from "@capacitor/core";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -40,7 +40,7 @@ export default function SignInPage() {
       });
       if (error) throw error;
     } catch (error: unknown) {
-      setErrorMsg(error instanceof Error ? error.message : "Google ile giriş yapılamadı.");
+      setErrorMsg(getAuthErrorMessage(error, "oauth"));
       setGoogleLoading(false);
     }
   };
@@ -90,18 +90,7 @@ export default function SignInPage() {
         return;
       }
     } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : "";
-
-      if (message.includes("Invalid login credentials")) {
-        setErrorMsg("E-posta adresi veya şifre hatalı.");
-      } else if (message.includes("Email not confirmed")) {
-        setErrorMsg("E-posta adresiniz henüz doğrulanmamış.");
-      } else {
-        setErrorMsg(
-          message || "Giriş yapılırken bir hata oluştu."
-        );
-      }
+      setErrorMsg(getAuthErrorMessage(error, "sign-in"));
 
       setCaptchaToken(null);
       captchaRef.current?.reset();
@@ -128,7 +117,7 @@ export default function SignInPage() {
               Aday Girişi
             </h1>
 
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+            <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">
               Çalışmalarına devam etmek için giriş yap.
             </p>
           </div>
@@ -136,7 +125,7 @@ export default function SignInPage() {
           {errorMsg && (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-xl border border-[var(--ts-border)] bg-transparent px-3.5 py-3 text-xs font-medium text-slate-700 dark:text-slate-200"
+              className="flex items-start gap-2.5 rounded-xl border border-[var(--ts-border)] bg-transparent px-3.5 py-3 text-sm font-medium text-slate-700 dark:text-slate-200"
             >
               <AlertCircle
                 size={16}
@@ -178,7 +167,7 @@ export default function SignInPage() {
                     }
                   }}
                   placeholder="E-posta adresiniz"
-                  className="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-[var(--ts-brand)] focus:ring-4 focus:ring-[var(--ts-brand-soft)] transition"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-base font-semibold text-slate-900 transition focus:border-[var(--ts-brand)] focus:outline-none focus:ring-4 focus:ring-[var(--ts-brand-soft)] dark:border-slate-800 dark:bg-slate-950/60 dark:text-white"
                 />
               </div>
             </div>
@@ -219,7 +208,7 @@ export default function SignInPage() {
                     }
                   }}
                   placeholder="••••••••"
-                  className="w-full pl-10 pr-10 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-[var(--ts-brand)] focus:ring-4 focus:ring-[var(--ts-brand-soft)] transition"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-10 text-base font-semibold text-slate-900 transition focus:border-[var(--ts-brand)] focus:outline-none focus:ring-4 focus:ring-[var(--ts-brand-soft)] dark:border-slate-800 dark:bg-slate-950/60 dark:text-white"
                 />
 
                 <button
@@ -283,10 +272,10 @@ export default function SignInPage() {
             type="button"
             onClick={handleGoogleSignIn}
             disabled={googleLoading}
-            className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-5 text-xs font-bold text-slate-800 shadow-sm transition hover:bg-slate-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+            className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-5 text-sm font-bold text-slate-800 shadow-sm transition hover:bg-slate-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
           >
             {googleLoading ? (
-              <span>Google'a bağlanılıyor...</span>
+              <span>Google&apos;a bağlanılıyor...</span>
             ) : (
               <>
                 <svg

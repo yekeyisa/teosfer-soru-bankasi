@@ -6,7 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Capacitor } from "@capacitor/core";
 import { ArrowLeft } from "lucide-react";
-import { SiteHeader } from "@/components/site-header";
+import PublicSiteHeader from "@/components/public/PublicSiteHeader";
 import { SiteFooter } from "@/components/site-footer";
 
 const subscribe = () => () => {};
@@ -57,11 +57,11 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex flex-col md:min-h-screen">
-      <div className="hidden md:block">
-        <SiteHeader />
+      <div>
+        <PublicSiteHeader />
       </div>
       <div className="flex-1">{children}</div>
-      <div className="hidden md:block">
+      <div>
         <SiteFooter />
       </div>
     </div>

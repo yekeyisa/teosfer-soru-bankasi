@@ -5,65 +5,9 @@ import { usePathname } from "next/navigation";
 
 import { useAuth } from "@/app/context/AuthContext";
 import {
-  TeosferDuelIcon,
-  TeosferExploreIcon,
-  TeosferHomeIcon,
-  TeosferProfileIcon,
-} from "@/components/icons/TeosferIcons";
-
-const ITEMS = [
-  {
-    id: "bugun",
-    label: "Bugün",
-    href: "/panel",
-    icon: TeosferHomeIcon,
-  },
-  {
-    id: "kesfet",
-    label: "Keşfet",
-    href: "/panel/kesfet",
-    icon: TeosferExploreIcon,
-  },
-  {
-    id: "duello",
-    label: "Düello",
-    href: "/duello",
-    icon: TeosferDuelIcon,
-  },
-  {
-    id: "profil",
-    label: "Profil",
-    href: "/panel/profil",
-    icon: TeosferProfileIcon,
-  },
-] as const;
-
-type MainSection = (typeof ITEMS)[number]["id"];
-
-function getMainSection(
-  pathname: string | null
-): MainSection | null {
-  if (!pathname) {
-    return null;
-  }
-
-  switch (pathname) {
-    case "/panel":
-      return "bugun";
-
-    case "/panel/kesfet":
-      return "kesfet";
-
-    case "/duello":
-      return "duello";
-
-    case "/panel/profil":
-      return "profil";
-
-    default:
-      return null;
-  }
-}
+  APP_NAVIGATION,
+  getActiveNavigationId,
+} from "@/lib/app-navigation";
 
 export default function MobileBottomNav() {
   const pathname = usePathname();
@@ -73,22 +17,15 @@ export default function MobileBottomNav() {
     return null;
   }
 
-  const current = getMainSection(pathname);
-
-  // Mobil ana navigasyon yalnızca dört ana sekmede görünür.
-  // Detay, çalışma, ayar, ödeme, sıralama, gelişim vb.
-  // tüm alt ekranlarda görünmez.
-  if (!current) {
-    return null;
-  }
+  const current = getActiveNavigationId(pathname);
 
   return (
     <nav
       aria-label="Mobil ana menü"
       className="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--ts-border)] bg-[color:var(--ts-surface)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
     >
-      <div className="grid h-[68px] grid-cols-4">
-        {ITEMS.map((item) => {
+      <div className="grid min-h-[68px] grid-cols-5">
+        {APP_NAVIGATION.map((item) => {
           const Icon = item.icon;
           const active = current === item.id;
 
@@ -98,7 +35,7 @@ export default function MobileBottomNav() {
               href={item.href}
               prefetch
               aria-current={active ? "page" : undefined}
-              className="relative flex min-h-[68px] flex-col items-center justify-center gap-[5px] px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ts-brand)]/40"
+              className="relative flex min-h-[68px] flex-col items-center justify-center gap-1 px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ts-brand)]/40"
             >
               <span
                 aria-hidden="true"
@@ -111,7 +48,8 @@ export default function MobileBottomNav() {
               />
               <Icon
                 size={22}
-                isActive={active}
+                strokeWidth={active ? 2.3 : 1.9}
+                aria-hidden="true"
                 className={[
                   "shrink-0 transition-transform duration-150",
                   active
@@ -122,7 +60,7 @@ export default function MobileBottomNav() {
 
               <span
                 className={[
-                  "text-[11px] leading-none",
+                  "text-[10px] leading-none min-[390px]:text-[11px]",
                   active
                     ? "font-bold text-[var(--ts-brand)]"
                     : "font-medium text-[var(--ts-muted)]",

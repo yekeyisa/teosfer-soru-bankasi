@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { Menu } from "lucide-react";
+import Link from "next/link";
+import { Menu, UserRound } from "lucide-react";
 import { usePathname } from "next/navigation";
 
 function getPageMeta(pathname: string | null) {
@@ -12,24 +13,27 @@ function getPageMeta(pathname: string | null) {
     };
   }
 
-  if (pathname === "/panel/kesfet") {
+  if (
+    pathname === "/panel/kesfet" ||
+    pathname.startsWith("/panel/konu-ogren")
+  ) {
     return {
-      eyebrow: "Çalışma Merkezi",
-      title: "Keşfet",
+      eyebrow: "Öğrenme Merkezi",
+      title: "Konu Öğren",
     };
   }
 
   if (pathname.startsWith("/panel/icerikler")) {
     return {
-      eyebrow: "Keşfet",
+      eyebrow: "Konu Öğren",
       title: "Tüm İçerikler",
     };
   }
 
   if (pathname.startsWith("/panel/brans-testleri")) {
     return {
-      eyebrow: "Keşfet",
-      title: "Branş Testleri",
+      eyebrow: "Konu Öğren",
+      title: "Ders ve Konu Testleri",
     };
   }
 
@@ -38,7 +42,7 @@ function getPageMeta(pathname: string | null) {
     pathname.startsWith("/panel/denemeler/genel/")
   ) {
     return {
-      eyebrow: "Keşfet",
+      eyebrow: "Denemeler",
       title: "Genel Denemeler",
     };
   }
@@ -48,14 +52,14 @@ function getPageMeta(pathname: string | null) {
     pathname.startsWith("/panel/denemeler/brans/")
   ) {
     return {
-      eyebrow: "Keşfet",
+      eyebrow: "Denemeler",
       title: "Branş Denemeleri",
     };
   }
 
   if (pathname.startsWith("/panel/denemeler")) {
     return {
-      eyebrow: "Keşfet",
+      eyebrow: "Ölçme ve Değerlendirme",
       title: "Denemeler",
     };
   }
@@ -76,28 +80,28 @@ function getPageMeta(pathname: string | null) {
 
   if (pathname.startsWith("/panel/calisma/hata-defteri")) {
     return {
-      eyebrow: "Keşfet",
+      eyebrow: "Konu Öğren",
       title: "Hata Defteri",
     };
   }
 
   if (pathname.startsWith("/panel/calisma/aylik-program")) {
     return {
-      eyebrow: "Keşfet",
+      eyebrow: "Konu Öğren",
       title: "Aylık Program",
     };
   }
 
   if (pathname.startsWith("/panel/calisma/notlar")) {
     return {
-      eyebrow: "Keşfet",
+      eyebrow: "Öğrenci Gelişimi",
       title: "Notlarım",
     };
   }
 
   if (pathname.startsWith("/panel/gelisim")) {
     return {
-      eyebrow: "Keşfet",
+      eyebrow: "Öğrenci Gelişimi",
       title: "Gelişim",
     };
   }
@@ -209,16 +213,25 @@ export default function PanelHeader({
         ) : null}
 
         <div className="min-w-0">
-          <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-slate-400 dark:text-slate-600">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--ts-muted)]">
             {pageMeta.eyebrow}
           </p>
 
           <div className="mt-0.5 flex min-w-0 items-center gap-3">
-            <h1 className="truncate text-[21px] font-extrabold tracking-[-0.04em] text-slate-950 dark:text-white">
+            <h1 className="truncate text-2xl font-extrabold tracking-tight text-[var(--ts-text)]">
               {pageMeta.title}
             </h1>
           </div>
         </div>
+
+        <Link
+          href="/panel/profil"
+          aria-label="Profil ve hesap"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3 text-sm font-bold text-[var(--ts-text)] hover:bg-[var(--ts-surface-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]"
+        >
+          <UserRound size={18} aria-hidden="true" />
+          <span className="hidden sm:inline">Profil</span>
+        </Link>
       </div>
     </header>
   );

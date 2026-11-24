@@ -5,11 +5,11 @@ export function SiteFooter() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="mt-auto hidden w-full border-t border-slate-200/80 bg-slate-50 py-8 transition-colors duration-300 dark:border-white/10 dark:bg-[#080c14] md:block">
+    <footer className="mt-auto w-full border-t border-[var(--ts-border)] bg-[var(--ts-surface-soft)] py-8 transition-colors duration-300">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:px-6 md:flex-row lg:px-8">
         {/* Sol Alan: Marka + Telif */}
         <Link
-          href="/panel"
+          href="/"
           aria-label="TEOSFER Ana Sayfa"
           className="group flex items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/40"
         >
@@ -30,7 +30,7 @@ export function SiteFooter() {
         {/* Sağ Alan: Sözleşme ve Yasal Linkler */}
         <div className="flex flex-wrap items-center justify-center gap-5 text-xs font-medium text-slate-600 dark:text-slate-400">
           <Link
-            href="/panel"
+            href="/"
             className="transition-colors hover:text-[var(--ts-brand)] dark:hover:text-[var(--ts-brand-strong)]"
           >
             Ana Sayfa

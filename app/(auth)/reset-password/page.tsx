@@ -6,6 +6,7 @@ import TurnstileChallenge, {
   type TurnstileChallengeHandle,
 } from "@/components/auth/TurnstileChallenge";
 import { supabase } from "@/lib/supabaseClient";
+import { getAuthErrorMessage } from "@/lib/auth-error-message";
 import {
   AlertCircle,
   ArrowLeft,
@@ -66,12 +67,7 @@ export default function ResetPasswordPage() {
         "E-posta adresi sistemde kayıtlıysa şifre yenileme bağlantısı gönderildi. Gelen kutunuzu kontrol edin."
       );
     } catch (error: unknown) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Şifre yenileme isteği gönderilirken bir hata oluştu.";
-
-      setErrorMsg(message);
+      setErrorMsg(getAuthErrorMessage(error, "reset"));
     } finally {
       setLoading(false);
       setCaptchaToken(null);
@@ -99,7 +95,7 @@ export default function ResetPasswordPage() {
           </div>
 
           {errorMsg && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-[var(--ts-border)] bg-transparent px-3.5 py-3 text-xs font-medium text-slate-700 dark:text-slate-200">
+            <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-[var(--ts-border)] bg-transparent px-3.5 py-3 text-sm font-medium text-slate-700 dark:text-slate-200">
               <AlertCircle
                 size={16}
                 className="mt-0.5 shrink-0 text-rose-500"
@@ -109,7 +105,7 @@ export default function ResetPasswordPage() {
           )}
 
           {successMsg && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-[var(--ts-border)] bg-transparent px-3.5 py-3 text-xs font-medium text-slate-700 dark:text-slate-200">
+            <div role="status" className="flex items-start gap-2.5 rounded-xl border border-[var(--ts-border)] bg-transparent px-3.5 py-3 text-sm font-medium text-slate-700 dark:text-slate-200">
               <CheckCircle2
                 size={16}
                 className="mt-0.5 shrink-0 text-emerald-500"
@@ -141,7 +137,7 @@ export default function ResetPasswordPage() {
                     setEmail(event.target.value)
                   }
                   placeholder="E-posta adresiniz"
-                  className="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-[var(--ts-brand)] focus:ring-4 focus:ring-[var(--ts-brand-soft)] transition"
+                  className="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white text-base font-semibold focus:outline-none focus:border-[var(--ts-brand)] focus:ring-4 focus:ring-[var(--ts-brand-soft)] transition"
                 />
               </div>
             </div>

@@ -200,6 +200,8 @@ export default function ContinueStudyCard() {
 
   const [loading, setLoading] =
     useState(true);
+  const [failed, setFailed] =
+    useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -235,6 +237,7 @@ export default function ContinueStudyCard() {
 
       try {
         setLoading(true);
+        setFailed(false);
 
         /*
          * Mevcut oturum seçme davranışı korunuyor:
@@ -457,6 +460,7 @@ export default function ContinueStudyCard() {
 
         if (!cancelled) {
           setStudy(null);
+          setFailed(true);
         }
       } finally {
         if (!cancelled) {
@@ -517,6 +521,26 @@ export default function ContinueStudyCard() {
 
           <div className="mt-4 h-11 w-full rounded-xl bg-white/[0.12] ring-1 ring-inset ring-white/[0.08]" />
         </div>
+      </section>
+    );
+  }
+
+  if (failed) {
+    return (
+      <section className="border-y border-[var(--ts-border)] py-5">
+        <h3 className="text-base font-extrabold text-[var(--ts-text)]">
+          Devam eden çalışma yüklenemedi
+        </h3>
+        <p className="mt-2 text-sm leading-6 text-[var(--ts-text-secondary)]">
+          Oturum bilginiz şu anda alınamadı. Yeni bir çalışma başlatmadan önce
+          bağlantınızı kontrol edip sayfayı yenileyin.
+        </p>
+        <Link
+          href="/panel/konu-ogren"
+          className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--ts-border-strong)] px-4 text-sm font-bold text-[var(--ts-text)] hover:bg-[var(--ts-surface-soft)]"
+        >
+          Konu Öğren&apos;e git
+        </Link>
       </section>
     );
   }

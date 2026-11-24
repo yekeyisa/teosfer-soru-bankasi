@@ -276,7 +276,7 @@ export default function BranchTestsPage() {
   const examName = examDisplayName(examType);
 
   const handleBack = () => {
-    router.push("/panel/kesfet");
+    router.push("/panel/konu-ogren");
   };
 
   return (
@@ -286,7 +286,7 @@ export default function BranchTestsPage() {
           <button
             type="button"
             onClick={handleBack}
-            aria-label="Keşfet sayfasına dön"
+            aria-label="Konu Öğren sayfasına dön"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-sm transition-colors hover:border-[var(--ts-brand)]/25 hover:text-[var(--ts-brand)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/25 dark:border-white/[0.08] dark:bg-[var(--ts-surface)] dark:text-slate-300"
           >
             <ArrowLeft
@@ -297,15 +297,15 @@ export default function BranchTestsPage() {
 
           <div className="min-w-0 pt-0.5">
             <h1 className="text-[22px] font-extrabold leading-tight tracking-[-0.035em] text-[var(--ts-text)]">
-              Branş Testleri
+              Ders ve Konu Testleri
             </h1>
 
             <p className="mt-1.5 text-[13px] font-medium leading-[1.45] text-[var(--ts-text-secondary)]">
-              {examName} · {branches.length} branş
+              {examName} · {branches.length} ders
             </p>
 
             <p className="mt-1 text-[13px] leading-[1.45] text-[var(--ts-text-secondary)]">
-              Konu hâkimiyetini ölçmek istediğin branşı seç.
+              Öğrenmek ve konu testlerini çözmek istediğiniz dersi seçin.
             </p>
           </div>
         </div>
@@ -321,9 +321,9 @@ export default function BranchTestsPage() {
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Branş ara..."
-            aria-label="Branş ara"
-            className="h-11 w-full rounded-[14px] border border-slate-200/90 bg-white pl-10 pr-4 text-[13px] font-medium text-[var(--ts-text)] outline-none transition placeholder:text-[#9AA8B8] focus:border-[#7FB0E8] focus:ring-2 focus:ring-[#2464D8]/10 dark:border-white/[0.08] dark:bg-[var(--ts-surface)]"
+            placeholder="Ders ara..."
+            aria-label="Ders ara"
+            className="h-11 w-full rounded-[14px] border border-slate-200/90 bg-white pl-10 pr-4 text-base font-medium text-[var(--ts-text)] outline-none transition placeholder:text-[#9AA8B8] focus:border-[#7FB0E8] focus:ring-2 focus:ring-[#2464D8]/10 dark:border-white/[0.08] dark:bg-[var(--ts-surface)]"
           />
         </div>
       </header>
@@ -335,7 +335,7 @@ export default function BranchTestsPage() {
               id="branches-title"
               className="text-[14px] font-bold tracking-[-0.01em] text-[#40566F] dark:text-slate-300"
             >
-              Branşlar
+              Dersler
             </h2>
           </div>
 
@@ -353,11 +353,11 @@ export default function BranchTestsPage() {
             </div>
 
             <h3 className="mt-3 text-[14px] font-bold text-[var(--ts-text)]">
-              Branş bulunamadı
+              Ders bulunamadı
             </h3>
 
             <p className="mt-1 text-[12px] leading-5 text-[var(--ts-text-secondary)]">
-              Arama ifadenle eşleşen bir branş yok.
+              Arama ifadenizle eşleşen bir ders yok.
             </p>
           </div>
         ) : (

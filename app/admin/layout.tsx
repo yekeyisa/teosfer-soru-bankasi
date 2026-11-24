@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
+import ProtectedAppProviders from "@/app/ProtectedAppProviders";
 import { useAuth } from "@/app/context/AuthContext";
 
 const ADMIN_LINKS = [
@@ -30,7 +31,7 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export default function AdminLayout({
+function AdminLayoutContent({
   children,
 }: {
   children: ReactNode;
@@ -92,5 +93,17 @@ export default function AdminLayout({
 
       {children}
     </div>
+  );
+}
+
+export default function AdminLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  return (
+    <ProtectedAppProviders>
+      <AdminLayoutContent>{children}</AdminLayoutContent>
+    </ProtectedAppProviders>
   );
 }

@@ -4,7 +4,9 @@ import React, { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { useAuth } from "@/app/context/AuthContext";
+import ProtectedAppProviders from "@/app/ProtectedAppProviders";
 import MobileTopBar from "@/components/panel/MobileTopBar";
+import MobileBottomNav from "@/components/panel/MobileBottomNav";
 import PanelHeader from "@/components/panel/PanelHeader";
 import PanelSidebar from "@/components/panel/PanelSidebar";
 import PanelRouteLoading from "@/components/panel/PanelRouteLoading";
@@ -59,15 +61,7 @@ function isFocusRoute(pathname: string | null) {
   return false;
 }
 
-function hasMobileBottomNav(pathname: string | null) {
-  return (
-    pathname === "/panel" ||
-    pathname === "/panel/kesfet" ||
-    pathname === "/panel/profil"
-  );
-}
-
-export default function PanelLayout({
+function PanelLayoutContent({
   children,
 }: {
   children: React.ReactNode;
@@ -85,9 +79,6 @@ export default function PanelLayout({
 
   const premiumCheckoutMode =
     pathname.startsWith("/panel/premium/odeme");
-
-  const mobileBottomNavVisible =
-    hasMobileBottomNav(pathname);
 
   const hideMobileTopBar =
     homeMode ||
@@ -152,9 +143,7 @@ export default function PanelLayout({
   const mobileBottomPadding =
     premiumCheckoutMode
       ? "pb-[calc(2rem+env(safe-area-inset-bottom))] md:pb-8"
-      : mobileBottomNavVisible
-        ? "pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-8"
-        : "pb-[calc(2rem+env(safe-area-inset-bottom))] md:pb-8";
+      : "pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-8";
 
   return (
     <div className="min-h-screen bg-[var(--ts-bg)] text-[var(--ts-text)] md:flex">
@@ -188,6 +177,19 @@ export default function PanelLayout({
           {children}
         </main>
       </div>
+      <MobileBottomNav />
     </div>
+  );
+}
+
+export default function PanelLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <ProtectedAppProviders>
+      <PanelLayoutContent>{children}</PanelLayoutContent>
+    </ProtectedAppProviders>
   );
 }

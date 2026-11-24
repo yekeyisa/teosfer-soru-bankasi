@@ -7,15 +7,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import "./globals.css";
 
-import { AuthProvider } from "./context/AuthContext";
-import { ExamProvider } from "./context/ExamContext";
 import QueryProvider from "./QueryProvider";
-
-import AndroidBackButtonController from "@/components/mobile/AndroidBackButtonController";
-import AndroidPlayIntegrityController from "@/components/mobile/AndroidPlayIntegrityController";
-import AndroidDeepLinkController from "@/components/mobile/AndroidDeepLinkController";
-import { CreditProvider } from "@/components/credit-context";
-import MobileBottomNav from "@/components/panel/MobileBottomNav";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -30,9 +22,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Teosfer | Yeni Neslin Sınav Simülasyonu",
+  title: "TEOSFER | Sınava Hazırlık Platformu",
   description:
-    "DKAB, DHBT ve MBSTS adayları için karma denemeler ve 15 branş soru havuzu.",
+    "DKAB, DHBT ve MBSTS adayları için konu testleri, denemeler ve gelişim takibi.",
 };
 
 export const viewport: Viewport = {
@@ -85,17 +77,7 @@ export default function RootLayout({
         `}
       >
         <QueryProvider>
-          <AuthProvider>
-            <ExamProvider>
-              <CreditProvider>
-                <AndroidBackButtonController />
-                <AndroidPlayIntegrityController />
-                <AndroidDeepLinkController />
-                {children}
-                <MobileBottomNav />
-              </CreditProvider>
-            </ExamProvider>
-          </AuthProvider>
+          {children}
         </QueryProvider>
       </body>
     </html>

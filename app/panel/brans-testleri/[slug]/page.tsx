@@ -559,16 +559,16 @@ export default function BranchTestsPage() {
           className="inline-flex min-h-11 items-center gap-2 text-[13px] font-semibold text-[var(--ts-text-secondary)] transition-colors hover:text-[var(--ts-brand)]"
         >
           <ArrowLeft size={16} strokeWidth={1.9} aria-hidden="true" />
-          Tüm branşlara dön
+          Tüm derslere dön
         </Link>
 
         <div className="mt-4 rounded-[16px] border border-slate-100/90 bg-white px-4 py-8 text-center shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] dark:border-white/[0.07] dark:bg-[var(--ts-surface)]">
           <h1 className="text-[17px] font-bold text-[var(--ts-text)]">
-            Branş bulunamadı
+            Ders bulunamadı
           </h1>
 
           <p className="mt-1.5 text-[13px] leading-5 text-[var(--ts-text-secondary)]">
-            Bu branş sistemde tanımlı değil veya bağlantı geçersiz.
+            Bu ders sistemde tanımlı değil veya bağlantı geçersiz.
           </p>
         </div>
       </div>
@@ -585,7 +585,7 @@ export default function BranchTestsPage() {
           className="inline-flex min-h-11 items-center gap-2 text-[13px] font-semibold text-[var(--ts-text-secondary)] transition-colors hover:text-[var(--ts-brand)]"
         >
           <ArrowLeft size={16} strokeWidth={1.9} aria-hidden="true" />
-          Tüm branşlara dön
+          Tüm derslere dön
         </Link>
 
         <header className="mt-2">
@@ -609,11 +609,11 @@ export default function BranchTestsPage() {
                 id="tests-title"
                 className="text-[18px] font-extrabold tracking-[-0.025em] text-[var(--ts-text)]"
               >
-                Testler
+                Ünite ve Konu Testleri
               </h2>
 
               <p className="mt-1 text-[12px] leading-5 text-[var(--ts-text-secondary)]">
-                Çalışma seviyene uygun testi seç.
+                Öğrenme sıranıza uygun ünite veya konu testini seçin.
               </p>
             </div>
 
@@ -629,7 +629,7 @@ export default function BranchTestsPage() {
             <div className="mt-3 flex min-h-[84px] items-center justify-center rounded-[16px] border border-slate-100/90 bg-white shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] dark:border-white/[0.07] dark:bg-[var(--ts-surface)]">
               <div className="flex items-center gap-2.5 text-[12px] font-semibold text-[var(--ts-text-secondary)]">
                 <Loader2 size={16} className="animate-spin text-[#2464D8]" />
-                Branş testleri yükleniyor…
+                Konu testleri yükleniyor…
               </div>
             </div>
           ) : categories.length === 0 ? (
@@ -643,7 +643,7 @@ export default function BranchTestsPage() {
               </h3>
 
               <p className="mt-1 text-[12px] leading-5 text-[var(--ts-text-secondary)]">
-                Bu branş için yeni testler yayınlandığında burada görünecek.
+                Bu ders için yeni konu testleri yayınlandığında burada görünecek.
               </p>
             </div>
           ) : (

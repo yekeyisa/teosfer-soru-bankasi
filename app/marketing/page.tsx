@@ -41,29 +41,29 @@ export default function MarketingPage() {
   ];
 
   return (
-    <div className="space-y-16 py-8">
+    <div className="mx-auto max-w-7xl space-y-16 px-4 py-10 sm:px-6 lg:px-8">
       {/* Hero Alanı */}
       <div className="text-center max-w-3xl mx-auto space-y-4">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C1A15D]/10 border border-[#C1A15D]/20 text-[#C1A15D] text-xs font-semibold">
+        <div className="inline-flex items-center gap-2 rounded-full border border-[var(--ts-border)] bg-[var(--ts-brand-soft)] px-3 py-1 text-sm font-semibold text-[var(--ts-brand-strong)]">
           Yeni Nesil Sınav Simülasyonu
         </div>
-        <h1 className="text-4xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">
-          Hedeflerine Ulaşmanın En Akıllı Yolu: <span className="text-[#C1A15D]">Teosfer</span>
+        <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-[var(--ts-text)] md:text-5xl">
+          Hedeflerine Ulaşmanın En Akıllı Yolu: <span className="text-[var(--ts-brand)]">Teosfer</span>
         </h1>
-        <p className="text-base md:text-lg text-slate-400">
+        <p className="text-base text-[var(--ts-text-secondary)] md:text-lg">
           Deneme sınavları çöz, AI koçunla eksiklerini tespit et ve canlı düellolarda rakiplerinle yarış.
         </p>
         <div className="flex items-center justify-center gap-4 pt-2">
           <Link
             href="/sign-up"
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#C1A15D] px-5 text-sm font-bold text-[#0F1117] shadow-sm transition hover:bg-[#b0914d] active:scale-[0.98]"
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-5 text-sm font-bold text-white transition hover:bg-[var(--ts-brand-pressed)] active:scale-[0.98]"
           >
             Hemen Katıl
             <ArrowRight className="w-4 h-4" />
           </Link>
           <Link
             href="/marketing/premium"
-            className="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition-colors"
+            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--ts-border-strong)] bg-[var(--ts-surface)] px-6 text-sm font-semibold text-[var(--ts-text)] transition-colors hover:bg-[var(--ts-surface-soft)]"
           >
             Paketleri İncele
           </Link>
@@ -77,26 +77,26 @@ export default function MarketingPage() {
             key={idx}
             className={`p-6 rounded-2xl border flex flex-col justify-between ${
               p.highlight
-                ? "bg-slate-900/90 border-[#C1A15D]/40 shadow-xl shadow-[#C1A15D]/10"
-                : "bg-slate-900/40 border-slate-800"
+                ? "border-[var(--ts-brand)] bg-[var(--ts-surface)]"
+                : "border-[var(--ts-border)] bg-[var(--ts-surface)]"
             }`}
           >
             <div>
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-white">{p.name}</h3>
+                <h3 className="text-lg font-bold text-[var(--ts-text)]">{p.name}</h3>
                 {p.highlight && (
-                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#C1A15D]/20 text-[#C1A15D] border border-[#C1A15D]/30">
+                  <span className="rounded-full border border-[var(--ts-border)] bg-[var(--ts-brand-soft)] px-2.5 py-0.5 text-sm font-semibold text-[var(--ts-brand-strong)]">
                     Önerilen
                   </span>
                 )}
               </div>
-              <p className="text-2xl font-extrabold text-white mt-3">{p.price}</p>
-              <p className="text-xs text-slate-400 mt-1">{p.desc}</p>
+              <p className="mt-3 text-2xl font-extrabold text-[var(--ts-text)]">{p.price}</p>
+              <p className="mt-1 text-sm text-[var(--ts-text-secondary)]">{p.desc}</p>
 
-              <div className="space-y-2.5 mt-6 border-t border-slate-800 pt-5">
+              <div className="mt-6 space-y-2.5 border-t border-[var(--ts-border)] pt-5">
                 {p.features.map((feat, fIdx) => (
-                  <div key={fIdx} className="flex items-center gap-2.5 text-xs text-slate-300">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                  <div key={fIdx} className="flex items-center gap-2.5 text-sm text-[var(--ts-text-secondary)]">
+                    <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-[var(--ts-success)]" />
                     <span>{feat}</span>
                   </div>
                 ))}
@@ -107,8 +107,8 @@ export default function MarketingPage() {
               href={p.href}
               className={`mt-8 w-full py-2.5 rounded-xl font-semibold text-xs text-center transition-colors block ${
                 p.highlight
-                  ? "bg-[#C1A15D] hover:bg-[#b0914d] text-[#0F1117]"
-                  : "bg-slate-800 hover:bg-slate-700 text-slate-200"
+                  ? "bg-[var(--ts-brand)] text-white hover:bg-[var(--ts-brand-pressed)]"
+                  : "border border-[var(--ts-border-strong)] bg-[var(--ts-surface-soft)] text-[var(--ts-text)] hover:bg-[var(--ts-surface-muted)]"
               }`}
             >
               {p.cta}
@@ -118,20 +118,20 @@ export default function MarketingPage() {
       </div>
 
       {/* Güvenlik & Sözleşme Rozetleri */}
-      <div className="border-t border-slate-800/80 pt-8 max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-6 text-xs text-slate-400">
-        <Link href="/marketing/mesafeli-satis" className="hover:text-slate-200 transition-colors">
+      <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-6 border-t border-[var(--ts-border)] pt-8 text-sm text-[var(--ts-text-secondary)]">
+        <Link href="/marketing/mesafeli-satis" className="transition-colors hover:text-[var(--ts-text)]">
           Mesafeli Satış Sözleşmesi
         </Link>
         <span>•</span>
-        <Link href="/marketing/iade-kosullari" className="hover:text-slate-200 transition-colors">
+        <Link href="/marketing/iade-kosullari" className="transition-colors hover:text-[var(--ts-text)]">
           İade ve İptal Koşulları
         </Link>
         <span>•</span>
-        <Link href="/marketing/gizlilik-politikasi" className="hover:text-slate-200 transition-colors">
+        <Link href="/marketing/gizlilik-politikasi" className="transition-colors hover:text-[var(--ts-text)]">
           Gizlilik Politikası
         </Link>
         <span>•</span>
-        <Link href="/marketing/kullanim-kosullari" className="hover:text-slate-200 transition-colors">
+        <Link href="/marketing/kullanim-kosullari" className="transition-colors hover:text-[var(--ts-text)]">
           Kullanım Koşulları
         </Link>
       </div>

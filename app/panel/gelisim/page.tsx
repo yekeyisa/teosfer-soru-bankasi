@@ -128,6 +128,7 @@ export default function GelisimPage() {
     loading,
     setLoading,
   ] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   const activeExamType =
     normalizeExamType(
@@ -146,6 +147,7 @@ export default function GelisimPage() {
         if (!user?.id) {
           if (!cancelled) {
             setSessions([]);
+            setFailed(false);
             setLoading(false);
           }
 
@@ -153,6 +155,7 @@ export default function GelisimPage() {
         }
 
         setLoading(true);
+        setFailed(false);
 
         const {
           data,
@@ -202,6 +205,7 @@ export default function GelisimPage() {
 
           if (!cancelled) {
             setSessions([]);
+            setFailed(true);
           }
 
           return;
@@ -221,6 +225,7 @@ export default function GelisimPage() {
 
         if (!cancelled) {
           setSessions([]);
+          setFailed(true);
         }
       } finally {
         if (!cancelled) {
@@ -519,7 +524,7 @@ export default function GelisimPage() {
       return;
     }
 
-    router.push("/panel/kesfet");
+    router.push("/panel");
   };
 
   return (
@@ -543,7 +548,7 @@ export default function GelisimPage() {
             Gelişim
           </h1>
 
-          <p className="mt-1 text-[13px] leading-5 text-[var(--ts-text-secondary)]">
+          <p className="mt-1 text-sm leading-6 text-[var(--ts-text-secondary)]">
             İlerlemeni gör, güçlü ve gelişime açık alanlarını takip et.
           </p>
         </div>
@@ -554,6 +559,17 @@ export default function GelisimPage() {
         className="mt-5"
         aria-label="Gelişim özeti"
       >
+        {failed ? (
+          <div role="alert" className="mb-4 border-y border-[var(--ts-border)] py-4">
+            <p className="text-sm font-bold text-[var(--ts-text)]">
+              Gelişim özeti yüklenemedi
+            </p>
+            <p className="mt-1 text-sm leading-6 text-[var(--ts-text-secondary)]">
+              Sonuçlarınız şu anda alınamadı. Mevcut kayıtlarınız değişmedi;
+              bağlantınızı kontrol edip sayfayı yenileyin.
+            </p>
+          </div>
+        ) : null}
         <div className="grid grid-cols-2 gap-2.5">
           {isStatsLoading
             ? [0, 1, 2, 3].map(
@@ -592,7 +608,7 @@ export default function GelisimPage() {
                       }
                       className="min-h-[72px] rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] dark:border-[#304157] dark:bg-[#152131]"
                     >
-                      <div className="text-[11px] font-medium leading-4 text-slate-600 dark:text-[#ADBED1]">
+                      <div className="text-sm font-medium leading-5 text-slate-600 dark:text-[#ADBED1]">
                         {
                           stat.label
                         }
@@ -608,7 +624,7 @@ export default function GelisimPage() {
                         {stat.change ? (
                           <span
                             className={[
-                              "flex min-w-0 items-center justify-end gap-0.5 text-right text-[10px] font-semibold leading-4",
+                              "flex min-w-0 items-center justify-end gap-0.5 text-right text-xs font-semibold leading-4",
                               changeClass,
                             ].join(
                               " "

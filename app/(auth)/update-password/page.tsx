@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import OfficialBrandLogo from "@/components/brand/OfficialBrandLogo";
 import { supabase } from "@/lib/supabaseClient";
+import { getAuthErrorMessage } from "@/lib/auth-error-message";
 import {
   AlertCircle,
   Eye,
@@ -139,12 +140,7 @@ export default function UpdatePasswordPage() {
       }, 1500);
 
     } catch (error: unknown) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Şifre güncellenirken bir hata oluştu.";
-
-      setErrorMsg(message);
+      setErrorMsg(getAuthErrorMessage(error, "update"));
     } finally {
       setLoading(false);
     }
@@ -167,20 +163,20 @@ export default function UpdatePasswordPage() {
             <h1 className="text-2xl sm:text-3xl font-black text-slate-950 dark:text-white tracking-tight">
               Yeni Şifre Belirle
             </h1>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
               Hesabınız için güçlü ve yeni bir şifre girin.
             </p>
           </div>
 
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 flex items-start gap-2.5 text-rose-700 dark:text-rose-300 text-xs">
+            <div role="alert" className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 flex items-start gap-2.5 text-rose-700 dark:text-rose-300 text-sm">
               <AlertCircle size={16} className="shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 flex items-start gap-2.5 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
+            <div role="status" className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 flex items-start gap-2.5 text-emerald-700 dark:text-emerald-300 text-sm font-semibold">
               <span>{successMsg}</span>
             </div>
           )}
@@ -219,7 +215,7 @@ export default function UpdatePasswordPage() {
                   </button>
                 </div>
                 {passwordError && (
-                  <p className="px-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                  <p className="px-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                     {passwordError}
                   </p>
                 )}
@@ -246,7 +242,7 @@ export default function UpdatePasswordPage() {
                   />
                 </div>
                 {confirmPasswordError && (
-                  <p className="px-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                  <p className="px-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                     {confirmPasswordError}
                   </p>
                 )}

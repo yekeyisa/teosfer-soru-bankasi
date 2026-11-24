@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
+import ProtectedAppProviders from "@/app/ProtectedAppProviders";
+import MobileBottomNav from "@/components/panel/MobileBottomNav";
 import PanelHeader from "@/components/panel/PanelHeader";
 import PanelSidebar from "@/components/panel/PanelSidebar";
 
@@ -34,7 +36,7 @@ function isActiveDuelMatchRoute(
   );
 }
 
-export default function DuelloLayout({
+function DuelloLayoutContent({
   children,
 }: {
   children: ReactNode;
@@ -86,6 +88,19 @@ export default function DuelloLayout({
           {children}
         </main>
       </div>
+      <MobileBottomNav />
     </div>
+  );
+}
+
+export default function DuelloLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  return (
+    <ProtectedAppProviders>
+      <DuelloLayoutContent>{children}</DuelloLayoutContent>
+    </ProtectedAppProviders>
   );
 }

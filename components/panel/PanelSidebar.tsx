@@ -7,76 +7,13 @@ import { X } from "lucide-react";
 import TeosferLogo, { TeosferMark } from "@/components/brand/TeosferLogo";
 import ExamSelector from "@/components/exams/ExamSelector";
 import {
-  TeosferDuelIcon,
-  TeosferExploreIcon,
-  TeosferHomeIcon,
-  TeosferProfileIcon,
-} from "@/components/icons/TeosferIcons";
+  APP_NAVIGATION,
+  getActiveNavigationId,
+} from "@/lib/app-navigation";
 
 interface PanelSidebarProps {
   isOpen: boolean;
   onClose: () => void;
-}
-
-const PRIMARY_NAV = [
-  {
-    id: "bugun",
-    label: "Bugün",
-    icon: TeosferHomeIcon,
-    href: "/panel",
-  },
-  {
-    id: "kesfet",
-    label: "Keşfet",
-    icon: TeosferExploreIcon,
-    href: "/panel/kesfet",
-  },
-  {
-    id: "duello",
-    label: "Düello",
-    icon: TeosferDuelIcon,
-    href: "/duello",
-  },
-  {
-    id: "profil",
-    label: "Profil",
-    icon: TeosferProfileIcon,
-    href: "/panel/profil",
-  },
-] as const;
-
-function getActiveSection(pathname: string | null) {
-  if (!pathname) return "";
-
-  if (
-    pathname === "/panel" ||
-    pathname === "/panel/gunluk-10" ||
-    pathname.startsWith("/panel/calisma/bugun")
-  ) {
-    return "bugun";
-  }
-
-  if (
-    pathname === "/duello" ||
-    pathname.startsWith("/duello/")
-  ) {
-    return "duello";
-  }
-
-  if (
-    pathname === "/panel/profil" ||
-    pathname.startsWith("/panel/profil/") ||
-    pathname.startsWith("/panel/ayarlar") ||
-    pathname.startsWith("/panel/market")
-  ) {
-    return "profil";
-  }
-
-  if (pathname.startsWith("/panel/")) {
-    return "kesfet";
-  }
-
-  return "";
 }
 
 export default function PanelSidebar({
@@ -84,7 +21,7 @@ export default function PanelSidebar({
   onClose,
 }: PanelSidebarProps) {
   const pathname = usePathname();
-  const activeSection = getActiveSection(pathname);
+  const activeSection = getActiveNavigationId(pathname);
 
   return (
     <>
@@ -153,7 +90,7 @@ export default function PanelSidebar({
             </p>
 
             <div className="space-y-2 lg:space-y-1.5">
-              {PRIMARY_NAV.map((item) => {
+              {APP_NAVIGATION.map((item) => {
                 const Icon = item.icon;
                 const active =
                   activeSection === item.id;
@@ -191,7 +128,8 @@ export default function PanelSidebar({
                     >
                       <Icon
                         size={20}
-                        isActive={active}
+                        strokeWidth={active ? 2.3 : 1.9}
+                        aria-hidden="true"
                       />
                     </span>
 
