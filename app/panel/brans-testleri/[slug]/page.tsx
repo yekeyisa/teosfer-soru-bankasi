@@ -236,9 +236,6 @@ function BranchTestsDetailContent() {
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[var(--foreground)] sm:text-3xl">
             {branchTitle}
           </h1>
-          <p className="mt-1 text-sm text-[var(--ts-text-secondary)]">
-            Kategori ve alt konuları filtreleyip test gruplarından hemen çözmeye başlayın.
-          </p>
         </div>
 
         {!isLoading && filteredTests.length > 0 ? (
@@ -406,7 +403,6 @@ function BranchTestsDetailContent() {
               onSelectTest={(test) => void handleSelectTest(test)}
               categoryLabelById={categoryLabelById}
               emptyTitle="Bu seçimde henüz test bulunmuyor"
-              emptyDescription="Farklı bir kategori filtresi seçebilir veya tüm ders testlerini görüntüleyebilirsiniz."
             />
           </div>
         </>

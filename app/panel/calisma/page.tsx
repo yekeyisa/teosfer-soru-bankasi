@@ -35,7 +35,6 @@ type DailyPlanStatus = {
 type StudyRowProps = {
   href: string;
   title: string;
-  description: string;
   icon: React.ReactNode;
   tone?: "blue" | "teal";
 };
@@ -43,7 +42,6 @@ type StudyRowProps = {
 function StudyRow({
   href,
   title,
-  description,
   icon,
   tone = "blue",
 }: StudyRowProps) {
@@ -55,7 +53,7 @@ function StudyRow({
   return (
     <Link
       href={href}
-      className="group flex min-h-[68px] items-center gap-3 rounded-[16px] border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3.5 py-2.5 shadow-[0_8px_24px_-22px_rgba(15,23,42,0.28)] transition-colors hover:bg-[var(--ts-surface-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30"
+      className="group flex min-h-[60px] items-center gap-3 rounded-[16px] border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3.5 py-2.5 shadow-[0_8px_24px_-22px_rgba(15,23,42,0.28)] transition-colors hover:bg-[var(--ts-surface-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30"
     >
       <div
         className={[
@@ -70,10 +68,6 @@ function StudyRow({
         <h3 className="truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
           {title}
         </h3>
-
-        <p className="mt-1 truncate text-[12px] leading-[1.35] text-[var(--ts-text-secondary)]">
-          {description}
-        </p>
       </div>
 
       <ChevronRight
@@ -274,10 +268,6 @@ export default function CalismaPage() {
                 >
                   AI Koç · Bugünün Görevi
                 </h2>
-
-                <p className="mt-1 text-[12.5px] leading-[1.45] text-[#E3F1F7]">
-                  Günlük 10 soruluk çalışmanı AI Koç ile tamamla.
-                </p>
               </div>
             </div>
 
@@ -316,7 +306,6 @@ export default function CalismaPage() {
           <StudyRow
             href="/panel/calisma/hata-defteri"
             title="Hata Defteri"
-            description="Tekrar bekleyenleri çöz ve tüm kayıtlı yanlışlarını incele."
             tone="teal"
             icon={
               <TeosferNotebookIcon
@@ -328,7 +317,6 @@ export default function CalismaPage() {
           <StudyRow
             href="/panel/calisma/aylik-program"
             title="Aylık Program"
-            description="Çalışma takvimini ve ilerlemeni takip et."
             icon={
               <CalendarDays
                 size={20}
@@ -341,7 +329,6 @@ export default function CalismaPage() {
           <StudyRow
             href="/panel/calisma/notlar"
             title="Konu Özetleri"
-            description="Sınav konularına ait özetleri ve kavramları incele."
             icon={
               <FileText
                 size={20}

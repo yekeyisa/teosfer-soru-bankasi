@@ -492,7 +492,7 @@ export default function KonuOgrenPage() {
     <div className="mx-auto w-full max-w-5xl pb-10">
       <header className="max-w-3xl">
         <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--ts-muted)]">
-          {examDisplayLabel} · Rehberli Müfredat Akışı
+          {examDisplayLabel}
         </p>
         <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[var(--ts-text)] sm:text-3xl">
           Konu Öğren
@@ -621,9 +621,6 @@ export default function KonuOgrenPage() {
             <h2 className="mt-3 text-sm font-bold text-[var(--ts-text)]">
               1. Oku · Konu Özetleri
             </h2>
-            <p className="mt-1 text-xs leading-5 text-[var(--ts-text-secondary)]">
-              {examDisplayLabel} müfredatına ait ders özetlerini inceleyin.
-            </p>
           </div>
           <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--ts-text)]">
             Özetleri aç
@@ -652,9 +649,6 @@ export default function KonuOgrenPage() {
             <h2 className="mt-3 text-sm font-bold text-[var(--ts-text)]">
               Kişisel Ders Notlarım
             </h2>
-            <p className="mt-1 text-xs leading-5 text-[var(--ts-text-secondary)]">
-              Çalışırken kendi tekrar notlarınızı oluşturun ve saklayın.
-            </p>
           </div>
           <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--ts-text)]">
             Not ekle / görüntüle
@@ -683,9 +677,6 @@ export default function KonuOgrenPage() {
             <h2 className="mt-3 text-sm font-bold text-[var(--ts-text)]">
               3. Çöz · Pekiştirme Testleri
             </h2>
-            <p className="mt-1 text-xs leading-5 text-[var(--ts-text-secondary)]">
-              Tüm derslerin ünite ve konu testlerine doğrudan ulaşın.
-            </p>
           </div>
           <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--ts-text)]">
             Test merkezini aç
@@ -701,26 +692,20 @@ export default function KonuOgrenPage() {
 
       {/* 2. Aktif Sınava Göre Müfredat Önceliği Sıralı Ders Kartları */}
       <section aria-labelledby="courses-title" className="mt-8">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-          <div>
-            <div className="flex items-center gap-2">
-              <Compass
-                size={18}
-                strokeWidth={1.75}
-                className="text-[var(--ts-text)]"
-                aria-hidden="true"
-              />
-              <h2
-                id="courses-title"
-                className="text-lg font-extrabold text-[var(--ts-text)] sm:text-xl"
-              >
-                Müfredat Önceliğine Göre Dersler
-              </h2>
-            </div>
-            <p className="mt-1 text-xs text-[var(--ts-text-secondary)] sm:text-sm">
-              {examDisplayLabel} soru dağılım ağırlığına göre yüksek öncelikli
-              derslerden başlayarak sıralanmıştır.
-            </p>
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2">
+            <Compass
+              size={18}
+              strokeWidth={1.75}
+              className="text-[var(--ts-text)]"
+              aria-hidden="true"
+            />
+            <h2
+              id="courses-title"
+              className="text-lg font-extrabold text-[var(--ts-text)] sm:text-xl"
+            >
+              Müfredat Önceliğine Göre Dersler
+            </h2>
           </div>
 
           <span className="shrink-0 text-xs font-semibold text-[var(--ts-muted)] sm:text-sm">

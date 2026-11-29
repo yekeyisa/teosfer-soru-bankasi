@@ -258,24 +258,16 @@ function NotesPageContent() {
         <h1 className="text-[24px] font-extrabold leading-tight tracking-[-0.035em] text-[var(--ts-text)]">
           Konu Özetleri ve Notlarım
         </h1>
-        <p className="mt-1.5 text-[13px] leading-[1.5] text-[var(--ts-text-secondary)]">
-          Hazır ders özetlerini oku, kendi çalışma notlarını sakla.
-        </p>
       </header>
 
       <section aria-labelledby="student-notes-heading" className="mt-7">
         <div className="flex items-center justify-between gap-3">
-          <div>
-            <h2
-              id="student-notes-heading"
-              className="text-[17px] font-bold text-[var(--ts-text)]"
-            >
-              Notlarım
-            </h2>
-            <p className="mt-0.5 text-[12px] text-[var(--ts-text-secondary)]">
-              Notlarını yalnızca sen görebilirsin.
-            </p>
-          </div>
+          <h2
+            id="student-notes-heading"
+            className="text-[17px] font-bold text-[var(--ts-text)]"
+          >
+            Notlarım
+          </h2>
           <button
             type="button"
             disabled={!user?.id || !selectedExam || saving}
@@ -380,9 +372,6 @@ function NotesPageContent() {
             />
             <p className="mt-2 text-[14px] font-bold text-[var(--ts-text)]">
               Henüz notun yok
-            </p>
-            <p className="mt-1 text-[12px] text-[var(--ts-text-secondary)]">
-              İlk notunu ekleyerek çalışırken öğrendiklerini saklayabilirsin.
             </p>
           </div>
         ) : (
@@ -511,9 +500,6 @@ function NotesPageContent() {
               {activeSubjectBranch
                 ? `${activeSubjectBranch.name} için henüz yayımlanmış özet yok`
                 : "Henüz yayımlanmış özet yok"}
-            </p>
-            <p className="mt-1 text-[12px] text-[var(--ts-text-secondary)]">
-              Özetler eklendiğinde burada görünecek. Kendi notlarını yukarıdan ekleyebilirsin.
             </p>
           </div>
         ) : (

@@ -78,7 +78,6 @@ export default function ExamOnboardingModal() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="exam-onboarding-title"
-        aria-describedby="exam-onboarding-desc"
         tabIndex={-1}
         className="relative z-10 w-full max-w-md rounded-t-3xl border border-[var(--border)] bg-[var(--surface)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[var(--foreground)] shadow-[var(--ts-shadow)] outline-none sm:rounded-2xl sm:p-6"
       >
@@ -89,20 +88,12 @@ export default function ExamOnboardingModal() {
           >
             <GraduationCap size={21} strokeWidth={1.5} />
           </span>
-          <div>
-            <h2
-              id="exam-onboarding-title"
-              className="text-lg font-extrabold tracking-tight text-[var(--foreground)]"
-            >
-              Hedef Sınavını Seç
-            </h2>
-            <p
-              id="exam-onboarding-desc"
-              className="mt-0.5 text-xs font-medium leading-5 text-[var(--ts-text-secondary)]"
-            >
-              Çalışma planı, denemeler ve analizler seçtiğin sınava göre hazırlanır.
-            </p>
-          </div>
+          <h2
+            id="exam-onboarding-title"
+            className="text-lg font-extrabold tracking-tight text-[var(--foreground)]"
+          >
+            Hedef Sınavını Seç
+          </h2>
         </div>
 
         <div className="mt-4 space-y-2">
@@ -173,10 +164,6 @@ export default function ExamOnboardingModal() {
             <span>{currentChoice} ile Başla</span>
           )}
         </button>
-
-        <p className="mt-2.5 text-center text-[11px] font-medium text-[var(--ts-muted)]">
-          Aktif sınavını dilediğin zaman sol kenar çubuğundan veya Profil sayfasından değiştirebilirsin.
-        </p>
       </section>
     </div>
   );
