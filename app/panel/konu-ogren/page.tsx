@@ -809,7 +809,6 @@ export default function KonuOgrenPage() {
                     </div>
 
                     <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-[var(--ts-text-secondary)]">
-                      <span>1. Oku → 2. İzle → 3. Çöz</span>
                       {!materialsLoading && summaryCount > 0 ? (
                         <span className="inline-flex items-center gap-1 font-medium text-[var(--ts-text)]">
                           <BookOpen
