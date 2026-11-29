@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
@@ -300,12 +300,8 @@ export default function BranchTestsPage() {
               Ders ve Konu Testleri
             </h1>
 
-            <p className="mt-1.5 text-[13px] font-medium leading-[1.45] text-[var(--ts-text-secondary)]">
+            <p className="mt-1 text-[13px] font-medium leading-[1.45] text-[var(--ts-text-secondary)]">
               {examName} · {branches.length} ders
-            </p>
-
-            <p className="mt-1 text-[13px] leading-[1.45] text-[var(--ts-text-secondary)]">
-              Öğrenmek ve konu testlerini çözmek istediğiniz dersi seçin.
             </p>
           </div>
         </div>
@@ -355,10 +351,6 @@ export default function BranchTestsPage() {
             <h3 className="mt-3 text-[14px] font-bold text-[var(--ts-text)]">
               Ders bulunamadı
             </h3>
-
-            <p className="mt-1 text-[12px] leading-5 text-[var(--ts-text-secondary)]">
-              Arama ifadenizle eşleşen bir ders yok.
-            </p>
           </div>
         ) : (
           <div className="mt-2.5 space-y-2.5">
@@ -369,7 +361,7 @@ export default function BranchTestsPage() {
                 <Link
                   key={branch.slug}
                   href={`/panel/brans-testleri/${branch.slug}`}
-                  className="group flex min-h-[72px] items-center gap-3 rounded-[16px] border border-slate-100/90 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 dark:border-white/[0.07] dark:bg-[var(--ts-surface)] dark:hover:bg-[var(--ts-surface-soft)]"
+                  className="group flex min-h-[60px] items-center gap-3 rounded-[16px] border border-slate-100/90 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 dark:border-white/[0.07] dark:bg-[var(--ts-surface)] dark:hover:bg-[var(--ts-surface-soft)]"
                 >
                   <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${ICON_TONES[branch.tone]}`}>
                     <Icon size={20} strokeWidth={1.9} aria-hidden="true" />
@@ -379,10 +371,6 @@ export default function BranchTestsPage() {
                     <h3 className="truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
                       {branch.name}
                     </h3>
-
-                    <p className="mt-1 truncate text-[12px] leading-[1.35] text-[var(--ts-text-secondary)]">
-                      {branch.description}
-                    </p>
                   </div>
 
                   <ChevronRight

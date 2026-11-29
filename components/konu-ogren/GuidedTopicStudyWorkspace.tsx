@@ -66,28 +66,24 @@ const STEP_META: readonly {
   id: GuidedStepId;
   stepNo: number;
   shortTitle: string;
-  subtitle: string;
   icon: typeof BookOpen;
 }[] = [
   {
     id: "oku",
     stepNo: 1,
     shortTitle: "1. Oku",
-    subtitle: "Konu özeti ve ders notları",
     icon: BookOpen,
   },
   {
     id: "izle",
     stepNo: 2,
     shortTitle: "2. İzle",
-    subtitle: "Eğitmen anlatımı",
     icon: PlayCircle,
   },
   {
     id: "coz",
     stepNo: 3,
     shortTitle: "3. Çöz",
-    subtitle: "Konu pekiştirme testleri",
     icon: FileCheck2,
   },
 ] as const;
@@ -625,10 +621,6 @@ export default function GuidedTopicStudyWorkspace({
         <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
           {subjectTitle}
         </h1>
-        <p className="mt-1.5 text-sm leading-6 text-slate-600 dark:text-slate-400">
-          Adımları sırayla takip edebilir veya istediğiniz sekmeye doğrudan
-          tıklayarak geçiş yapabilirsiniz.
-        </p>
       </div>
 
       {/* Ustalık Bazlı Sıralı Adımlar (Stepper: 1. Oku -> 2. İzle -> 3. Çöz) */}
@@ -649,7 +641,7 @@ export default function GuidedTopicStudyWorkspace({
                   onClick={() => selectStep(step.id)}
                   aria-current={isActive ? "step" : undefined}
                   className={[
-                    "flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 dark:focus-visible:ring-slate-600",
+                    "flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 dark:focus-visible:ring-slate-600",
                     isActive
                       ? "bg-slate-100 text-slate-950 dark:bg-slate-800/80 dark:text-white"
                       : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/40 dark:hover:text-white",
@@ -677,20 +669,15 @@ export default function GuidedTopicStudyWorkspace({
                       )}
                     </span>
 
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                          {step.shortTitle}
-                        </p>
-                        {isCompleted ? (
-                          <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
-                            Tamamlandı
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                        {step.subtitle}
+                    <div className="flex min-w-0 items-center gap-2">
+                      <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                        {step.shortTitle}
                       </p>
+                      {isCompleted ? (
+                        <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
+                          Tamamlandı
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                 </button>
@@ -709,19 +696,14 @@ export default function GuidedTopicStudyWorkspace({
         </ol>
 
         {masteryAchieved && bestTestAccuracy !== null ? (
-          <div className="mt-2 flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300">
+          <div className="mt-2 flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300">
             <CheckCircle2
               size={15}
               strokeWidth={1.75}
               className="shrink-0"
               aria-hidden="true"
             />
-            <span>
-              Konu testini <strong>%{bestTestAccuracy}</strong> başarıyla
-              tamamladığınız için <strong>1. Oku</strong> ve{" "}
-              <strong>2. İzle</strong> adımları ustalık kapsamında otomatik
-              olarak tamamlandı işaretlendi.
-            </span>
+            <span>%{bestTestAccuracy} Başarı · Ustalık Tamamlandı</span>
           </div>
         ) : null}
       </nav>
@@ -776,27 +758,14 @@ export default function GuidedTopicStudyWorkspace({
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-start gap-3.5">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center gap-3.5">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">
                   <BookOpen size={18} strokeWidth={1.75} aria-hidden="true" />
                 </span>
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                    Bu ders için yayınlanmış hazır özet henüz eklenmedi
-                  </h2>
-                  <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-400">
-                    Kendi çalışma notunuzu oluşturabilir veya doğrudan{" "}
-                    <strong className="font-semibold text-slate-900 dark:text-white">
-                      2. İzle
-                    </strong>{" "}
-                    ve{" "}
-                    <strong className="font-semibold text-slate-900 dark:text-white">
-                      3. Çöz
-                    </strong>{" "}
-                    adımlarına geçebilirsiniz.
-                  </p>
-                </div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  Yayınlanmış hazır özet bulunmuyor
+                </h2>
               </div>
             </div>
           )}
@@ -804,14 +773,9 @@ export default function GuidedTopicStudyWorkspace({
           {/* Kişisel Ders Notları */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Kişisel Ders Notlarım
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 sm:text-sm">
-                  {subjectTitle} çalışırken aldığınız kişisel tekrar notları.
-                </p>
-              </div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Kişisel Ders Notlarım
+              </h3>
 
               <Link
                 href={`/panel/calisma/notlar?ders=${encodeURIComponent(
@@ -950,15 +914,9 @@ export default function GuidedTopicStudyWorkspace({
                       <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">
                         <Users size={17} strokeWidth={1.75} aria-hidden="true" />
                       </span>
-                      <div>
-                        <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                          Alternatif Eğitmenler
-                        </h3>
-                        <p className="text-xs text-slate-600 dark:text-slate-400">
-                          Aynı konuyu farklı bir eğitmenin anlatımıyla
-                          açabilirsiniz.
-                        </p>
-                      </div>
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                        Alternatif Eğitmenler
+                      </h3>
                     </div>
 
                     <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
@@ -1023,9 +981,9 @@ export default function GuidedTopicStudyWorkspace({
               ) : null}
             </>
           ) : (
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <div className="flex items-start gap-3.5">
+                <div className="flex items-center gap-3.5">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">
                     <PlayCircle
                       size={20}
@@ -1033,16 +991,9 @@ export default function GuidedTopicStudyWorkspace({
                       aria-hidden="true"
                     />
                   </span>
-                  <div>
-                    <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                      {subjectTitle} için onaylanmış video anlatım henüz yayınlanmadı
-                    </h2>
-                    <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-400">
-                      1. Oku adımındaki konu özetlerini inceleyebilir veya
-                      doğrudan 3. Çöz adımındaki konu testleriyle ustalığınızı
-                      doğrulayabilirsiniz.
-                    </p>
-                  </div>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                    {subjectTitle} için video anlatım bulunmuyor
+                  </h2>
                 </div>
 
                 <button
@@ -1064,18 +1015,6 @@ export default function GuidedTopicStudyWorkspace({
          ============================================================ */}
       {activeStep === "coz" ? (
         <section aria-label="3. Çöz: Konu pekiştirme testleri" className="mt-6 space-y-4">
-          {!masteryAchieved ? (
-            <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 sm:text-sm">
-              Bu dersteki herhangi bir konu testini{" "}
-              <strong className="font-bold text-slate-900 dark:text-white">
-                %{MASTERY_THRESHOLD_PERCENT} ve üzeri
-              </strong>{" "}
-              başarıyla tamamladığınızda <strong>1. Oku</strong> ve{" "}
-              <strong>2. İzle</strong> adımları da otomatik olarak tamamlandı
-              işaretlenir.
-            </div>
-          ) : null}
-
           {testActionError ? (
             <div
               role="alert"
@@ -1188,7 +1127,6 @@ export default function GuidedTopicStudyWorkspace({
               startingTestId={startingTestId}
               onSelectTest={handleSelectTest}
               emptyTitle="Bu seçimde henüz aktif konu testi bulunmuyor"
-              emptyDescription="Farklı bir kategori seçebilir veya diğer ders adımlarına göz atabilirsiniz."
             />
           )}
         </section>

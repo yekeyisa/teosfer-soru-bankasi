@@ -75,7 +75,7 @@ export default function CatalogTestAccordionList({
   startingTestId,
   onSelectTest,
   emptyTitle = "Henüz test bulunmuyor",
-  emptyDescription = "Bu kategori için eklenecek testler hazır olduğunda burada listelenir.",
+  emptyDescription,
   categoryLabelById,
 }: Props) {
   const groups = useMemo(
@@ -100,16 +100,18 @@ export default function CatalogTestAccordionList({
 
   if (groups.length === 0) {
     return (
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-10 text-center">
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-8 text-center">
         <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--foreground)]">
           <FileCheck2 size={20} strokeWidth={1.5} aria-hidden="true" />
         </div>
         <h3 className="mt-3 text-base font-bold text-[var(--foreground)]">
           {emptyTitle}
         </h3>
-        <p className="mx-auto mt-1.5 max-w-md text-xs leading-5 text-[var(--ts-text-secondary)]">
-          {emptyDescription}
-        </p>
+        {emptyDescription ? (
+          <p className="mx-auto mt-1.5 max-w-md text-xs leading-5 text-[var(--ts-text-secondary)]">
+            {emptyDescription}
+          </p>
+        ) : null}
       </div>
     );
   }
@@ -139,24 +141,19 @@ export default function CatalogTestAccordionList({
               }
               className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-[var(--surface-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--border-strong)]"
             >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-bold text-[var(--foreground)] sm:text-[15px]">
-                    {group.label}
-                  </span>
-                  <span
-                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
-                      allDone
-                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                        : "bg-black/[0.05] text-[var(--ts-text-secondary)] dark:bg-white/[0.08]"
-                    }`}
-                  >
-                    {group.completedCount}/{group.tests.length} tamamlandı
-                  </span>
-                </div>
-                <p className="mt-0.5 text-xs text-[var(--ts-text-secondary)]">
-                  {group.tests.length} adet {itemPrefix.toLocaleLowerCase("tr-TR")}
-                </p>
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <span className="text-sm font-bold text-[var(--foreground)] sm:text-[15px]">
+                  {group.label}
+                </span>
+                <span
+                  className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                    allDone
+                      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      : "bg-black/[0.05] text-[var(--ts-text-secondary)] dark:bg-white/[0.08]"
+                  }`}
+                >
+                  {group.completedCount}/{group.tests.length} tamamlandı
+                </span>
               </div>
 
               <ChevronDown

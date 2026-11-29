@@ -619,7 +619,7 @@ export default function GelisimOzetTab() {
                   href={
                     section.href
                   }
-                  className="group flex min-h-[68px] items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:border-[var(--ts-brand)]/15 dark:border-[#304157] dark:bg-[#152131] dark:hover:bg-[#1B2B40]"
+                  className="group flex min-h-[60px] items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:border-[var(--ts-brand)]/15 dark:border-[#304157] dark:bg-[#152131] dark:hover:bg-[#1B2B40]"
                 >
                   <span className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full ${section.iconColors}`}>
                     <Icon
@@ -633,18 +633,10 @@ export default function GelisimOzetTab() {
                     />
                   </span>
 
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-bold leading-tight text-slate-900 dark:text-[#F3F7FD]">
-                      {
-                        section.title
-                      }
-                    </span>
-
-                    <span className="mt-1 block truncate text-[12px] leading-4 text-slate-600 dark:text-[#B6C6D8]">
-                      {
-                        section.desc
-                      }
-                    </span>
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-bold leading-tight text-slate-900 dark:text-[#F3F7FD]">
+                    {
+                      section.title
+                    }
                   </span>
 
                   <ChevronRight
@@ -684,7 +676,7 @@ export default function GelisimOzetTab() {
                   href={
                     section.href
                   }
-                  className="group flex min-h-[68px] items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:border-[var(--ts-brand)]/15 dark:border-[#304157] dark:bg-[#152131] dark:hover:bg-[#1B2B40]"
+                  className="group flex min-h-[60px] items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:border-[var(--ts-brand)]/15 dark:border-[#304157] dark:bg-[#152131] dark:hover:bg-[#1B2B40]"
                 >
                   <span className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full ${section.iconColors}`}>
                     <Icon
@@ -698,18 +690,10 @@ export default function GelisimOzetTab() {
                     />
                   </span>
 
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-bold leading-tight text-slate-900 dark:text-[#F3F7FD]">
-                      {
-                        section.title
-                      }
-                    </span>
-
-                    <span className="mt-1 block truncate text-[12px] leading-4 text-slate-600 dark:text-[#B6C6D8]">
-                      {
-                        section.desc
-                      }
-                    </span>
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-bold leading-tight text-slate-900 dark:text-[#F3F7FD]">
+                    {
+                      section.title
+                    }
                   </span>
 
                   <ChevronRight

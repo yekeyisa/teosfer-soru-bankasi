@@ -120,13 +120,8 @@ function IcerikIzleContent() {
           </span>
 
           <h1 className="mt-4 text-xl font-extrabold text-slate-900 dark:text-white">
-            İçerik bulunamadı veya yayından kaldırıldı
+            İçerik bulunamadı
           </h1>
-          <p className="mt-1.5 text-sm leading-6 text-slate-600 dark:text-slate-400">
-            Aradığınız ders içeriği mevcut değil ya da henüz onaylanmamış. Konu
-            Öğren merkezinden aktif sınava ait tüm ders akışlarına
-            ulaşabilirsiniz.
-          </p>
 
           <Link
             href="/panel/konu-ogren"

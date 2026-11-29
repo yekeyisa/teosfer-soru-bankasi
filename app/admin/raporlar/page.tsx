@@ -141,7 +141,7 @@ export default function AdminReportsPage() {
               {t.label}
               {typeof t.count === "number" && (
                 <span
-                  className={`text-[11px] px-1.5 py-0.5 rounded-full font-mono ${
+                  className={`text-[11px] px-1.5 py-0.5 rounded-full tabular-nums ${
                     tab === t.id ? "bg-slate-950/20" : "bg-slate-800"
                   }`}
                 >

@@ -179,14 +179,15 @@ export default function GuidedInstructorMediaCard({
                 {content.title}
               </h4>
 
-              <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
-                {content.description ||
-                  `${content.instructor_name} tarafından hazırlanan bu ders içeriği, ${subjectTitle} müfredatındaki temel konuları ve sınav odaklı soru çözüm stratejilerini adım adım ele alır.`}
-              </p>
+              {content.description ? (
+                <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                  {content.description}
+                </p>
+              ) : null}
 
               <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Bu İçerikle Elde Edeceğiniz Kazanımlar
+                  Kazanımlar
                 </p>
                 <ul className="mt-2.5 space-y-2">
                   {outcomes.map((outcome) => (
@@ -263,19 +264,13 @@ export default function GuidedInstructorMediaCard({
         ) : mediaState.kind === "pdf_document" ? (
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-950">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-              <div className="flex items-start gap-3.5">
+              <div className="flex items-center gap-3.5">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
                   <FileText size={20} strokeWidth={1.75} aria-hidden="true" />
                 </span>
-                <div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white sm:text-base">
-                    PDF Ders Dokümanı Erişime Açık
-                  </h4>
-                  <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-400 sm:text-sm">
-                    {content.description ||
-                      `${subjectTitle} dersi için hazırlanan PDF kaynağını yeni sekmede açabilirsiniz.`}
-                  </p>
-                </div>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white sm:text-base">
+                  PDF Ders Dokümanı
+                </h4>
               </div>
 
               <a

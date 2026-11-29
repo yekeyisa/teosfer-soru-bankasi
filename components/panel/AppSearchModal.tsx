@@ -338,7 +338,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
                     <button
                       type="button"
                       onClick={() => handleSelect(item.href)}
-                      className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-slate-900/[0.04] focus-visible:bg-slate-900/[0.04] focus-visible:outline-none dark:hover:bg-white/[0.05] dark:focus-visible:bg-white/[0.05]"
+                      className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-slate-900/[0.04] focus-visible:bg-slate-900/[0.04] focus-visible:outline-none dark:hover:bg-white/[0.05] dark:focus-visible:bg-white/[0.05]"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <span
@@ -347,22 +347,22 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
                         >
                           <Icon size={20} weight="regular" />
                         </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
-                            {item.title}
-                          </p>
-                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                            {item.subtitle}
-                          </p>
-                        </div>
+                        <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                          {item.title}
+                        </p>
                       </div>
 
-                      <ArrowRight
-                        size={16}
-                        weight="regular"
-                        className="shrink-0 text-slate-400 dark:text-slate-500"
-                        aria-hidden="true"
-                      />
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                          {item.group}
+                        </span>
+                        <ArrowRight
+                          size={16}
+                          weight="regular"
+                          className="shrink-0 text-slate-400 dark:text-slate-500"
+                          aria-hidden="true"
+                        />
+                      </div>
                     </button>
                   </li>
                 );

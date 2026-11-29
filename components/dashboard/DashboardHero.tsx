@@ -164,7 +164,7 @@ export default function DashboardHero() {
             />
 
             <div className="min-w-0">
-              <p className="font-serif text-[11px] italic leading-[1.25] text-[var(--foreground)] min-[390px]:text-[11.5px]">
+              <p className="text-[11px] italic leading-[1.25] text-[var(--foreground)] min-[390px]:text-[11.5px]">
                 {dailyCopy.quote}
               </p>
 
