@@ -491,6 +491,19 @@ export default function KonuOgrenPage() {
   return (
     <div className="mx-auto w-full max-w-5xl pb-10">
       <header className="max-w-3xl">
+        <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--ts-muted)]">
+          {examDisplayLabel} · Rehberli Müfredat Akışı
+        </p>
+        <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[var(--ts-text)] sm:text-3xl">
+          Konu Öğren
+        </h1>
+        <p className="mt-2 text-sm leading-6 text-[var(--ts-text-secondary)] sm:text-base">
+          Sınav ağırlığı yüksek derslerden başlayarak{" "}
+          <strong className="font-semibold text-[var(--ts-text)]">
+            1. Oku → 2. İzle → 3. Çöz
+          </strong>{" "}
+          adımlarıyla ilerleyin.
+        </p>
       </header>
 
       {/* 1. Kaldığın Yerden Devam Et Banner'ı (Yalnızca gerçek veritabanı ilerlemesi varsa görünür) */}
@@ -537,6 +550,87 @@ export default function KonuOgrenPage() {
                       style={{ width: `${progressPercentage}%` }}
                     />
                   </div>
+                  <p className="mt-1.5 text-xs font-medium tabular-nums text-[var(--ts-text-secondary)]">
+                    %{progressPercentage} tamamlandı ·{" "}
+                    {resumeBanner.answeredCount} / {resumeBanner.totalQuestions}{" "}
+                    soru yanıtlandı
+                  </p>
+                </div>
+              ) : resumeBanner.kind === "recent_subject" ? (
+                <p className="mt-1.5 text-xs leading-5 text-[var(--ts-text-secondary)] sm:text-sm">
+                  {resumeBanner.detailText}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+              {resumeBanner.kind === "in_progress_session" ? (
+                <>
+                  {resumeBanner.subjectSlug ? (
+                    <Link
+                      href={`/panel/konu-ogren/${encodeURIComponent(
+                        resumeBanner.subjectSlug
+                      )}`}
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--ts-text)] transition hover:border-[var(--ts-border-strong)] sm:text-sm"
+                    >
+                      <span>Konu Akışı</span>
+                    </Link>
+                  ) : null}
+
+                  <Link
+                    href={`/panel/denemeler/${resumeBanner.sessionId}`}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-4 py-2 text-xs font-bold text-white transition hover:bg-[var(--ts-brand-pressed)] sm:text-sm"
+                  >
+                    <span>Oturuma Devam Et</span>
+                    <ArrowRight
+                      size={16}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </>
+              ) : (
+                <Link
+                  href={resumeBanner.href}
+                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-4 py-2 text-xs font-bold text-white transition hover:bg-[var(--ts-brand-pressed)] sm:text-sm"
+                >
+                  <span>Konudan Devam Et</span>
+                  <ArrowRight
+                    size={16}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                </Link>
+              )}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {/* Rehberli 3 Adım Hızlı Erişim Kartları */}
+      <section
+        aria-label="Rehberli çalışma araçları"
+        className="mt-6 grid gap-3 sm:grid-cols-3"
+      >
+        <Link
+          href="/panel/calisma/notlar#published-heading"
+          className="group flex flex-col justify-between rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-4 transition-colors hover:border-[var(--ts-border-strong)] hover:bg-[var(--ts-surface-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]"
+        >
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-[var(--ts-text)]">
+                <BookOpen size={18} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <span className="rounded-lg bg-black/[0.05] px-2 py-0.5 text-[11px] font-semibold text-[var(--ts-text-secondary)] dark:bg-white/[0.08]">
+                {materialsLoading ? "…" : `${totalExamSummaries} özet`}
+              </span>
+            </div>
+            <h2 className="mt-3 text-sm font-bold text-[var(--ts-text)]">
+              1. Oku · Konu Özetleri
+            </h2>
+            <p className="mt-1 text-xs leading-5 text-[var(--ts-text-secondary)]">
+              {examDisplayLabel} müfredatına ait ders özetlerini inceleyin.
+            </p>
           </div>
           <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--ts-text)]">
             Özetleri aç
