@@ -164,7 +164,7 @@ function RewardRuleCard({
           {title}
         </h3>
 
-        <p className="mt-1 text-[10px] leading-[1.45] text-[var(--ts-text-secondary)]">
+        <p className="mt-1 text-[11px] leading-[1.45] text-[var(--ts-text-secondary)]">
           {description}
         </p>
       </div>
@@ -320,11 +320,9 @@ export default function DuelloOdullerPage() {
     );
 
   return (
-    <div className="min-h-full bg-transparent text-[var(--ts-text)]">
-      <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-7">
-        {/* Mobil bağlam başlığı.
-            Masaüstünde PanelHeader kullanılmaya devam eder. */}
-        <div className="flex items-center justify-between gap-3 md:hidden">
+    <div className="mx-auto w-full max-w-4xl pb-4 text-[var(--ts-text)]">
+      <div>
+        <div className="flex items-center justify-between gap-3">
           <Link
             href="/duello"
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] text-[var(--ts-text-secondary)] shadow-[0_2px_8px_-5px_rgba(15,23,42,0.18)] transition-colors hover:border-[#2EA9E4]/35 hover:text-[#0E467C] dark:hover:text-[#7DD8E1]"
@@ -337,7 +335,7 @@ export default function DuelloOdullerPage() {
           </Link>
 
           <div className="min-w-0 flex-1">
-            <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-[#168BC7]">
+            <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#168BC7]">
               Düello
             </span>
 
@@ -355,7 +353,7 @@ export default function DuelloOdullerPage() {
         </div>
 
         {/* ÖZET */}
-        <section className="mt-4 overflow-hidden rounded-[18px] border border-[#D7E7F3] bg-white shadow-[0_8px_24px_-22px_rgba(15,23,42,0.35)] md:mt-0 dark:border-white/[0.07] dark:bg-[var(--ts-surface)]">
+        <section className="mt-4 overflow-hidden rounded-[18px] border border-[#D7E7F3] bg-white shadow-[0_8px_24px_-22px_rgba(15,23,42,0.35)] dark:border-white/[0.07] dark:bg-[var(--ts-surface)]">
           <div className="grid gap-0 sm:grid-cols-[1fr_auto]">
             <div className="p-4 sm:p-5">
               <div className="flex items-center gap-2">
@@ -366,7 +364,7 @@ export default function DuelloOdullerPage() {
                 </span>
 
                 <div>
-                  <span className="block text-[9px] font-bold uppercase tracking-[0.15em] text-[#168BC7]">
+                  <span className="block text-[11px] font-bold uppercase tracking-[0.15em] text-[#168BC7]">
                     Düello Ödülleri
                   </span>
 
@@ -392,7 +390,7 @@ export default function DuelloOdullerPage() {
                 </span>
 
                 <div>
-                  <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--ts-text-secondary)]">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--ts-text-secondary)]">
                     Kredi Bakiyesi
                   </p>
 
@@ -411,7 +409,7 @@ export default function DuelloOdullerPage() {
         <section className="mt-4 rounded-[18px] border border-[#E2E8F0] bg-white p-4 shadow-[0_8px_24px_-22px_rgba(15,23,42,0.35)] dark:border-white/[0.07] dark:bg-[var(--ts-surface)]">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-[var(--ts-text-secondary)]">
+              <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--ts-text-secondary)]">
                 Ödül Kuralları
               </span>
 
@@ -494,7 +492,7 @@ export default function DuelloOdullerPage() {
         <section className="mt-4 overflow-hidden rounded-[18px] border border-[#E2E8F0] bg-white shadow-[0_8px_24px_-22px_rgba(15,23,42,0.35)] dark:border-white/[0.07] dark:bg-[var(--ts-surface)]">
           <div className="flex items-center justify-between border-b border-[#E8EDF3] px-4 py-3.5 dark:border-white/[0.07] sm:px-5">
             <div>
-              <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-[var(--ts-text-secondary)]">
+              <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--ts-text-secondary)]">
                 Ödül Geçmişi
               </span>
 
@@ -540,7 +538,7 @@ export default function DuelloOdullerPage() {
                 Henüz düello ödülün yok
               </p>
 
-              <p className="mt-1 max-w-xs text-[10px] leading-4 text-[var(--ts-text-secondary)]">
+              <p className="mt-1 max-w-xs text-[11px] leading-4 text-[var(--ts-text-secondary)]">
                 İlk ödülün, tamamlanan uygun bir düellodan sonra burada görünür.
               </p>
             </div>
@@ -571,7 +569,7 @@ export default function DuelloOdullerPage() {
                         }
                       </p>
 
-                      <p className="mt-1 truncate text-[9px] text-[var(--ts-text-secondary)]">
+                      <p className="mt-1 truncate text-[11px] text-[var(--ts-text-secondary)]">
                         {formatRewardDate(
                           reward.created_at
                         )}
@@ -590,7 +588,7 @@ export default function DuelloOdullerPage() {
                         }
                       </p>
 
-                      <p className="mt-0.5 text-[8px] font-semibold tabular-nums text-[var(--ts-text-secondary)]">
+                      <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-[var(--ts-text-secondary)]">
                         Bakiye{" "}
                         {
                           reward.balance_after

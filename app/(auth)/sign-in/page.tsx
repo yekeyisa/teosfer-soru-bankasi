@@ -18,6 +18,46 @@ import {
   EyeOff,
 } from "lucide-react";
 
+function getSafeRedirectTarget(raw: string | null | undefined): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (
+    !trimmed ||
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.includes("\\") ||
+    /[\u0000-\u001F\u007F]/.test(trimmed)
+  ) {
+    return null;
+  }
+
+  try {
+    const baseOrigin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : "https://teosfer.local";
+    const parsed = new URL(trimmed, baseOrigin);
+    if (parsed.origin !== baseOrigin) {
+      return null;
+    }
+
+    const path = parsed.pathname;
+    if (
+      path === "/sign-in" ||
+      path === "/sign-up" ||
+      path === "/reset-password" ||
+      path === "/update-password" ||
+      path.startsWith("/auth/")
+    ) {
+      return null;
+    }
+
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return null;
+  }
+}
+
 export default function SignInPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -34,9 +74,16 @@ export default function SignInPage() {
     setErrorMsg(null);
     setGoogleLoading(true);
     try {
+      const safeRedirect = getSafeRedirectTarget(
+        new URLSearchParams(window.location.search).get("redirectedFrom")
+      );
+      const oauthDestination = safeRedirect
+        ? `${window.location.origin}${safeRedirect}`
+        : window.location.origin;
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: window.location.origin },
+        options: { redirectTo: oauthDestination },
       });
       if (error) throw error;
     } catch (error: unknown) {
@@ -85,7 +132,18 @@ export default function SignInPage() {
           console.warn("Profil rolü alınamadı, varsayılan panele yönlendiriliyor:", profileError.message);
         }
 
-        router.replace(profile?.role === "admin" ? "/admin" : "/panel");
+        const isAdmin = profile?.role === "admin";
+        const safeRedirect = getSafeRedirectTarget(
+          new URLSearchParams(window.location.search).get("redirectedFrom")
+        );
+        const resolvedRedirect =
+          safeRedirect && (!safeRedirect.startsWith("/admin") || isAdmin)
+            ? safeRedirect
+            : isAdmin
+              ? "/admin"
+              : "/panel";
+
+        router.replace(resolvedRedirect);
         router.refresh();
         return;
       }
@@ -263,7 +321,7 @@ export default function SignInPage() {
           <div className="relative py-1 text-center" aria-hidden="true">
             <span className="absolute inset-x-0 top-1/2 h-px bg-slate-200 dark:border-slate-800 dark:bg-slate-800" />
 
-            <span className="relative bg-[var(--ts-bg)] px-3 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <span className="relative bg-[var(--ts-bg)] px-3 text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
               veya
             </span>
           </div>

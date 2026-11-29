@@ -329,7 +329,7 @@ export default function PremiumCheckoutPage() {
           <section className="rounded-[20px] border border-[var(--ts-border)] bg-[var(--ts-surface)] p-4 sm:p-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <span className="inline-flex rounded-full bg-[var(--ts-brand-soft)] px-2.5 py-1 text-[10px] font-bold text-[var(--ts-brand-strong)]">
+                <span className="inline-flex rounded-full bg-[var(--ts-brand-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--ts-brand-strong)]">
                   {isAnnual ? "Yıllık plan" : "Aylık plan"}
                 </span>
                 <h2 className="mt-2.5 text-[18px] font-extrabold text-[var(--ts-text)]">
@@ -466,7 +466,7 @@ export default function PremiumCheckoutPage() {
 function PlanMetric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl bg-[var(--ts-surface-soft)] px-3 py-2.5">
-      <p className="text-[9px] font-bold uppercase tracking-[0.05em] text-[var(--ts-muted)]">
+      <p className="text-[11px] font-bold uppercase tracking-[0.05em] text-[var(--ts-muted)]">
         {label}
       </p>
       <p className="mt-1 flex items-center gap-1.5 text-[12px] font-bold text-[var(--ts-text)]">

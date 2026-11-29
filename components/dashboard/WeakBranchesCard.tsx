@@ -11,6 +11,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
+import { useExam } from "@/app/context/ExamContext";
 import { TeosferShieldIcon } from "@/components/icons/TeosferIcons";
 import { examBranchName } from "@/lib/exams";
 import { supabase } from "@/lib/supabaseClient";
@@ -72,11 +73,9 @@ export default function WeakBranchesCard() {
     profile,
     loading: authLoading,
   } = useAuth();
+  const { selectedExam, examReady } = useExam();
 
-  const activeExamType =
-    normalizeExamType(
-      profile?.exam_type
-    );
+  const activeExamType = normalizeExamType(selectedExam);
 
   const [rows, setRows] =
     useState<PerformanceRow[]>([]);
@@ -106,7 +105,7 @@ export default function WeakBranchesCard() {
        * the profile fetch completes. Never fall back
        * to another exam while profile is still null.
        */
-      if (!profile) {
+      if (!profile || !examReady) {
         if (!cancelled) {
           setLoading(true);
         }
@@ -190,6 +189,7 @@ export default function WeakBranchesCard() {
   }, [
     user,
     profile,
+    examReady,
     activeExamType,
     authLoading,
   ]);
@@ -376,13 +376,13 @@ export default function WeakBranchesCard() {
 
   return (
     <Link
-      href="/panel/gelisim/zayif-branslar"
+      href="/panel/gelisim?sekme=zayif-branslar"
       aria-label={ariaLabel}
       className="group flex min-h-[64px] items-center gap-3 rounded-[16px] border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3.5 py-2.5 shadow-[0_8px_24px_-22px_rgba(15,23,42,0.28)] transition-colors hover:bg-[var(--ts-surface-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30"
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EAF3FF] text-[#2464D8] dark:bg-[#2464D8]/15 dark:text-[#74A2F2]">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-[var(--ts-text)]">
         <TeosferShieldIcon
-          size={21}
+          size={20}
         />
       </div>
 

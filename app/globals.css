@@ -3,66 +3,92 @@
 @tailwind utilities;
 
 /* =========================================================
-   TEOSFER DESIGN SYSTEM V1
-   Premium EdTech · Akademik güven · Kontrollü oyunlaştırma
+   TEOSFER DESIGN SYSTEM — DENGELİ AYDINLIK / KARANLIK TOKENLAR
    ========================================================= */
 
 :root {
-  --ts-bg: #f4f7fb;
-  --ts-bg-elevated: #ffffff;
-  --ts-surface: #ffffff;
-  --ts-surface-soft: #f7f9fc;
-  --ts-surface-muted: #eef3f8;
-  --ts-border: rgba(100, 116, 139, 0.18);
-  --ts-border-strong: rgba(71, 85, 105, 0.28);
-  --ts-text: #0b1730;
-  --ts-text-secondary: #52627a;
-  --ts-muted: #718096;
+  /* Kanonik semantik yüzey, kenarlık ve metin token'ları */
+  --background: #f8fafc;
+  --surface: #ffffff;
+  --surface-soft: #f1f5f9;
+  --surface-muted: #e8eef5;
+  --border: rgba(15, 23, 42, 0.10);
+  --border-strong: rgba(15, 23, 42, 0.18);
+  --foreground: #0f172a;
+  --foreground-secondary: #475569;
+  --muted-foreground: #64748b;
+
+  /* Uygulama genelindeki --ts-* bileşen köprüleri */
+  --ts-bg: var(--background);
+  --ts-bg-elevated: var(--surface);
+  --ts-surface: var(--surface);
+  --ts-surface-soft: var(--surface-soft);
+  --ts-surface-muted: var(--surface-muted);
+  --ts-border: var(--border);
+  --ts-border-strong: var(--border-strong);
+  --ts-text: var(--foreground);
+  --ts-text-secondary: var(--foreground-secondary);
+  --ts-muted: var(--muted-foreground);
+
   --ts-brand: #1657c8;
   --ts-brand-pressed: #1048aa;
   --ts-brand-strong: #123e82;
   --ts-brand-soft: rgba(22, 87, 200, 0.08);
-  --ts-logo-primary: #063a70;
+  --ts-logo-primary: #0f172a;
   --ts-logo-accent: #3d97c2;
   --ts-teal: #0f8f91;
   --ts-teal-soft: rgba(15, 143, 145, 0.10);
-  --ts-success: #14845c;
-  --ts-warning: #b7791f;
-  --ts-danger: #c2415b;
+  --ts-success: #15803d;
+  --ts-warning: #b45309;
+  --ts-danger: #be123c;
   --ts-duel-accent: #d48a16;
-  --ts-shadow: 0 18px 50px -38px rgba(20, 39, 74, 0.34);
+  --ts-shadow: 0 16px 42px -32px rgba(15, 23, 42, 0.22);
 }
 
-html.dark {
-  --ts-bg: #08101d;
-  --ts-bg-elevated: #0c1524;
-  --ts-surface: #0e1828;
-  --ts-surface-soft: #121e30;
-  --ts-surface-muted: #172439;
-  --ts-border: rgba(148, 163, 184, 0.13);
-  --ts-border-strong: rgba(148, 163, 184, 0.22);
-  --ts-text: #f4f7fb;
-  --ts-text-secondary: #a7b4c8;
-  --ts-muted: #8391a8;
-  --ts-brand: #4c83e6;
-  --ts-brand-pressed: #3a70d2;
-  --ts-brand-strong: #8eb4ff;
-  --ts-brand-soft: rgba(76, 131, 230, 0.12);
-  --ts-logo-primary: #f4f7fb;
-  --ts-logo-accent: #3d97c2;
-  --ts-teal: #42b7b7;
-  --ts-teal-soft: rgba(66, 183, 183, 0.12);
-  --ts-success: #42b883;
-  --ts-warning: #e2aa47;
-  --ts-danger: #ef6b7f;
+html.dark,
+.dark {
+  /* Kanonik semantik yüzey, kenarlık ve metin token'ları (karanlık tema) */
+  --background: #0b0f17;
+  --surface: #131b29;
+  --surface-soft: #1a2436;
+  --surface-muted: #212e43;
+  --border: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --foreground: #f1f5f9;
+  --foreground-secondary: #94a3b8;
+  --muted-foreground: #7c8ba1;
+
+  /* Uygulama genelindeki --ts-* bileşen köprüleri */
+  --ts-bg: var(--background);
+  --ts-bg-elevated: #101622;
+  --ts-surface: var(--surface);
+  --ts-surface-soft: var(--surface-soft);
+  --ts-surface-muted: var(--surface-muted);
+  --ts-border: var(--border);
+  --ts-border-strong: var(--border-strong);
+  --ts-text: var(--foreground);
+  --ts-text-secondary: var(--foreground-secondary);
+  --ts-muted: var(--muted-foreground);
+
+  --ts-brand: #5b8def;
+  --ts-brand-pressed: #4377df;
+  --ts-brand-strong: #9cc0ff;
+  --ts-brand-soft: rgba(91, 141, 239, 0.14);
+  --ts-logo-primary: #f1f5f9;
+  --ts-logo-accent: #52b2cf;
+  --ts-teal: #3ec4c4;
+  --ts-teal-soft: rgba(62, 196, 196, 0.14);
+  --ts-success: #34d399;
+  --ts-warning: #fbbf24;
+  --ts-danger: #fb7185;
   --ts-duel-accent: #efa93e;
-  --ts-shadow: 0 20px 58px -40px rgba(0, 0, 0, 0.72);
+  --ts-shadow: 0 20px 52px -36px rgba(0, 0, 0, 0.72);
 }
 
 html {
   scroll-behavior: smooth;
   color-scheme: light;
-  background: var(--ts-bg);
+  background: var(--background);
 }
 
 html.dark {
@@ -77,10 +103,8 @@ body {
 
 body {
   min-height: 100%;
-  background:
-    radial-gradient(circle at 92% -10%, rgba(22, 87, 200, 0.045), transparent 24rem),
-    var(--ts-bg);
-  color: var(--ts-text);
+  background: var(--background);
+  color: var(--foreground);
   -webkit-tap-highlight-color: transparent;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -94,14 +118,8 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.dark body {
-  background:
-    radial-gradient(circle at 90% -8%, rgba(76, 131, 230, 0.055), transparent 28rem),
-    var(--ts-bg);
-}
-
 ::selection {
-  background: rgba(22, 87, 200, 0.18);
+  background: color-mix(in srgb, var(--ts-brand) 22%, transparent);
   color: inherit;
 }
 
@@ -116,14 +134,14 @@ body {
 }
 
 .ts-surface {
-  border: 1px solid var(--ts-border);
-  background: color-mix(in srgb, var(--ts-surface) 96%, transparent);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
   box-shadow: var(--ts-shadow);
 }
 
 .ts-surface-soft {
-  border: 1px solid var(--ts-border);
-  background: color-mix(in srgb, var(--ts-surface-soft) 96%, transparent);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-soft) 96%, transparent);
 }
 
 .ts-kicker {
@@ -134,18 +152,14 @@ body {
   text-transform: uppercase;
 }
 
-.dark .ts-kicker {
-  color: var(--ts-brand-strong);
-}
-
 .ts-title {
-  color: var(--ts-text);
+  color: var(--foreground);
   font-weight: 800;
   letter-spacing: -0.04em;
 }
 
 .ts-muted {
-  color: var(--ts-muted);
+  color: var(--muted-foreground);
 }
 
 .ts-interactive {
@@ -182,7 +196,7 @@ textarea {
    ========================================================= */
 
 :focus-visible {
-  outline: 2px solid var(--ts-brand);
+  outline: 2px solid var(--border-strong);
   outline-offset: 2px;
 }
 
@@ -206,7 +220,7 @@ textarea {
 .exam-protected-content [contenteditable=""] {
   -webkit-user-select: text !important;
   -moz-user-select: text !important;
-  -ms-user-select: text !important;
+  -ms-user-select: none !important;
   user-select: text !important;
   -webkit-touch-callout: default !important;
 }
@@ -236,83 +250,13 @@ textarea {
 }
 
 /* =========================================================
-   RESPONSIVE APP SHELL
-   Tablet portrait and landscape = icon rail; desktop = compact sidebar
+   ERGONOMİ & GÖRSELLİK İYİLEŞTİRMELERİ
    ========================================================= */
 
-.teosfer-sidebar-shell {
-  width: 68px;
-}
-
-@media (min-width: 1200px) {
-  .teosfer-sidebar-shell {
-    width: 224px;
-  }
-}
-
-.teosfer-sidebar {
-  width: 68px;
-}
-
-.teosfer-sidebar-expanded {
-  display: none;
-}
-
-.teosfer-sidebar-compact {
-  display: block;
-}
-
-@media (min-width: 1200px) {
-  .teosfer-sidebar {
-    width: 224px;
-  }
-
-  .teosfer-sidebar-expanded {
-    display: block;
-  }
-
-  .teosfer-sidebar-compact {
-    display: none;
-  }
-
-  .teosfer-sidebar-header {
-    justify-content: space-between;
-    padding-left: 1.25rem;
-    padding-right: 1.25rem;
-  }
-
-  .teosfer-sidebar-nav {
-    padding-left: 0.875rem;
-    padding-right: 0.875rem;
-  }
-
-  .teosfer-sidebar-link {
-    justify-content: flex-start;
-    gap: 0.75rem;
-    padding-left: 0.75rem;
-    padding-right: 0.75rem;
-  }
-
-  .teosfer-sidebar-footer {
-    padding: 0.875rem;
-  }
-
-  .teosfer-sidebar-profile {
-    justify-content: flex-start;
-    gap: 0.75rem;
-    padding: 0.625rem;
-  }
-}
-
-/* =========================================================
-   MOBİL ERGONOMİ & GÖRSELLİK İYİLEŞTİRMELERİ
-   ========================================================= */
-
-/* İnce, temaya uyumlu kaydırma çubuğu (masaüstü). */
 @media (pointer: fine) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--ts-border-strong) transparent;
+    scrollbar-color: var(--border-strong) transparent;
   }
 
   ::-webkit-scrollbar {
@@ -323,7 +267,7 @@ textarea {
   ::-webkit-scrollbar-thumb {
     border: 3px solid transparent;
     border-radius: 9999px;
-    background-color: var(--ts-border-strong);
+    background-color: var(--border-strong);
     background-clip: content-box;
   }
 
@@ -332,19 +276,16 @@ textarea {
   }
 }
 
-/* Dokunmatik cihazlarda:hover'a bağımlı ipuçlarını yumuşat. */
 @media (pointer: coarse) {
   .ts-interactive:hover {
     transform: none;
   }
 }
 
-/* Alt yatay çubukları olan ekranlarda içerik güvenlik alanı. */
 .ts-safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* Sayfa geçişinde yumuşak giriş animasyonu. */
 @keyframes ts-fade-up {
   from {
     opacity: 0;
@@ -361,7 +302,6 @@ textarea {
   animation: ts-fade-up 260ms ease-out both;
 }
 
-/* Sınav sorularını tarayıcı yazdırma görünümünden kaldır. */
 @media print {
   .exam-protected-content,
   .exam-protected-content * {
@@ -388,7 +328,7 @@ textarea {
   overflow-wrap: anywhere;
   text-align: center;
   transform: rotate(-22deg);
-  color: var(--ts-text);
+  color: var(--foreground);
   opacity: 0.055;
   font-size: clamp(0.8rem, 2vw, 1.2rem);
   font-weight: 700;

@@ -5,6 +5,7 @@ import { ChevronDown, Edit3, Loader2, Plus, RefreshCw, Save, Trash2, X } from "l
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/app/context/AuthContext";
+import { useAppFeedback } from "@/components/ui/AppFeedbackProvider";
 
 type Scope = "general_exam" | "branch_exam" | "branch_test";
 type SelectionMode = "difficulty" | "tags" | "difficulty_and_tags" | "mixed";
@@ -96,6 +97,7 @@ function slugify(value: string) {
 export default function AdminCategoriesPage() {
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
+  const { confirm } = useAppFeedback();
   const [rows, setRows] = useState<CategoryRow[]>([]);
   const [subjects, setSubjects] = useState<SubjectRow[]>([]);
   const [selectedSubjectId, setSelectedSubjectId] = useState("");
@@ -249,7 +251,14 @@ export default function AdminCategoriesPage() {
   };
 
   const handleDelete = async (row: CategoryRow) => {
-    if (!window.confirm(`"${row.name}" kategorisini silmek istediğinize emin misiniz?`)) return;
+    const confirmed = await confirm({
+      title: "Kategoriyi Sil",
+      description: `"${row.name}" kategorisini silmek istediğinize emin misiniz?`,
+      confirmLabel: "Sil",
+      cancelLabel: "Vazgeç",
+      tone: "danger",
+    });
+    if (!confirmed) return;
 
     setError(null);
     setMessage(null);
@@ -687,7 +696,7 @@ export default function AdminCategoriesPage() {
                           </div>
                         </div>
 
-                        <span className="shrink-0 rounded-full bg-slate-800 px-2.5 py-1 text-[10px] font-bold text-slate-400">
+                        <span className="shrink-0 rounded-full bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-400">
                           {scope === "branch_test"
                             ? `${topLevelRows.length} ana \u00b7 ${selectedBranchRows.length} toplam`
                             : `${scopedRows.length} kategori`}
@@ -741,7 +750,7 @@ export default function AdminCategoriesPage() {
                               </label>
 
                               <div className="shrink-0 text-left sm:text-right">
-                                <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-600">
+                                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-600">
                                   {"G\u00f6r\u00fcnt\u00fclenen bran\u015f"}
                                 </p>
                                 <p className="mt-1 text-sm font-black text-slate-200">
@@ -817,7 +826,7 @@ export default function AdminCategoriesPage() {
                                             </span>
 
                                             <span
-                                              className={`rounded-md px-2 py-1 text-[10px] font-bold ${
+                                              className={`rounded-md px-2 py-1 text-[11px] font-bold ${
                                                 parent.is_active
                                                   ? "bg-emerald-500/10 text-emerald-300"
                                                   : "bg-slate-800 text-slate-500"
@@ -828,7 +837,7 @@ export default function AdminCategoriesPage() {
                                                 : "Pasif"}
                                             </span>
 
-                                            <span className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-bold text-slate-400">
+                                            <span className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-bold text-slate-400">
                                               {children.length}{" "}
                                               {"alt kategori"}
                                             </span>
@@ -847,7 +856,7 @@ export default function AdminCategoriesPage() {
                                           </span>
 
                                           <span
-                                            className={`rounded-md px-2 py-1 text-[10px] font-bold ${
+                                            className={`rounded-md px-2 py-1 text-[11px] font-bold ${
                                               parent.is_active
                                                 ? "bg-emerald-500/10 text-emerald-300"
                                                 : "bg-slate-800 text-slate-500"
@@ -858,7 +867,7 @@ export default function AdminCategoriesPage() {
                                               : "Pasif"}
                                           </span>
 
-                                          <span className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-bold text-slate-400">
+                                          <span className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-bold text-slate-400">
                                             {"Do\u011frudan kategori"}
                                           </span>
                                         </div>
@@ -888,7 +897,7 @@ export default function AdminCategoriesPage() {
                                           {"Alt Kategoriler"}
                                         </p>
 
-                                        <span className="text-[10px] font-bold text-slate-600">
+                                        <span className="text-[11px] font-bold text-slate-600">
                                           {children.length}
                                         </span>
                                       </div>
@@ -909,7 +918,7 @@ export default function AdminCategoriesPage() {
                                                   </span>
 
                                                   <span
-                                                    className={`rounded-md px-2 py-1 text-[9px] font-bold ${
+                                                    className={`rounded-md px-2 py-1 text-[11px] font-bold ${
                                                       child.is_active
                                                         ? "bg-emerald-500/10 text-emerald-300"
                                                         : "bg-slate-800 text-slate-500"
@@ -921,7 +930,7 @@ export default function AdminCategoriesPage() {
                                                   </span>
                                                 </div>
 
-                                                <p className="mt-1 break-all text-[10px] text-slate-600">
+                                                <p className="mt-1 break-all text-[11px] text-slate-600">
                                                   {
                                                     child.slug
                                                   }
@@ -965,7 +974,7 @@ export default function AdminCategoriesPage() {
                                     </span>
 
                                     <span
-                                      className={`rounded-md px-2 py-1 text-[10px] font-bold ${
+                                      className={`rounded-md px-2 py-1 text-[11px] font-bold ${
                                         row.is_active
                                           ? "bg-emerald-500/10 text-emerald-300"
                                           : "bg-slate-800 text-slate-500"

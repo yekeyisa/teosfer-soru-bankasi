@@ -10,6 +10,10 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        background: "var(--background)",
+        surface: "var(--surface)",
+        border: "var(--border)",
+        foreground: "var(--foreground)",
         teosfer: {
           gold: "#D48A16",
           goldHover: "#B87410",

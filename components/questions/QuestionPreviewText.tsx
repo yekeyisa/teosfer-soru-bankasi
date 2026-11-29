@@ -56,7 +56,7 @@ export default function QuestionPreviewText({
 
       {premise ? (
         <div className="flex items-start gap-2.5">
-          <span className="mt-0.5 flex h-6 min-w-6 items-center justify-center rounded-md bg-[var(--ts-brand-soft)] px-1 text-[10px] font-black text-[var(--ts-brand-strong)]">
+          <span className="mt-0.5 flex h-6 min-w-6 items-center justify-center rounded-md bg-[var(--ts-brand-soft)] px-1 text-[11px] font-black text-[var(--ts-brand-strong)]">
             {parsed.premises[0].numeral}
           </span>
 
@@ -70,7 +70,7 @@ export default function QuestionPreviewText({
           </p>
 
           {parsed.premises.length > 1 ? (
-            <span className="mt-0.5 shrink-0 text-[10px] font-bold text-[var(--ts-muted)]">
+            <span className="mt-0.5 shrink-0 text-[11px] font-bold text-[var(--ts-muted)]">
               +{parsed.premises.length - 1}
             </span>
           ) : null}

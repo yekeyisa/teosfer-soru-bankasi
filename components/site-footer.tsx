@@ -44,6 +44,13 @@ export function SiteFooter() {
           </Link>
 
           <Link
+            href="/marketing/mesafeli-satis"
+            className="transition-colors hover:text-[var(--ts-brand)] dark:hover:text-[var(--ts-brand-strong)]"
+          >
+            Mesafeli Satış
+          </Link>
+
+          <Link
             href="/marketing/iade-kosullari"
             className="transition-colors hover:text-[var(--ts-brand)] dark:hover:text-[var(--ts-brand-strong)]"
           >

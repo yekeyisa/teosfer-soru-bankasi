@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -6,37 +6,17 @@ import { useRouter } from "next/navigation";
 import OfficialBrandLogo from "@/components/brand/OfficialBrandLogo";
 import { supabase } from "@/lib/supabaseClient";
 import { getAuthErrorMessage } from "@/lib/auth-error-message";
+import { clearUserSessionStorage } from "@/lib/exam-type";
+import {
+  getPasswordValidationMessage,
+  PASSWORD_MIN_LENGTH,
+} from "@/lib/password-policy";
 import {
   AlertCircle,
   Eye,
   EyeOff,
   Lock,
 } from "lucide-react";
-
-function isStrongPassword(password: string) {
-  return (
-    password.length >= 8 &&
-    /[a-z]/.test(password) &&
-    /[A-Z]/.test(password) &&
-    /[0-9]/.test(password)
-  );
-}
-
-function getPasswordValidationMessage(password: string) {
-  if (password.length < 8) {
-    return "En az 8 karakter kullanın.";
-  }
-  if (!/[A-Z]/.test(password)) {
-    return "En az bir büyük harf ekleyin.";
-  }
-  if (!/[a-z]/.test(password)) {
-    return "En az bir küçük harf ekleyin.";
-  }
-  if (!/[0-9]/.test(password)) {
-    return "En az bir rakam ekleyin.";
-  }
-  return null;
-}
 
 export default function UpdatePasswordPage() {
   const router = useRouter();
@@ -104,8 +84,11 @@ export default function UpdatePasswordPage() {
       return;
     }
 
-    if (!isStrongPassword(newPassword)) {
-      setPasswordError(getPasswordValidationMessage(newPassword));
+    const passwordValidationMessage =
+      getPasswordValidationMessage(newPassword);
+
+    if (passwordValidationMessage) {
+      setPasswordError(passwordValidationMessage);
       return;
     }
 
@@ -132,9 +115,10 @@ export default function UpdatePasswordPage() {
 
       setSuccessMsg("Şifreniz başarıyla güncellendi! Yönlendiriliyorsunuz...");
 
-      // Şifre güncellendikten sonra oturumu nazikçe kapat ve login ekranına gönder
+      // Şifre güncellendikten sonra oturumu yerel olarak kapat ve login ekranına gönder
       setTimeout(async () => {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: "local" });
+        clearUserSessionStorage();
         router.replace("/sign-in");
         router.refresh();
       }, 1500);
@@ -201,6 +185,7 @@ export default function UpdatePasswordPage() {
                   <input
                     id="new-password"
                     type={showPassword ? "text" : "password"}
+                    minLength={PASSWORD_MIN_LENGTH}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="••••••••••"
@@ -214,9 +199,13 @@ export default function UpdatePasswordPage() {
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
-                {passwordError && (
+                {passwordError ? (
                   <p className="px-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                     {passwordError}
+                  </p>
+                ) : (
+                  <p className="px-1 text-[11px] font-medium leading-relaxed text-slate-400 dark:text-slate-500">
+                    En az 10 karakter; büyük/küçük harf, rakam ve sembol içermeli.
                   </p>
                 )}
               </div>

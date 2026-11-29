@@ -11,6 +11,10 @@ import TurnstileChallenge, {
 import { supabase } from "@/lib/supabaseClient";
 import { getAuthErrorMessage } from "@/lib/auth-error-message";
 import {
+  getPasswordValidationMessage,
+  PASSWORD_MIN_LENGTH,
+} from "@/lib/password-policy";
+import {
   User,
   Mail,
   Lock,
@@ -19,30 +23,6 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
-
-function getPasswordValidationMessage(password: string) {
-  if (password.length < 10) {
-    return "En az 10 karakter kullanın.";
-  }
-
-  if (!/[A-Z]/.test(password)) {
-    return "En az bir büyük harf ekleyin.";
-  }
-
-  if (!/[a-z]/.test(password)) {
-    return "En az bir küçük harf ekleyin.";
-  }
-
-  if (!/[0-9]/.test(password)) {
-    return "En az bir rakam ekleyin.";
-  }
-
-  if (!/[^A-Za-z0-9]/.test(password)) {
-    return "En az bir sembol ekleyin.";
-  }
-
-  return null;
-}
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -120,17 +100,6 @@ export default function SignUpPage() {
       }
 
       if (authData.user) {
-        try {
-          await supabase.from("profiles").upsert({
-            id: authData.user.id,
-            email: email.trim(),
-            full_name: fullName.trim(),
-            credits: 10,
-          });
-        } catch (dbErr) {
-          console.warn("Profil oluşturma logu:", dbErr);
-        }
-
         if (authData.session) {
           router.replace("/panel");
           router.refresh();
@@ -291,7 +260,7 @@ export default function SignUpPage() {
                   id="sign-up-password"
                   type={showPassword ? "text" : "password"}
                   required
-                  minLength={10}
+                  minLength={PASSWORD_MIN_LENGTH}
                   autoComplete="new-password"
                   value={password}
                   onChange={(event) => {
@@ -350,7 +319,7 @@ export default function SignUpPage() {
               ) : (
                 <p
                   id="sign-up-password-help"
-                  className="px-1 text-[10px] font-medium leading-relaxed text-slate-400 dark:text-slate-500"
+                  className="px-1 text-[11px] font-medium leading-relaxed text-slate-400 dark:text-slate-500"
                 >
                   En az 10 karakter; büyük/küçük harf, rakam ve sembol içermeli.
                 </p>
@@ -388,7 +357,7 @@ export default function SignUpPage() {
           <div className="relative py-1 text-center" aria-hidden="true">
             <span className="absolute inset-x-0 top-1/2 h-px bg-slate-200 dark:border-slate-800 dark:bg-slate-800" />
 
-            <span className="relative bg-[var(--ts-bg)] px-3 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <span className="relative bg-[var(--ts-bg)] px-3 text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
               veya
             </span>
           </div>

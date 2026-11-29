@@ -25,6 +25,7 @@ import {
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/app/context/AuthContext";
 import { useExam } from "@/app/context/ExamContext";
+import { useAppFeedback } from "@/components/ui/AppFeedbackProvider";
 import { uploadAvatarObject } from "@/lib/storage/avatar";
 
 type ExamType = "DKAB" | "DHBT" | "MBSTS";
@@ -104,7 +105,8 @@ export default function ProfilPage() {
     refreshProfile,
     signOut,
   } = useAuth();
-  const { setSelectedExam } = useExam();
+  const { selectedExam, setSelectedExam } = useExam();
+  const { confirm, toast } = useAppFeedback();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [credits, setCredits] = useState(0);
@@ -129,7 +131,7 @@ export default function ProfilPage() {
     if (authLoading || !user) return;
 
     const timeoutId = window.setTimeout(() => {
-      const profileExam = normalizeExamType(authProfile?.exam_type);
+      const profileExam = normalizeExamType(selectedExam);
 
       setEmail(user.email || "");
       setFullName(
@@ -149,6 +151,7 @@ export default function ProfilPage() {
     user,
     authProfile,
     authLoading,
+    selectedExam,
     profileData?.daily_study_hours,
     profileData?.weekly_study_days,
   ]);
@@ -225,9 +228,13 @@ export default function ProfilPage() {
   const handleRemoveAvatar = async () => {
     if (!avatarUrl || avatarBusy) return;
 
-    const confirmed = window.confirm(
-      "Profil fotoğrafını kaldırmak istediğine emin misin?",
-    );
+    const confirmed = await confirm({
+      title: "Profil Fotoğrafını Kaldır",
+      description: "Profil fotoğrafını kaldırmak istediğine emin misin?",
+      confirmLabel: "Kaldır",
+      cancelLabel: "Vazgeç",
+      tone: "danger",
+    });
 
     if (!confirmed) return;
 
@@ -252,6 +259,10 @@ export default function ProfilPage() {
 
       await refreshProfile();
       setAvatarMessage("Profil fotoğrafın kaldırıldı.");
+      toast({
+        message: "Profil fotoğrafın kaldırıldı.",
+        variant: "success",
+      });
     } catch (error) {
       console.error("Profil fotoğrafı kaldırılamadı:", error);
       setAvatarError(
@@ -281,6 +292,7 @@ export default function ProfilPage() {
         .update({
           full_name: normalizedName,
           exam_type: examType,
+          onboarding_completed: true,
           daily_study_hours: Number(dailyStudyHours),
           weekly_study_days: Number(weeklyStudyDays),
           updated_at: new Date().toISOString(),
@@ -293,23 +305,27 @@ export default function ProfilPage() {
       setOriginalExamType(examType);
       setIsEditing(false);
       if (examChanged) {
-        window.localStorage.setItem(
-          "teosfer_exam_type",
-          examType.toLowerCase(),
-        );
-        setSelectedExam(examType);
+        await setSelectedExam(examType, { syncProfile: false });
       }
       await refreshProfile();
+      toast({
+        message: "Profil bilgilerin kaydedildi.",
+        variant: "success",
+      });
     } catch (error) {
       console.error("Profil güncellenemedi:", error);
       setSaveError("Profil güncellenirken bir hata oluştu.");
+      toast({
+        message: "Profil güncellenirken bir hata oluştu.",
+        variant: "error",
+      });
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleCancelEdit = () => {
-    const profileExam = normalizeExamType(authProfile?.exam_type);
+    const profileExam = normalizeExamType(selectedExam);
     setFullName(authProfile?.full_name || user?.user_metadata?.full_name || "");
     setExamType(profileExam);
     setDailyStudyHours(Number(profileData?.daily_study_hours ?? 2.5));
@@ -390,9 +406,9 @@ export default function ProfilPage() {
             )}
           </div>
 
-          <h2 className="mt-3 max-w-full truncate text-[18px] font-extrabold tracking-[-0.025em] text-[var(--ts-text)]">
+          <h1 className="mt-3 max-w-full truncate text-[18px] font-extrabold tracking-[-0.025em] text-[var(--ts-text)]">
             {displayName}
-          </h2>
+          </h1>
         </div>
       </section>
 

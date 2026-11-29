@@ -15,6 +15,7 @@ import {
   HelpCircle,
   KeyRound,
   LockKeyhole,
+  LogOut,
   Palette,
   RotateCcw,
   ShieldCheck,
@@ -23,6 +24,7 @@ import {
 
 import { useAuth } from "@/app/context/AuthContext";
 import ThemeToggle from "@/components/theme/ThemeToggle";
+import { clearUserSessionStorage } from "@/lib/exam-type";
 import { supabase } from "@/lib/supabaseClient";
 import { Capacitor } from "@capacitor/core";
 import { AdMob } from "@capacitor-community/admob";
@@ -36,7 +38,7 @@ function getErrorMessage(error: unknown, fallback: string) {
 }
 
 export default function AyarlarPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, signOut } = useAuth();
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
@@ -137,6 +139,7 @@ export default function AyarlarPage() {
       }
 
       await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+      clearUserSessionStorage();
       window.location.replace("/");
     } catch (error: unknown) {
       console.error("Hesap silinemedi:", error);
@@ -149,7 +152,7 @@ export default function AyarlarPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl pb-[calc(7rem+env(safe-area-inset-bottom))]">
+    <div className="mx-auto max-w-3xl pb-8">
       <header className="mb-6 flex items-center gap-3">
         <Link
           href="/panel/profil"
@@ -291,7 +294,31 @@ export default function AyarlarPage() {
           Hesap
         </h2>
 
-        <div className="overflow-hidden rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] shadow-sm">
+        <div className="space-y-2.5">
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="group flex min-h-[68px] w-full items-center gap-3 rounded-[16px] border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3.5 py-2.5 text-left shadow-sm transition-colors hover:bg-[var(--ts-surface-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-[var(--ts-text)]">
+              <LogOut size={18} strokeWidth={1.5} aria-hidden="true" />
+            </span>
+
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
+                Oturumu kapat
+              </span>
+            </span>
+
+            <ChevronRight
+              size={17}
+              strokeWidth={1.5}
+              aria-hidden="true"
+              className="shrink-0 text-[var(--ts-muted)] transition-transform group-hover:translate-x-0.5"
+            />
+          </button>
+
+          <div className="overflow-hidden rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] shadow-sm">
           <button
             type="button"
             aria-expanded={deleteOpen}
@@ -419,6 +446,7 @@ export default function AyarlarPage() {
               </div>
             </div>
           ) : null}
+          </div>
         </div>
       </section>
     </div>

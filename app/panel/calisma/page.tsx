@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, {
   useEffect,
@@ -14,7 +14,6 @@ import {
   CheckCircle2,
   ChevronRight,
   FileText,
-  Target,
 } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
@@ -265,7 +264,7 @@ export default function CalismaPage() {
               </div>
 
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#BEE6F4]">
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#BEE6F4]">
                   Bugün
                 </p>
 
@@ -317,25 +316,11 @@ export default function CalismaPage() {
           <StudyRow
             href="/panel/calisma/hata-defteri"
             title="Hata Defteri"
-            description="Yanlış yaptığın soruları ve çözümleri incele."
+            description="Tekrar bekleyenleri çöz ve tüm kayıtlı yanlışlarını incele."
             tone="teal"
             icon={
               <TeosferNotebookIcon
                 size={20}
-              />
-            }
-          />
-
-          <StudyRow
-            href="/panel/calisma/yanlis-havuzu"
-            title="Yanlış Havuzu"
-            description="Aralıklı tekrar zamanı gelen soruları çöz."
-            tone="teal"
-            icon={
-              <Target
-                size={20}
-                strokeWidth={1.75}
-                aria-hidden="true"
               />
             }
           />

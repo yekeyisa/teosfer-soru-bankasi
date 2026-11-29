@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/app/context/AuthContext";
+import { useAppFeedback } from "@/components/ui/AppFeedbackProvider";
 
 interface ExamTemplate {
   id: string;
@@ -236,6 +237,7 @@ export default function AdminDenemelerPage() {
     profile,
     loading: authLoading,
   } = useAuth();
+  const { toast, confirm } = useAppFeedback();
 
   // ==================================================
   // MANUEL DENEMELER
@@ -2900,11 +2902,15 @@ export default function AdminDenemelerPage() {
     async (
       test: ExamTest
     ) => {
-      if (
-        !confirm(
-          "Bu otomatik denemeyi ve içindeki tüm soru bağlantılarını silmek istediğine emin misin?"
-        )
-      ) {
+      const confirmed = await confirm({
+        title: "Otomatik Denemeyi Sil",
+        description:
+          "Bu otomatik denemeyi ve içindeki tüm soru bağlantılarını silmek istediğine emin misin?",
+        confirmLabel: "Sil",
+        cancelLabel: "Vazgeç",
+        tone: "danger",
+      });
+      if (!confirmed) {
         return;
       }
 
@@ -3018,11 +3024,15 @@ export default function AdminDenemelerPage() {
     async (
       test: ExamTest
     ) => {
-      if (
-        !confirm(
-          "Bu branş denemesini ve içindeki tüm soru bağlantılarını silmek istediğine emin misin?"
-        )
-      ) {
+      const confirmed = await confirm({
+        title: "Branş Denemesini Sil",
+        description:
+          "Bu branş denemesini ve içindeki tüm soru bağlantılarını silmek istediğine emin misin?",
+        confirmLabel: "Sil",
+        cancelLabel: "Vazgeç",
+        tone: "danger",
+      });
+      if (!confirmed) {
         return;
       }
 
@@ -3163,11 +3173,15 @@ export default function AdminDenemelerPage() {
 
   const deleteCatalogBranchTest =
     async (test: ExamTest) => {
-      if (
-        !confirm(
-          "Bu branş testini ve içindeki tüm soru bağlantılarını silmek istediğine emin misin?"
-        )
-      ) {
+      const confirmed = await confirm({
+        title: "Branş Testini Sil",
+        description:
+          "Bu branş testini ve içindeki tüm soru bağlantılarını silmek istediğine emin misin?",
+        confirmLabel: "Sil",
+        cancelLabel: "Vazgeç",
+        tone: "danger",
+      });
+      if (!confirmed) {
         return;
       }
 
@@ -3514,9 +3528,10 @@ export default function AdminDenemelerPage() {
         title.trim();
 
       if (!cleanTitle) {
-        alert(
-          "Lütfen deneme başlığını girin."
-        );
+        toast({
+          message: "Lütfen deneme başlığını girin.",
+          variant: "warning",
+        });
         return;
       }
 
@@ -3526,9 +3541,10 @@ export default function AdminDenemelerPage() {
         ) ||
         durationMinutes <= 0
       ) {
-        alert(
-          "Süre 0'dan büyük bir tam sayı olmalıdır."
-        );
+        toast({
+          message: "Süre 0'dan büyük bir tam sayı olmalıdır.",
+          variant: "warning",
+        });
         return;
       }
 
@@ -3538,9 +3554,11 @@ export default function AdminDenemelerPage() {
         ) ||
         creditCost < 0
       ) {
-        alert(
-          "Kredi maliyeti 0 veya daha büyük bir tam sayı olmalıdır."
-        );
+        toast({
+          message:
+            "Kredi maliyeti 0 veya daha büyük bir tam sayı olmalıdır.",
+          variant: "warning",
+        });
         return;
       }
 
@@ -3598,13 +3616,15 @@ export default function AdminDenemelerPage() {
           4000
         );
       } catch (err: unknown) {
-        alert(
-          "Deneme oluşturma hatası: " +
+        toast({
+          message:
+            "Deneme oluşturma hatası: " +
             getSupabaseErrorMessage(
               err,
               "Bilinmeyen hata."
-            )
-        );
+            ),
+          variant: "error",
+        });
       } finally {
         setCreating(
           false
@@ -3620,11 +3640,15 @@ export default function AdminDenemelerPage() {
     async (
       id: string
     ) => {
-      if (
-        !confirm(
-          "Bu denemeyi ve içindeki tüm soru bağlantılarını silmek istediğine emin misin?"
-        )
-      ) {
+      const confirmed = await confirm({
+        title: "Denemeyi Sil",
+        description:
+          "Bu denemeyi ve içindeki tüm soru bağlantılarını silmek istediğine emin misin?",
+        confirmLabel: "Sil",
+        cancelLabel: "Vazgeç",
+        tone: "danger",
+      });
+      if (!confirmed) {
         return;
       }
 
@@ -3678,13 +3702,15 @@ export default function AdminDenemelerPage() {
           );
         }
       } catch (err: unknown) {
-        alert(
-          "Silme hatası: " +
+        toast({
+          message:
+            "Silme hatası: " +
             getSupabaseErrorMessage(
               err,
               "Bilinmeyen hata."
-            )
-        );
+            ),
+          variant: "error",
+        });
       }
     };
 
@@ -3732,13 +3758,15 @@ export default function AdminDenemelerPage() {
             )
         );
       } catch (err: unknown) {
-        alert(
-          "Güncelleme hatası: " +
+        toast({
+          message:
+            "Güncelleme hatası: " +
             getSupabaseErrorMessage(
               err,
               "Bilinmeyen hata."
-            )
-        );
+            ),
+          variant: "error",
+        });
       }
     };
 
@@ -3944,13 +3972,15 @@ export default function AdminDenemelerPage() {
           err
         );
 
-        alert(
-          "Havuz araması başarısız: " +
+        toast({
+          message:
+            "Havuz araması başarısız: " +
             getSupabaseErrorMessage(
               err,
               "Bilinmeyen hata."
-            )
-        );
+            ),
+          variant: "error",
+        });
 
         setPoolResults([]);
       } finally {
@@ -4068,14 +4098,15 @@ export default function AdminDenemelerPage() {
               "duplicate"
             )
         ) {
-          alert(
-            "Bu soru zaten bu denemede var."
-          );
+          toast({
+            message: "Bu soru zaten bu denemede var.",
+            variant: "warning",
+          });
         } else {
-          alert(
-            "Ekleme hatası: " +
-              errorMessage
-          );
+          toast({
+            message: "Ekleme hatası: " + errorMessage,
+            variant: "error",
+          });
         }
       }
     };
@@ -4151,13 +4182,15 @@ export default function AdminDenemelerPage() {
             )
         );
       } catch (err: unknown) {
-        alert(
-          "Kaldırma hatası: " +
+        toast({
+          message:
+            "Kaldırma hatası: " +
             getSupabaseErrorMessage(
               err,
               "Bilinmeyen hata."
-            )
-        );
+            ),
+          variant: "error",
+        });
       }
     };
 
@@ -4239,7 +4272,7 @@ export default function AdminDenemelerPage() {
                 )}
 
                 {activeBlueprint ? (
-                  <span className="inline-flex items-center gap-1.5 w-fit text-[10px] font-bold px-3 py-1.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-lg">
+                  <span className="inline-flex items-center gap-1.5 w-fit text-[11px] font-bold px-3 py-1.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-lg">
                     <span>
                       {normalizeExamType(
                         activeBlueprint.exam_type
@@ -4258,7 +4291,7 @@ export default function AdminDenemelerPage() {
                     </span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 bg-rose-500/10 text-rose-400 border border-rose-500/20 rounded-lg">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 bg-rose-500/10 text-rose-400 border border-rose-500/20 rounded-lg">
                     Aktif blueprint bulunamadı
                   </span>
                 )}
@@ -4612,13 +4645,13 @@ export default function AdminDenemelerPage() {
                             }
                           </span>
 
-                          <span className="text-[10px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md uppercase">
+                          <span className="text-[11px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md uppercase">
                             {
                               examLabel
                             }
                           </span>
 
-                          <span className="text-[10px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md">
+                          <span className="text-[11px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md">
                             {test.is_free
                               ? "Ücretsiz"
                               : test.credit_cost +
@@ -4626,7 +4659,7 @@ export default function AdminDenemelerPage() {
                           </span>
 
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded-md border ${
                               test.is_active
                                 ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                                 : "bg-slate-800 text-slate-400 border-slate-700"
@@ -4659,7 +4692,7 @@ export default function AdminDenemelerPage() {
                               test
                             )
                           }
-                          className="text-[10px] font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                          className="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
                         >
                           {test.is_active
                             ? "Yayından Kaldır"
@@ -4890,7 +4923,7 @@ export default function AdminDenemelerPage() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 text-[10px] font-bold text-slate-500">
+              <div className="flex items-center gap-2 text-[11px] font-bold text-slate-500">
                 {branchCountsLoading && (
                   <>
                     <Loader2
@@ -5086,7 +5119,7 @@ export default function AdminDenemelerPage() {
                 </div>
 
                 <div className="mt-1.5 flex items-center justify-between gap-3">
-                  <span className="text-[10px] text-slate-600">
+                  <span className="text-[11px] text-slate-600">
                     {selectedBranchQuestionCount > 0
                       ? "Branşta toplam " +
                         selectedBranchQuestionCount +
@@ -5227,7 +5260,7 @@ export default function AdminDenemelerPage() {
                   </span>
                 </div>
 
-                <p className="text-[10px] text-slate-500 mt-2">
+                <p className="text-[11px] text-slate-500 mt-2">
                   Deneme başına sabit{" "}
                   <span className="text-slate-300 font-bold">
                     {BRANCH_QUESTION_COUNT} soru
@@ -5321,20 +5354,20 @@ export default function AdminDenemelerPage() {
                           </span>
 
                           {subject && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md">
+                            <span className="text-[11px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md">
                               {
                                 subject.name
                               }
                             </span>
                           )}
 
-                          <span className="text-[10px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md uppercase">
+                          <span className="text-[11px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md uppercase">
                             {
                               examLabel
                             }
                           </span>
 
-                          <span className="text-[10px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md">
+                          <span className="text-[11px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md">
                             {test.is_free
                               ? "Ücretsiz"
                               : test.credit_cost +
@@ -5342,7 +5375,7 @@ export default function AdminDenemelerPage() {
                           </span>
 
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded-md border ${
                               test.is_active
                                 ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                                 : "bg-slate-800 text-slate-400 border-slate-700"
@@ -5372,7 +5405,7 @@ export default function AdminDenemelerPage() {
                               test
                             )
                           }
-                          className="text-[10px] font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                          className="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
                         >
                           {test.is_active
                             ? "Yayından Kaldır"
@@ -5597,7 +5630,7 @@ export default function AdminDenemelerPage() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 text-[10px] font-bold text-slate-500">
+              <div className="flex items-center gap-2 text-[11px] font-bold text-slate-500">
                 {branchTestCountsLoading && (
                   <>
                     <Loader2 size={13} className="animate-spin" />
@@ -5712,7 +5745,7 @@ export default function AdminDenemelerPage() {
                 </div>
 
                 <div className="mt-1.5 flex items-center justify-between gap-3">
-                  <span className="text-[10px] text-slate-600">
+                  <span className="text-[11px] text-slate-600">
                     {selectedBranchTestQuestionCount > 0
                       ? "Branşta toplam " +
                         selectedBranchTestQuestionCount +
@@ -5816,7 +5849,7 @@ export default function AdminDenemelerPage() {
 
                 {testCategoryMap.get(branchTestCategoryId)?.selection_mode ===
                   "mixed" && (
-                  <p className="text-[10px] text-slate-500 mt-2">
+                  <p className="text-[11px] text-slate-500 mt-2">
                     Karma dağılım: %{testCategoryMap.get(branchTestCategoryId)?.easy_percentage ?? 0} kolay · %{testCategoryMap.get(branchTestCategoryId)?.medium_percentage ?? 0} orta · %{testCategoryMap.get(branchTestCategoryId)?.hard_percentage ?? 0} zor
                   </p>
                 )}
@@ -5878,26 +5911,26 @@ export default function AdminDenemelerPage() {
                         <span className="text-sm font-bold text-white">
                           {test.title}
                         </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md uppercase">
+                        <span className="text-[11px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md uppercase">
                           {normalizeExamType(test.exam_type) || "SINAV"}
                         </span>
                         {subject && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md">
+                          <span className="text-[11px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md">
                             {subject.name}
                           </span>
                         )}
                         {category && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 bg-fuchsia-500/10 text-fuchsia-400 border border-fuchsia-500/20 rounded-md">
+                          <span className="text-[11px] font-bold px-2 py-0.5 bg-fuchsia-500/10 text-fuchsia-400 border border-fuchsia-500/20 rounded-md">
                             {category.name}
                           </span>
                         )}
-                        <span className="text-[10px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md">
+                        <span className="text-[11px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md">
                           {test.is_free
                             ? "Ücretsiz"
                             : test.credit_cost + " kredi"}
                         </span>
                         <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded-md border ${
                             test.is_active
                               ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                               : "bg-slate-800 text-slate-400 border-slate-700"
@@ -5917,7 +5950,7 @@ export default function AdminDenemelerPage() {
                         onClick={() =>
                           toggleCatalogBranchTestActive(test)
                         }
-                        className="text-[10px] font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                        className="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
                       >
                         {test.is_active ? "Yayından Kaldır" : "Yayınla"}
                       </button>
@@ -6281,14 +6314,14 @@ export default function AdminDenemelerPage() {
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap mb-1.5">
 
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20">
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20">
                                 {
                                   q.category
                                 }
                               </span>
 
                               {q.subject && (
-                                <span className="text-[10px] text-slate-500">
+                                <span className="text-[11px] text-slate-500">
                                   {
                                     q.subject
                                   }
@@ -6564,7 +6597,7 @@ export default function AdminDenemelerPage() {
                         }
                       </span>
 
-                      <span className="text-[10px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md uppercase">
+                      <span className="text-[11px] font-bold px-2 py-0.5 bg-[#C1A15D]/10 text-[#C1A15D] border border-[#C1A15D]/20 rounded-md uppercase">
                         {
                           normalizeExamType(
                             t.exam_type ||
@@ -6574,7 +6607,7 @@ export default function AdminDenemelerPage() {
                       </span>
 
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                        className={`text-[11px] font-bold px-2 py-0.5 rounded-md border ${
                           t.is_active
                             ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                             : "bg-slate-800 text-slate-400 border-slate-700"
@@ -6614,7 +6647,7 @@ export default function AdminDenemelerPage() {
                           t
                         )
                       }
-                      className="text-[10px] font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                      className="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
                     >
                       {t.is_active
                         ? "Yayından Kaldır"

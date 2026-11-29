@@ -69,7 +69,7 @@ function Metric({
       <div className="flex items-center justify-center gap-1.5 text-[var(--ts-text-secondary)]">
         {icon}
 
-        <span className="text-[10px] font-semibold">
+        <span className="text-[11px] font-semibold">
           {label}
         </span>
       </div>
@@ -119,7 +119,7 @@ function DuelBattleAnimation() {
             </p>
           </div>
 
-          <span className="shrink-0 rounded-full bg-[var(--ts-brand-soft)] px-2.5 py-1 text-[10px] font-bold text-[var(--ts-brand)]">
+          <span className="shrink-0 rounded-full bg-[var(--ts-brand-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--ts-brand)]">
             VS
           </span>
         </div>
@@ -159,7 +159,7 @@ function DuelBattleAnimation() {
 
               <div className="duel-impact-glow absolute h-7 w-7 rounded-full bg-[#2EA9E4]/25 blur-md" />
 
-              <span className="relative rounded-full border border-white/70 bg-[linear-gradient(135deg,#2464D8,#159A9C)] px-2 py-1 text-[10px] font-black tracking-[-0.02em] text-white shadow-md">
+              <span className="relative rounded-full border border-white/70 bg-[linear-gradient(135deg,#2464D8,#159A9C)] px-2 py-1 text-[11px] font-black tracking-[-0.02em] text-white shadow-md">
                 VS
               </span>
             </div>
@@ -545,8 +545,17 @@ export default function DuelLobby({
       `}</style>
 
       <div className="space-y-4">
+        <header>
+          <h1 className="text-xl font-extrabold tracking-[-0.025em] text-[var(--ts-text)] sm:text-2xl">
+            Canlı Düello
+          </h1>
+          <p className="mt-0.5 text-xs font-medium text-[var(--ts-text-secondary)]">
+            Gerçek zamanlı soru karşılaşmaları, lig puanı ve ödüller
+          </p>
+        </header>
+
         {/* =====================================================
-            DUEL ANIMATION - NOW FIRST
+            DUEL ANIMATION
             ===================================================== */}
 
         <DuelBattleAnimation />
@@ -822,7 +831,7 @@ export default function DuelLobby({
                 />
               </span>
 
-              <p className="mt-2 text-[10px] font-medium text-[var(--ts-text-secondary)]">
+              <p className="mt-2 text-[11px] font-medium text-[var(--ts-text-secondary)]">
                 Galibiyet
               </p>
 
@@ -840,7 +849,7 @@ export default function DuelLobby({
                 />
               </span>
 
-              <p className="mt-2 text-[10px] font-medium text-[var(--ts-text-secondary)]">
+              <p className="mt-2 text-[11px] font-medium text-[var(--ts-text-secondary)]">
                 Beraberlik
               </p>
 
@@ -858,7 +867,7 @@ export default function DuelLobby({
                 />
               </span>
 
-              <p className="mt-2 text-[10px] font-medium text-[var(--ts-text-secondary)]">
+              <p className="mt-2 text-[11px] font-medium text-[var(--ts-text-secondary)]">
                 Mağlubiyet
               </p>
 

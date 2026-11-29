@@ -1,27 +1,32 @@
 "use client";
 
-import type { ReactNode } from "react";
-
-import { AuthProvider } from "@/app/context/AuthContext";
-import { ExamProvider } from "@/app/context/ExamContext";
+import React from "react";
+import { AuthProvider } from "./context/AuthContext";
+import { ExamProvider } from "./context/ExamContext";
 import { CreditProvider } from "@/components/credit-context";
+import ExamOnboardingModal from "@/components/exams/ExamOnboardingModal";
 import AndroidBackButtonController from "@/components/mobile/AndroidBackButtonController";
 import AndroidDeepLinkController from "@/components/mobile/AndroidDeepLinkController";
-import AndroidPlayIntegrityController from "@/components/mobile/AndroidPlayIntegrityController";
+import { PersistentStudentShellBoundary } from "@/components/panel/AuthenticatedAppShell";
+import { AppFeedbackProvider } from "@/components/ui/AppFeedbackProvider";
 
 export default function ProtectedAppProviders({
   children,
 }: {
-  children: ReactNode;
+  children: React.ReactNode;
 }) {
   return (
     <AuthProvider>
       <ExamProvider>
         <CreditProvider>
-          <AndroidBackButtonController />
-          <AndroidPlayIntegrityController />
-          <AndroidDeepLinkController />
-          {children}
+          <AppFeedbackProvider>
+            <AndroidBackButtonController />
+            <AndroidDeepLinkController />
+            <ExamOnboardingModal />
+            <PersistentStudentShellBoundary>
+              {children}
+            </PersistentStudentShellBoundary>
+          </AppFeedbackProvider>
         </CreditProvider>
       </ExamProvider>
     </AuthProvider>
