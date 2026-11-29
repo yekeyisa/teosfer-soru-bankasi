@@ -9,7 +9,7 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { SidebarSimple } from "@phosphor-icons/react";
+import { PanelLeft } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
 import AppSearchModal from "@/components/panel/AppSearchModal";
@@ -192,9 +192,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
             onClick={openMobileDrawer}
             aria-label="Kenar çubuğunu aç"
             title="Kenar çubuğunu aç"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-surface)] text-slate-600 shadow-sm transition hover:bg-slate-900/[0.04] hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)] dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-surface)] text-slate-500 shadow-sm transition hover:bg-slate-900/[0.04] hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)] dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white"
           >
-            <SidebarSimple size={20} weight="regular" aria-hidden="true" />
+            <PanelLeft size={18} strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
 

@@ -3,15 +3,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  GearSix,
-  MagnifyingGlass,
-  SidebarSimple,
-} from "@phosphor-icons/react";
+import { PanelLeft, Search, Settings } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
 import TeosferLogo, { TeosferMark } from "@/components/brand/TeosferLogo";
-import ExamSelector from "@/components/exams/ExamSelector";
 import { registerAndroidBackHandler } from "@/components/mobile/AndroidBackButtonController";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import {
@@ -34,9 +29,11 @@ type FloatingTooltip = {
 };
 
 const ACTIVE_CAPSULE_CLASS =
-  "bg-slate-900/[0.06] text-slate-950 dark:bg-white/[0.08] dark:text-white";
+  "bg-slate-900/[0.06] text-slate-900 dark:bg-white/[0.08] dark:text-white";
 const INACTIVE_ITEM_CLASS =
   "text-slate-600 hover:bg-slate-900/[0.04] hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white";
+const INACTIVE_TOOL_CLASS =
+  "text-slate-500 hover:bg-slate-900/[0.04] hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white";
 
 export default function AppSidebar({
   collapsed,
@@ -161,29 +158,24 @@ export default function AppSidebar({
               }
               onBlur={hideTooltip}
               aria-label="Kenar çubuğunu genişlet"
-              className={`group flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)] ${INACTIVE_ITEM_CLASS}`}
+              className={`group flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)] ${INACTIVE_TOOL_CLASS}`}
             >
               <span className="inline-flex h-6 items-center justify-center group-hover:hidden">
                 <TeosferMark size={20} decorative />
               </span>
               <span className="hidden group-hover:inline-flex">
-                <SidebarSimple
-                  size={20}
-                  weight="regular"
+                <PanelLeft
+                  size={18}
+                  strokeWidth={1.5}
                   aria-hidden="true"
                 />
               </span>
             </button>
 
-            {/* Altında: Aktif sınav rozeti */}
-            <div className="mt-2 w-full border-b border-[var(--ts-border)] pb-1">
-              <ExamSelector compact rail />
-            </div>
-
-            {/* Ortada: Yalnızca Ana Menü öğeleri */}
+            {/* Ortada: Ana Menü öğeleri */}
             <nav
               aria-label="Ana menü"
-              className="mt-3 flex flex-1 flex-col items-center gap-1 overflow-y-auto px-2"
+              className="mt-3 flex flex-1 flex-col items-center gap-1 overflow-y-auto border-t border-[var(--ts-border)] px-2 pt-3"
             >
               {APP_NAVIGATION.map((item) => {
                 const Icon = item.icon;
@@ -204,13 +196,13 @@ export default function AppSidebar({
                     ].join(" ")}
                   >
                     <Icon
-                      size={20}
-                      weight={active ? "fill" : "regular"}
+                      size={18}
+                      strokeWidth={1.5}
                       aria-hidden="true"
                       className={
                         active
-                          ? "text-slate-950 dark:text-white"
-                          : "text-slate-600 transition-colors group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-white"
+                          ? "text-slate-900 dark:text-white"
+                          : "text-slate-500 transition-colors group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-white"
                       }
                     />
                   </Link>
@@ -241,14 +233,14 @@ export default function AppSidebar({
                   isSettingsActive ? ACTIVE_CAPSULE_CLASS : INACTIVE_ITEM_CLASS,
                 ].join(" ")}
               >
-                <GearSix
-                  size={20}
-                  weight={isSettingsActive ? "fill" : "regular"}
+                <Settings
+                  size={18}
+                  strokeWidth={1.5}
                   aria-hidden="true"
                   className={
                     isSettingsActive
-                      ? "text-slate-950 dark:text-white"
-                      : "text-slate-600 transition-colors group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-white"
+                      ? "text-slate-900 dark:text-white"
+                      : "text-slate-500 transition-colors group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-white"
                   }
                 />
               </Link>
@@ -263,7 +255,7 @@ export default function AppSidebar({
                 className={[
                   "flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]",
                   isProfileActive
-                    ? "border-slate-900 bg-slate-900/[0.08] text-slate-950 dark:border-white dark:bg-white/[0.12] dark:text-white"
+                    ? "border-slate-900 bg-slate-900/[0.08] text-slate-900 dark:border-white dark:bg-white/[0.12] dark:text-white"
                     : "border-[var(--ts-border)] bg-slate-900/[0.04] text-slate-900 hover:border-[var(--ts-border-strong)] dark:bg-white/[0.06] dark:text-white",
                 ].join(" ")}
               >
@@ -287,8 +279,8 @@ export default function AppSidebar({
              GENİŞLETİLMİŞ MOD (260px — masaüstü açık mod + <1024px çekmece)
              ========================================================= */
           <div className="flex h-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-            {/* Üst: Kompakt marka logosu (h-6 / text-base) + sağda Arama ve Kenar Çubuğu Aç/Kapat */}
-            <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-3">
+            {/* Üst: Kompakt marka logosu + sağda Arama ve Kenar Çubuğu Aç/Kapat */}
+            <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--ts-border)] px-3">
               <Link
                 href="/panel"
                 onClick={onCloseMobile}
@@ -312,13 +304,9 @@ export default function AppSidebar({
                   }}
                   aria-label="Hızlı arama"
                   title="Ara (Ctrl+K)"
-                  className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)] ${INACTIVE_ITEM_CLASS}`}
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)] ${INACTIVE_TOOL_CLASS}`}
                 >
-                  <MagnifyingGlass
-                    size={20}
-                    weight="regular"
-                    aria-hidden="true"
-                  />
+                  <Search size={18} strokeWidth={1.5} aria-hidden="true" />
                 </button>
 
                 <button
@@ -326,13 +314,9 @@ export default function AppSidebar({
                   onClick={onCloseMobile}
                   aria-label="Kenar çubuğunu kapat"
                   title="Kenar çubuğunu kapat"
-                  className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)] lg:hidden ${INACTIVE_ITEM_CLASS}`}
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)] lg:hidden ${INACTIVE_TOOL_CLASS}`}
                 >
-                  <SidebarSimple
-                    size={20}
-                    weight="regular"
-                    aria-hidden="true"
-                  />
+                  <PanelLeft size={18} strokeWidth={1.5} aria-hidden="true" />
                 </button>
 
                 <button
@@ -340,20 +324,11 @@ export default function AppSidebar({
                   onClick={onToggleCollapsed}
                   aria-label="Kenar çubuğunu daralt"
                   title="Kenar çubuğunu daralt"
-                  className={`hidden h-9 w-9 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)] lg:inline-flex ${INACTIVE_ITEM_CLASS}`}
+                  className={`hidden h-9 w-9 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)] lg:inline-flex ${INACTIVE_TOOL_CLASS}`}
                 >
-                  <SidebarSimple
-                    size={20}
-                    weight="regular"
-                    aria-hidden="true"
-                  />
+                  <PanelLeft size={18} strokeWidth={1.5} aria-hidden="true" />
                 </button>
               </div>
-            </div>
-
-            {/* Altında: Tam genişlikte aktif sınav seçici */}
-            <div className="shrink-0 border-b border-[var(--ts-border)]">
-              <ExamSelector />
             </div>
 
             {/* Kaydırılabilir orta menü: Yalnızca Ana Menü */}
@@ -381,14 +356,14 @@ export default function AppSidebar({
                         ].join(" ")}
                       >
                         <Icon
-                          size={20}
-                          weight={active ? "fill" : "regular"}
+                          size={18}
+                          strokeWidth={1.5}
                           aria-hidden="true"
                           className={[
                             "shrink-0 transition-colors",
                             active
-                              ? "text-slate-950 dark:text-white"
-                              : "text-slate-600 group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-white",
+                              ? "text-slate-900 dark:text-white"
+                              : "text-slate-500 group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-white",
                           ].join(" ")}
                         />
                         <span className="truncate">{item.label}</span>
@@ -407,7 +382,7 @@ export default function AppSidebar({
                   onClick={onCloseMobile}
                   aria-current={isProfileActive ? "page" : undefined}
                   className={[
-                    "flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]",
+                    "flex h-10 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]",
                     isProfileActive
                       ? ACTIVE_CAPSULE_CLASS
                       : "hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.05]",
@@ -446,14 +421,14 @@ export default function AppSidebar({
                     isSettingsActive ? ACTIVE_CAPSULE_CLASS : INACTIVE_ITEM_CLASS,
                   ].join(" ")}
                 >
-                  <GearSix
-                    size={20}
-                    weight={isSettingsActive ? "fill" : "regular"}
+                  <Settings
+                    size={18}
+                    strokeWidth={1.5}
                     aria-hidden="true"
                     className={
                       isSettingsActive
-                        ? "text-slate-950 dark:text-white"
-                        : "text-slate-600 transition-colors group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-white"
+                        ? "text-slate-900 dark:text-white"
+                        : "text-slate-500 transition-colors group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-white"
                     }
                   />
                 </Link>
