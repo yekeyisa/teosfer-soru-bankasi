@@ -497,13 +497,6 @@ export default function KonuOgrenPage() {
         <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[var(--ts-text)] sm:text-3xl">
           Konu Öğren
         </h1>
-        <p className="mt-2 text-sm leading-6 text-[var(--ts-text-secondary)] sm:text-base">
-          Sınav ağırlığı yüksek derslerden başlayarak{" "}
-          <strong className="font-semibold text-[var(--ts-text)]">
-            1. Oku → 2. İzle → 3. Çöz
-          </strong>{" "}
-          adımlarıyla ilerleyin.
-        </p>
       </header>
 
       {/* 1. Kaldığın Yerden Devam Et Banner'ı (Yalnızca gerçek veritabanı ilerlemesi varsa görünür) */}
