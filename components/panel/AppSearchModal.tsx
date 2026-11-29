@@ -4,26 +4,26 @@ import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  BarChart3,
-  BookOpen,
+  BookOpenText,
   CalendarCheck,
+  ChartLineUp,
+  ClockCounterClockwise,
   Coins,
   Crown,
-  FileCheck2,
-  FileText,
+  Exam,
   Gift,
-  LayoutGrid,
-  RotateCcw,
-  Search,
-  Settings,
+  GearSix,
+  Lightning,
+  MagnifyingGlass,
+  NotePencil,
   ShieldCheck,
+  SquaresFour,
   Target,
   Trophy,
-  UserRound,
+  UserCircle,
   X,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
+  type Icon as PhosphorIcon,
+} from "@phosphor-icons/react";
 
 import { useAuth } from "@/app/context/AuthContext";
 import { useExam } from "@/app/context/ExamContext";
@@ -38,7 +38,7 @@ type SearchEntry = {
   group: string;
   href: string;
   keywords: string;
-  icon: LucideIcon;
+  icon: PhosphorIcon;
 };
 
 interface AppSearchModalProps {
@@ -90,7 +90,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         group: "Ana Menü",
         href: "/panel",
         keywords: "bugün ana sayfa panel özet",
-        icon: LayoutGrid,
+        icon: SquaresFour,
       },
       {
         id: "nav-learn",
@@ -99,7 +99,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         group: "Ana Menü",
         href: "/panel/konu-ogren",
         keywords: "konu öğren ders özet içerik",
-        icon: BookOpen,
+        icon: BookOpenText,
       },
       {
         id: "nav-exams",
@@ -108,7 +108,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         group: "Ana Menü",
         href: "/panel/denemeler",
         keywords: "deneme genel deneme branş denemesi sınav",
-        icon: FileCheck2,
+        icon: Exam,
       },
       {
         id: "nav-duel",
@@ -117,7 +117,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         group: "Ana Menü",
         href: "/duello",
         keywords: "canlı düello rekabet maç yarışma",
-        icon: Zap,
+        icon: Lightning,
       },
       {
         id: "nav-growth",
@@ -126,13 +126,13 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         group: "Ana Menü",
         href: "/panel/gelisim",
         keywords: "gelişim analiz istatistik net sonuç hedef",
-        icon: BarChart3,
+        icon: ChartLineUp,
       },
       {
         id: "study-today",
         title: "Bugünkü Planım",
         subtitle: "Günlük kişisel soru çalışma oturumu",
-        group: "Çalışma Kısayolları",
+        group: "Çalışma Araçları",
         href: "/panel/calisma/bugun",
         keywords: "bugünkü planım günlük çalışma",
         icon: CalendarCheck,
@@ -141,7 +141,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         id: "study-daily10",
         title: "Günlük 10 Soru",
         subtitle: "Hızlı günlük pratik seti",
-        group: "Çalışma Kısayolları",
+        group: "Çalışma Araçları",
         href: "/panel/gunluk-10",
         keywords: "günlük 10 soru pratik",
         icon: Target,
@@ -150,19 +150,19 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         id: "study-errors",
         title: "Hata Defteri",
         subtitle: "Yanlış yapılan soruların aralıklı tekrarı",
-        group: "Çalışma Kısayolları",
+        group: "Çalışma Araçları",
         href: "/panel/calisma/hata-defteri",
         keywords: "hata defteri yanlışlar tekrar leitner",
-        icon: RotateCcw,
+        icon: ClockCounterClockwise,
       },
       {
         id: "study-notes",
         title: "Notlarım",
         subtitle: "Hazır konu özetleri ve kişisel notlar",
-        group: "Çalışma Kısayolları",
+        group: "Çalışma Araçları",
         href: "/panel/calisma/notlar",
         keywords: "notlarım konu özeti not ekle",
-        icon: FileText,
+        icon: NotePencil,
       },
       {
         id: "duel-rank",
@@ -189,7 +189,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         group: "Hesap",
         href: "/panel/profil",
         keywords: "profil hesap hedef sınav",
-        icon: UserRound,
+        icon: UserCircle,
       },
       {
         id: "acc-market",
@@ -216,7 +216,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         group: "Hesap",
         href: "/panel/ayarlar",
         keywords: "ayarlar tema karanlık mod şifre çıkış",
-        icon: Settings,
+        icon: GearSix,
       },
     ];
 
@@ -225,11 +225,11 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
       base.push({
         id: `branch-${branch.slug}`,
         title: branch.name,
-        subtitle: `${selectedExam} dersi ve konu pratiği`,
+        subtitle: `${selectedExam} rehberli konu akışı`,
         group: `${selectedExam} Dersleri`,
-        href: `/panel/brans-testleri/${branch.slug}`,
+        href: `/panel/konu-ogren/${branch.slug}`,
         keywords: `${branch.name} ${branch.slug} ders konu testi`,
-        icon: BookOpen,
+        icon: BookOpenText,
       });
     }
 
@@ -294,10 +294,10 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         </h2>
 
         <div className="flex items-center gap-3 border-b border-[var(--ts-border)] px-4 py-3">
-          <Search
-            size={18}
-            strokeWidth={1.75}
-            className="shrink-0 text-[var(--ts-muted)]"
+          <MagnifyingGlass
+            size={20}
+            weight="regular"
+            className="shrink-0 text-slate-500 dark:text-slate-400"
             aria-hidden="true"
           />
           <input
@@ -318,9 +318,9 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Aramayı kapat"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--ts-muted)] transition hover:bg-black/[0.04] hover:text-[var(--ts-text)] dark:hover:bg-white/[0.06]"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-900/[0.04] hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
           >
-            <X size={16} strokeWidth={1.75} />
+            <X size={18} weight="regular" />
           </button>
         </div>
 
@@ -338,20 +338,20 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
                     <button
                       type="button"
                       onClick={() => handleSelect(item.href)}
-                      className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-black/[0.04] focus-visible:bg-black/[0.04] focus-visible:outline-none dark:hover:bg-white/[0.05] dark:focus-visible:bg-white/[0.05]"
+                      className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-slate-900/[0.04] focus-visible:bg-slate-900/[0.04] focus-visible:outline-none dark:hover:bg-white/[0.05] dark:focus-visible:bg-white/[0.05]"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <span
                           aria-hidden="true"
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-[var(--ts-text-secondary)]"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-slate-600 dark:text-slate-300"
                         >
-                          <Icon size={18} strokeWidth={1.75} />
+                          <Icon size={20} weight="regular" />
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-[var(--ts-text)]">
+                          <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
                             {item.title}
                           </p>
-                          <p className="truncate text-xs text-[var(--ts-text-secondary)]">
+                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                             {item.subtitle}
                           </p>
                         </div>
@@ -359,8 +359,8 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
 
                       <ArrowRight
                         size={16}
-                        strokeWidth={1.75}
-                        className="shrink-0 text-[var(--ts-muted)]"
+                        weight="regular"
+                        className="shrink-0 text-slate-400 dark:text-slate-500"
                         aria-hidden="true"
                       />
                     </button>

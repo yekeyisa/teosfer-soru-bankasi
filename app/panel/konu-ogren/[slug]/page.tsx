@@ -37,10 +37,10 @@ export default function KonuOgrenSubjectDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto w-full max-w-5xl animate-pulse space-y-4 pb-10">
-          <div className="h-4 w-36 rounded bg-[var(--ts-surface-soft)]" />
-          <div className="h-8 w-64 rounded-xl bg-[var(--ts-surface-soft)]" />
-          <div className="h-16 w-full rounded-2xl bg-[var(--ts-surface)]" />
+        <div className="mx-auto w-full max-w-5xl animate-pulse space-y-4 rounded-2xl bg-slate-50 p-4 pb-10 dark:bg-slate-950">
+          <div className="h-4 w-36 rounded bg-slate-200 dark:bg-slate-800" />
+          <div className="h-8 w-64 rounded-xl bg-slate-200 dark:bg-slate-800" />
+          <div className="h-16 w-full rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" />
         </div>
       }
     >

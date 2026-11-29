@@ -1,14 +1,13 @@
+"use client";
+
 import {
-  BarChart3,
-  BookOpen,
-  CalendarCheck,
-  FileCheck2,
-  FileText,
-  LayoutGrid,
-  RotateCcw,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
+  BookOpenText,
+  ChartLineUp,
+  Exam,
+  Lightning,
+  SquaresFour,
+  type Icon as PhosphorIcon,
+} from "@phosphor-icons/react";
 
 export type AppNavigationId =
   | "home"
@@ -17,103 +16,47 @@ export type AppNavigationId =
   | "duel"
   | "growth";
 
-export type StudyShortcutId =
-  | "today-plan"
-  | "error-notebook"
-  | "my-notes";
-
 export type AppNavigationItem = {
   id: AppNavigationId;
   label: string;
   href: string;
-  icon: LucideIcon;
-};
-
-export type StudyShortcutItem = {
-  id: StudyShortcutId;
-  label: string;
-  href: string;
-  icon: LucideIcon;
+  icon: PhosphorIcon;
 };
 
 export const APP_NAVIGATION: readonly AppNavigationItem[] = [
-  { id: "home", label: "Ana Sayfa", href: "/panel", icon: LayoutGrid },
+  { id: "home", label: "Ana Sayfa", href: "/panel", icon: SquaresFour },
   {
     id: "learn",
     label: "Konu Öğren",
     href: "/panel/konu-ogren",
-    icon: BookOpen,
+    icon: BookOpenText,
   },
   {
     id: "exams",
     label: "Denemeler",
     href: "/panel/denemeler",
-    icon: FileCheck2,
+    icon: Exam,
   },
-  { id: "duel", label: "Canlı Düello", href: "/duello", icon: Zap },
+  { id: "duel", label: "Canlı Düello", href: "/duello", icon: Lightning },
   {
     id: "growth",
     label: "Gelişim",
     href: "/panel/gelisim",
-    icon: BarChart3,
+    icon: ChartLineUp,
   },
 ] as const;
-
-export const STUDY_SHORTCUTS: readonly StudyShortcutItem[] = [
-  {
-    id: "today-plan",
-    label: "Bugünkü Planım",
-    href: "/panel/calisma/bugun",
-    icon: CalendarCheck,
-  },
-  {
-    id: "error-notebook",
-    label: "Hata Defteri",
-    href: "/panel/calisma/hata-defteri",
-    icon: RotateCcw,
-  },
-  {
-    id: "my-notes",
-    label: "Notlarım",
-    href: "/panel/calisma/notlar",
-    icon: FileText,
-  },
-] as const;
-
-export function getActiveShortcutId(
-  pathname: string | null
-): StudyShortcutId | null {
-  if (!pathname) return null;
-
-  if (pathname.startsWith("/panel/calisma/bugun")) {
-    return "today-plan";
-  }
-
-  if (
-    pathname.startsWith("/panel/calisma/hata-defteri") ||
-    pathname.startsWith("/panel/calisma/yanlis-havuzu")
-  ) {
-    return "error-notebook";
-  }
-
-  if (pathname.startsWith("/panel/calisma/notlar")) {
-    return "my-notes";
-  }
-
-  return null;
-}
 
 export function getActiveNavigationId(
   pathname: string | null
 ): AppNavigationId | null {
   if (!pathname) return null;
 
-  // If a study shortcut is active, highlight the shortcut instead of duplicating active state
-  if (getActiveShortcutId(pathname)) {
-    return null;
-  }
-
-  if (pathname === "/panel" || pathname === "/panel/gunluk-10") {
+  if (
+    pathname === "/panel" ||
+    pathname === "/panel/gunluk-10" ||
+    pathname.startsWith("/panel/calisma/bugun") ||
+    pathname.startsWith("/panel/calisma/aylik-program")
+  ) {
     return "home";
   }
 
