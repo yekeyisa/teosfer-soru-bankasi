@@ -4,26 +4,26 @@ import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  BookOpenText,
+  BookOpen,
   CalendarCheck,
-  ChartLineUp,
-  ClockCounterClockwise,
   Coins,
   Crown,
-  Exam,
+  FileText,
   Gift,
-  GearSix,
-  Lightning,
-  MagnifyingGlass,
-  NotePencil,
+  History,
+  LayoutDashboard,
+  NotebookPen,
+  Search,
+  Settings,
   ShieldCheck,
-  SquaresFour,
+  Swords,
   Target,
+  TrendingUp,
   Trophy,
-  UserCircle,
+  User,
   X,
-  type Icon as PhosphorIcon,
-} from "@phosphor-icons/react";
+  type LucideIcon,
+} from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
 import { useExam } from "@/app/context/ExamContext";
@@ -34,11 +34,10 @@ import { examBranches } from "@/lib/exams";
 type SearchEntry = {
   id: string;
   title: string;
-  subtitle: string;
   group: string;
   href: string;
   keywords: string;
-  icon: PhosphorIcon;
+  icon: LucideIcon;
 };
 
 interface AppSearchModalProps {
@@ -86,52 +85,46 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
       {
         id: "nav-home",
         title: "Ana Sayfa",
-        subtitle: "Günlük özet ve çalışma merkezi",
         group: "Ana Menü",
         href: "/panel",
         keywords: "bugün ana sayfa panel özet",
-        icon: SquaresFour,
+        icon: LayoutDashboard,
       },
       {
         id: "nav-learn",
         title: "Konu Öğren",
-        subtitle: "Ders içerikleri ve konu özetleri",
         group: "Ana Menü",
         href: "/panel/konu-ogren",
         keywords: "konu öğren ders özet içerik",
-        icon: BookOpenText,
+        icon: BookOpen,
       },
       {
         id: "nav-exams",
         title: "Denemeler",
-        subtitle: "Genel ve branş deneme sınavları",
         group: "Ana Menü",
         href: "/panel/denemeler",
         keywords: "deneme genel deneme branş denemesi sınav",
-        icon: Exam,
+        icon: FileText,
       },
       {
         id: "nav-duel",
         title: "Canlı Düello",
-        subtitle: "Gerçek zamanlı soru düellosu",
         group: "Ana Menü",
         href: "/duello",
         keywords: "canlı düello rekabet maç yarışma",
-        icon: Lightning,
+        icon: Swords,
       },
       {
         id: "nav-growth",
         title: "Gelişim",
-        subtitle: "Performans analizi, hedef ve sonuçlar",
         group: "Ana Menü",
         href: "/panel/gelisim",
         keywords: "gelişim analiz istatistik net sonuç hedef",
-        icon: ChartLineUp,
+        icon: TrendingUp,
       },
       {
         id: "study-today",
         title: "Bugünkü Planım",
-        subtitle: "Günlük kişisel soru çalışma oturumu",
         group: "Çalışma Araçları",
         href: "/panel/calisma/bugun",
         keywords: "bugünkü planım günlük çalışma",
@@ -140,7 +133,6 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
       {
         id: "study-daily10",
         title: "Günlük 10 Soru",
-        subtitle: "Hızlı günlük pratik seti",
         group: "Çalışma Araçları",
         href: "/panel/gunluk-10",
         keywords: "günlük 10 soru pratik",
@@ -149,25 +141,22 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
       {
         id: "study-errors",
         title: "Hata Defteri",
-        subtitle: "Yanlış yapılan soruların aralıklı tekrarı",
         group: "Çalışma Araçları",
         href: "/panel/calisma/hata-defteri",
         keywords: "hata defteri yanlışlar tekrar leitner",
-        icon: ClockCounterClockwise,
+        icon: History,
       },
       {
         id: "study-notes",
         title: "Notlarım",
-        subtitle: "Hazır konu özetleri ve kişisel notlar",
         group: "Çalışma Araçları",
         href: "/panel/calisma/notlar",
         keywords: "notlarım konu özeti not ekle",
-        icon: NotePencil,
+        icon: NotebookPen,
       },
       {
         id: "duel-rank",
         title: "Düello Sıralaması",
-        subtitle: "Lig ve puan tablosu",
         group: "Düello",
         href: "/duello/siralama",
         keywords: "düello sıralama lig liderlik",
@@ -176,7 +165,6 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
       {
         id: "duel-rewards",
         title: "Düello Ödülleri",
-        subtitle: "Kazanılan düello kredi ödülleri",
         group: "Düello",
         href: "/duello/oduller",
         keywords: "düello ödüller kredi",
@@ -185,16 +173,14 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
       {
         id: "acc-profile",
         title: "Profil",
-        subtitle: "Hesap bilgileri ve çalışma hedefleri",
         group: "Hesap",
         href: "/panel/profil",
         keywords: "profil hesap hedef sınav",
-        icon: UserCircle,
+        icon: User,
       },
       {
         id: "acc-market",
         title: "Kredi ve Market",
-        subtitle: "Kredi paketleri ve bakiye yönetimi",
         group: "Hesap",
         href: "/panel/market",
         keywords: "kredi market bakiye satın al",
@@ -203,7 +189,6 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
       {
         id: "acc-premium",
         title: "Premium Üyelik",
-        subtitle: "Premium planlar ve üyelik avantajları",
         group: "Hesap",
         href: "/panel/premium",
         keywords: "premium üyelik abonelik",
@@ -212,11 +197,10 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
       {
         id: "acc-settings",
         title: "Ayarlar",
-        subtitle: "Tema, şifre ve hesap güvenliği",
         group: "Hesap",
         href: "/panel/ayarlar",
         keywords: "ayarlar tema karanlık mod şifre çıkış",
-        icon: GearSix,
+        icon: Settings,
       },
     ];
 
@@ -225,11 +209,10 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
       base.push({
         id: `branch-${branch.slug}`,
         title: branch.name,
-        subtitle: `${selectedExam} rehberli konu akışı`,
         group: `${selectedExam} Dersleri`,
         href: `/panel/konu-ogren/${branch.slug}`,
         keywords: `${branch.name} ${branch.slug} ders konu testi`,
-        icon: BookOpenText,
+        icon: BookOpen,
       });
     }
 
@@ -237,7 +220,6 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
       base.push({
         id: "admin-root",
         title: "Yönetici Paneli",
-        subtitle: "Soru, deneme ve kullanıcı yönetimi",
         group: "Yönetim",
         href: "/admin",
         keywords: "admin yönetici paneli",
@@ -254,7 +236,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
 
     return entries.filter((entry) => {
       const haystack =
-        `${entry.title} ${entry.subtitle} ${entry.group} ${entry.keywords}`.toLocaleLowerCase(
+        `${entry.title} ${entry.group} ${entry.keywords}`.toLocaleLowerCase(
           "tr-TR"
         );
       return haystack.includes(clean);
@@ -294,9 +276,9 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         </h2>
 
         <div className="flex items-center gap-3 border-b border-[var(--ts-border)] px-4 py-3">
-          <MagnifyingGlass
-            size={20}
-            weight="regular"
+          <Search
+            size={18}
+            strokeWidth={1.5}
             className="shrink-0 text-slate-500 dark:text-slate-400"
             aria-hidden="true"
           />
@@ -320,7 +302,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
             aria-label="Aramayı kapat"
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-900/[0.04] hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
           >
-            <X size={18} weight="regular" />
+            <X size={18} strokeWidth={1.5} />
           </button>
         </div>
 
@@ -343,9 +325,9 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
                       <div className="flex min-w-0 items-center gap-3">
                         <span
                           aria-hidden="true"
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-slate-600 dark:text-slate-300"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-slate-500 dark:text-slate-400"
                         >
-                          <Icon size={20} weight="regular" />
+                          <Icon size={18} strokeWidth={1.5} />
                         </span>
                         <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
                           {item.title}
@@ -358,7 +340,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
                         </span>
                         <ArrowRight
                           size={16}
-                          weight="regular"
+                          strokeWidth={1.5}
                           className="shrink-0 text-slate-400 dark:text-slate-500"
                           aria-hidden="true"
                         />

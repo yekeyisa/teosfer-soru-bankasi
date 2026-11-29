@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useSyncExternalStore } from "react";
-import { Moon, Sun } from "@phosphor-icons/react";
+import { Moon, Sun } from "lucide-react";
 
 type Props = {
   className?: string;
@@ -74,8 +74,8 @@ export default function ThemeToggle({
 
   const baseStyles =
     variant === "sidebar"
-      ? "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-900/[0.04] hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)] dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
-      : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-slate-600 transition-colors hover:border-[var(--ts-border-strong)] hover:bg-slate-900/[0.04] hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)] dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white";
+      ? "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-900/[0.04] hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)] dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
+      : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-slate-500 transition-colors hover:border-[var(--ts-border-strong)] hover:bg-slate-900/[0.04] hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)] dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white";
 
   return (
     <button
@@ -89,9 +89,9 @@ export default function ThemeToggle({
       className={`${baseStyles} ${className}`.trim()}
     >
       {isDark ? (
-        <Sun size={20} weight="regular" aria-hidden="true" />
+        <Sun size={18} strokeWidth={1.5} aria-hidden="true" />
       ) : (
-        <Moon size={20} weight="regular" aria-hidden="true" />
+        <Moon size={18} strokeWidth={1.5} aria-hidden="true" />
       )}
     </button>
   );

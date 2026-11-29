@@ -1,12 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  CaretDown,
-  Check,
-  CircleNotch,
-  GraduationCap,
-} from "@phosphor-icons/react";
+import { Check, ChevronDown, GraduationCap, Loader2 } from "lucide-react";
 
 import { useExam } from "@/app/context/ExamContext";
 import { VALID_EXAM_TYPES, type CanonicalExamType } from "@/lib/exam-type";
@@ -89,7 +84,7 @@ export default function ExamSelector({
             ? "min-h-10 w-full flex-col justify-center gap-0.5 rounded-lg px-1 py-1.5 text-center"
             : compact
               ? "min-h-10 w-full justify-center gap-1 rounded-lg px-2.5 text-xs font-bold"
-              : "min-h-11 w-full gap-2.5 rounded-lg px-2.5 py-2",
+              : "min-h-11 w-full gap-3 rounded-lg px-2.5 py-2",
           open
             ? "border-[var(--ts-border-strong)] bg-slate-900/[0.04] dark:bg-white/[0.06]"
             : "border-[var(--ts-border)] hover:border-[var(--ts-border-strong)] hover:bg-slate-900/[0.03] dark:hover:bg-white/[0.04]",
@@ -99,9 +94,9 @@ export default function ExamSelector({
         {!compact && !rail && (
           <span
             aria-hidden="true"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900/[0.05] text-slate-700 dark:bg-white/[0.07] dark:text-slate-200"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900/[0.05] text-slate-500 dark:bg-white/[0.07] dark:text-slate-400"
           >
-            <GraduationCap size={20} weight="duotone" />
+            <GraduationCap size={18} strokeWidth={1.5} />
           </span>
         )}
 
@@ -111,15 +106,15 @@ export default function ExamSelector({
               {selectedExam}
             </span>
             {savingExam ? (
-              <CircleNotch
-                size={12}
-                weight="regular"
+              <Loader2
+                size={13}
+                strokeWidth={1.5}
                 className="animate-spin text-slate-500 dark:text-slate-400"
               />
             ) : (
-              <CaretDown
-                size={12}
-                weight="regular"
+              <ChevronDown
+                size={13}
+                strokeWidth={1.5}
                 className={`text-slate-500 transition-transform dark:text-slate-400 ${open ? "rotate-180" : ""}`}
               />
             )}
@@ -140,7 +135,7 @@ export default function ExamSelector({
                 className={
                   compact
                     ? "leading-none"
-                    : "mt-1 block text-sm font-bold leading-none tracking-[-0.01em] text-slate-950 dark:text-white"
+                    : "mt-1 block text-sm font-bold leading-none tracking-[-0.01em] text-slate-900 dark:text-white"
                 }
               >
                 {selectedExam}
@@ -155,11 +150,11 @@ export default function ExamSelector({
               }
             >
               {savingExam ? (
-                <CircleNotch size={15} weight="regular" className="animate-spin" />
+                <Loader2 size={16} strokeWidth={1.5} className="animate-spin" />
               ) : (
-                <CaretDown
-                  size={15}
-                  weight="regular"
+                <ChevronDown
+                  size={16}
+                  strokeWidth={1.5}
                   className={`transition-transform ${open ? "rotate-180" : ""}`}
                 />
               )}
@@ -197,7 +192,7 @@ export default function ExamSelector({
                 className={[
                   "flex min-h-10 w-full items-center justify-between rounded-lg px-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]",
                   active
-                    ? "bg-slate-900/[0.06] font-bold text-slate-950 dark:bg-white/[0.08] dark:text-white"
+                    ? "bg-slate-900/[0.06] font-bold text-slate-900 dark:bg-white/[0.08] dark:text-white"
                     : "font-medium text-slate-600 hover:bg-slate-900/[0.04] hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white",
                 ].join(" ")}
               >
@@ -205,8 +200,8 @@ export default function ExamSelector({
                 {active && (
                   <Check
                     size={16}
-                    weight="bold"
-                    className="text-slate-950 dark:text-white"
+                    strokeWidth={1.5}
+                    className="text-slate-900 dark:text-white"
                     aria-hidden="true"
                   />
                 )}

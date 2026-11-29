@@ -1,13 +1,11 @@
-"use client";
-
 import {
-  BookOpenText,
-  ChartLineUp,
-  Exam,
-  Lightning,
-  SquaresFour,
-  type Icon as PhosphorIcon,
-} from "@phosphor-icons/react";
+  BookOpen,
+  FileText,
+  LayoutDashboard,
+  Swords,
+  TrendingUp,
+  type LucideIcon,
+} from "lucide-react";
 
 export type AppNavigationId =
   | "home"
@@ -20,29 +18,39 @@ export type AppNavigationItem = {
   id: AppNavigationId;
   label: string;
   href: string;
-  icon: PhosphorIcon;
+  icon: LucideIcon;
 };
 
 export const APP_NAVIGATION: readonly AppNavigationItem[] = [
-  { id: "home", label: "Ana Sayfa", href: "/panel", icon: SquaresFour },
+  {
+    id: "home",
+    label: "Ana Sayfa",
+    href: "/panel",
+    icon: LayoutDashboard,
+  },
   {
     id: "learn",
     label: "Konu Öğren",
     href: "/panel/konu-ogren",
-    icon: BookOpenText,
+    icon: BookOpen,
   },
   {
     id: "exams",
     label: "Denemeler",
     href: "/panel/denemeler",
-    icon: Exam,
+    icon: FileText,
   },
-  { id: "duel", label: "Canlı Düello", href: "/duello", icon: Lightning },
+  {
+    id: "duel",
+    label: "Canlı Düello",
+    href: "/duello",
+    icon: Swords,
+  },
   {
     id: "growth",
     label: "Gelişim",
     href: "/panel/gelisim",
-    icon: ChartLineUp,
+    icon: TrendingUp,
   },
 ] as const;
 
