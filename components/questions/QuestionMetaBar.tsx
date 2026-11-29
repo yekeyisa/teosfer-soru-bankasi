@@ -58,7 +58,7 @@ export default function QuestionMetaBar({
           className={[
             "shrink-0 bg-[var(--ts-surface-muted)] font-extrabold text-[var(--ts-brand-strong)]",
             compact
-              ? "rounded-lg px-2.5 py-1 text-[10px]"
+              ? "rounded-lg px-2.5 py-1 text-[11px]"
               : "rounded-xl px-3 py-1.5 text-xs",
           ].join(" ")}
         >

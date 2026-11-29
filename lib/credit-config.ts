@@ -16,8 +16,7 @@ export interface CreditPackage {
 export const CREDIT_CONFIG = {
   // 1. Deneme Başına 1 Yıllık Kilit Açma / Çözüm Kredi Ücretleri
   EXAM_PRICES: {
-    DKAB: 80,       // DKAB / AGS Karma Deneme Ücreti
-    AGS: 80,        // AGS Genel Deneme Ücreti
+    DKAB: 80,       // DKAB Genel Deneme Ücreti
     MBSTS: 100,     // MBSTS Karma Deneme Ücreti
     DHBT: 65,       // DHBT Karma Deneme Ücreti
     BRANS: 35,      // 25 Soruluk Branş Denemesi Ücreti

@@ -427,7 +427,7 @@ export default function MarketPage() {
 
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--ts-border)] bg-[var(--ts-brand-soft)] px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-[var(--ts-brand)]">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--ts-border)] bg-[var(--ts-brand-soft)] px-3 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-[var(--ts-brand)]">
               <WalletCards size={13} />
               Kredi Bakiyesi
             </div>
@@ -489,7 +489,7 @@ export default function MarketPage() {
 
       <section className="mt-7">
         <div className="mb-4">
-          <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[var(--ts-muted)]">
+          <p className="text-[11px] font-black uppercase tracking-[0.16em] text-[var(--ts-muted)]">
             Satın Alma
           </p>
           <h2 className="mt-1 text-lg font-black text-[var(--ts-text)]">
@@ -543,7 +543,7 @@ export default function MarketPage() {
                   }`}
                 >
                   {isPopular && (
-                    <span className="absolute -top-3 left-4 inline-flex items-center gap-1 rounded-full bg-[var(--ts-brand)] px-3 py-1 text-[9px] font-black uppercase tracking-wider text-white">
+                    <span className="absolute -top-3 left-4 inline-flex items-center gap-1 rounded-full bg-[var(--ts-brand)] px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white">
                       <Star size={11} fill="currentColor" />
                       Popüler
                     </span>
@@ -557,7 +557,7 @@ export default function MarketPage() {
                         </h3>
                         {pkg.badge &&
                           pkg.badge.trim().toLocaleLowerCase("tr-TR") !== "popüler" && (
-                          <span className="mt-2 inline-flex rounded-lg bg-[var(--ts-surface-soft)] px-2 py-1 text-[9px] font-bold text-[var(--ts-text-secondary)]">
+                          <span className="mt-2 inline-flex rounded-lg bg-[var(--ts-surface-soft)] px-2 py-1 text-[11px] font-bold text-[var(--ts-text-secondary)]">
                             {pkg.badge}
                           </span>
                         )}
@@ -576,7 +576,7 @@ export default function MarketPage() {
                       </div>
 
                       {premiumBonusCredits > 0 && (
-                        <p className="mt-1 text-[10px] font-bold text-[var(--ts-brand)]">
+                        <p className="mt-1 text-[11px] font-bold text-[var(--ts-brand)]">
                           {pkg.credits.toLocaleString("tr-TR")} + {premiumBonusCredits.toLocaleString("tr-TR")} Premium bonus
                         </p>
                       )}
@@ -686,7 +686,7 @@ export default function MarketPage() {
           >
             <div className="mb-4 flex items-start justify-between gap-4 px-1">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[var(--ts-brand)]">
+                <p className="text-[11px] font-black uppercase tracking-[0.16em] text-[var(--ts-brand)]">
                   Güvenli Web Ödemesi
                 </p>
                 <h2 id="web-payment-title" className="mt-1 text-xl font-black text-[var(--ts-text)]">

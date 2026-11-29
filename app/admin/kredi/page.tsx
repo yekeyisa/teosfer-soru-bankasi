@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/app/context/AuthContext";
+import { useAppFeedback } from "@/components/ui/AppFeedbackProvider";
 import { supabase } from "@/lib/supabaseClient";
 
 type AdminCreditUser = {
@@ -26,6 +27,7 @@ type AdjustmentResponse = {
 export default function AdminCreditPage() {
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
+  const { confirm } = useAppFeedback();
   const [query, setQuery] = useState("");
   const [users, setUsers] = useState<AdminCreditUser[]>([]);
   const [selectedUser, setSelectedUser] = useState<AdminCreditUser | null>(null);
@@ -119,11 +121,14 @@ export default function AdminCreditPage() {
         ? `\n\nBu kullanıcının ${outstandingRefundCredits} kredi açık iade borcu var. Mevcut kayda göre bu işlemin en fazla ${potentialRefundOffset} kredisi iade borcuna mahsup edilebilir. Kesin mahsup işlem sırasında belirlenir.`
         : "";
 
-    if (
-      !window.confirm(
-        `${selectedUser.email ?? selectedUser.id} kullanıcısının ${confirmationAction} istiyor musunuz?${refundWarning}`
-      )
-    ) {
+    const confirmed = await confirm({
+      title: "Kredi İşlemini Onayla",
+      description: `${selectedUser.email ?? selectedUser.id} kullanıcısının ${confirmationAction} istiyor musunuz?${refundWarning}`,
+      confirmLabel: "İşlemi Uygula",
+      cancelLabel: "Vazgeç",
+      tone: parsedAmount < 0 ? "danger" : "primary",
+    });
+    if (!confirmed) {
       return;
     }
     setSaving(true);

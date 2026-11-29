@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/app/context/AuthContext";
+import { useAppFeedback } from "@/components/ui/AppFeedbackProvider";
 import { supabase } from "@/lib/supabaseClient";
 
 type User = { id: string; email: string | null; full_name: string | null; is_premium: boolean };
@@ -11,6 +12,7 @@ type Grant = { success: boolean; plan_id: string; ends_at: string; credits_added
 export default function AdminPremiumPage() {
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
+  const { confirm } = useAppFeedback();
   const [query, setQuery] = useState("");
   const [users, setUsers] = useState<User[]>([]);
   const [selected, setSelected] = useState<User | null>(null);
@@ -56,7 +58,14 @@ export default function AdminPremiumPage() {
       setErrorMessage("Gerekçe 3–300 karakter olmalı."); return;
     }
     const plan = planId === "premium_annual" ? "12 ay" : "1 ay";
-    if (!window.confirm(`${selected.email ?? selected.id} için ${plan} premium ve aylık bonus kredi tanımlansın mı?`)) return;
+    const confirmed = await confirm({
+      title: "Premium Üyelik Tanımla",
+      description: `${selected.email ?? selected.id} için ${plan} premium ve aylık bonus kredi tanımlansın mı?`,
+      confirmLabel: "Tanımla",
+      cancelLabel: "Vazgeç",
+      tone: "primary",
+    });
+    if (!confirmed) return;
     setBusy(true); setErrorMessage(""); setMessage("");
     try {
       const response = await fetch("/api/admin/premium", {

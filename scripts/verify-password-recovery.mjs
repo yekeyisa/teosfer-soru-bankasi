@@ -12,6 +12,10 @@ const pass = (condition, message) => {
 const signIn = read("app/(auth)/sign-in/page.tsx");
 const reset = read("app/(auth)/reset-password/page.tsx");
 const update = read("app/(auth)/update-password/page.tsx");
+const passwordPolicy = fs.existsSync(path.join(root, "lib/password-policy.ts"))
+  ? read("lib/password-policy.ts")
+  : "";
+const updateWithPolicy = `${update}\n${passwordPolicy}`;
 const recovery = read("app/auth/recovery/route.ts");
 const settings = read("app/panel/ayarlar/page.tsx");
 
@@ -30,8 +34,9 @@ pass(!recovery.includes("SUPABASE_SERVICE_ROLE_KEY"), "Recovery callback service
 pass(recovery.includes('Cache-Control", "private, no-store"'), "Recovery callback cache fail-closed değil");
 
 pass(update.includes("supabase.auth.getUser()"), "Yeni şifre sayfası recovery session doğrulamıyor");
-pass(update.includes("password.length >= 10"), "Yeni şifre sayfası minimum 10 karakter doğrulamıyor");
-pass(update.includes("/[^A-Za-z0-9]/.test(password)"), "Yeni şifre sayfası sembol gereksinimini doğrulamıyor");
+pass(update.includes("getPasswordValidationMessage"), "Yeni şifre sayfası parola doğrulama yardımcısını çağırmıyor");
+pass(/password\.length\s*>=\s*(?:10|PASSWORD_MIN_LENGTH)/.test(updateWithPolicy), "Yeni şifre sayfası minimum 10 karakter doğrulamıyor");
+pass(updateWithPolicy.includes("/[^A-Za-z0-9]/.test(password)"), "Yeni şifre sayfası sembol gereksinimini doğrulamıyor");
 pass(update.includes("newPassword !== confirmPassword"), "Yeni şifre doğrulama eşleşmesi yok");
 pass(update.includes("supabase.auth.updateUser"), "Yeni şifre sayfası updateUser çağırmıyor");
 pass(/signOut\s*\(\s*\{\s*scope\s*:\s*["']local["']\s*,?\s*\}\s*\)/.test(update), "Recovery session başarı sonrası yerel olarak kapatılmıyor");

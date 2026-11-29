@@ -51,7 +51,7 @@ export function TeosferMark({
           width,
           height: size,
         }}
-        className="block shrink-0 object-contain"
+        className="block shrink-0 object-contain dark:brightness-0 dark:invert"
       />
     </span>
   );
@@ -93,7 +93,7 @@ export default function TeosferLogo({
           width,
           height: wordmarkSize,
         }}
-        className="block shrink-0 object-contain"
+        className="block shrink-0 object-contain dark:brightness-0 dark:invert"
       />
     </span>
   );

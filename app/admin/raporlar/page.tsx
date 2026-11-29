@@ -14,6 +14,7 @@ import {
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/app/context/AuthContext";
+import { useAppFeedback } from "@/components/ui/AppFeedbackProvider";
 
 interface ReportRow {
   id: string;
@@ -39,6 +40,7 @@ type FilterTab = "pending" | "resolved" | "rejected" | "all";
 export default function AdminReportsPage() {
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
+  const { toast } = useAppFeedback();
 
   const [reports, setReports] = useState<ReportRow[]>([]);
   const [loadingReports, setLoadingReports] = useState(true);
@@ -86,7 +88,10 @@ export default function AdminReportsPage() {
       );
     } catch (errValue: unknown) {
       const err = getErrorDetails(errValue);
-      alert("Güncelleme hatası: " + err.message);
+      toast({
+        message: "Güncelleme hatası: " + err.message,
+        variant: "error",
+      });
     } finally {
       setUpdatingId(null);
     }
@@ -136,7 +141,7 @@ export default function AdminReportsPage() {
               {t.label}
               {typeof t.count === "number" && (
                 <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${
+                  className={`text-[11px] px-1.5 py-0.5 rounded-full font-mono ${
                     tab === t.id ? "bg-slate-950/20" : "bg-slate-800"
                   }`}
                 >
@@ -160,7 +165,7 @@ export default function AdminReportsPage() {
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-md border flex items-center gap-1 uppercase ${
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded-md border flex items-center gap-1 uppercase ${
                         status === "pending"
                           ? "bg-[#C1A15D]/10 text-[#C1A15D] border-[#C1A15D]/20"
                           : status === "resolved"
@@ -173,17 +178,17 @@ export default function AdminReportsPage() {
                       {status === "rejected" && <XCircle size={11} />}
                       {status === "pending" ? "Bekliyor" : status === "resolved" ? "Çözüldü" : "Reddedildi"}
                     </span>
-                    <span className="text-[10px] text-slate-500">
+                    <span className="text-[11px] text-slate-500">
                       {new Date(r.created_at).toLocaleString("tr-TR")}
                     </span>
                   </div>
-                  <span className="text-[10px] text-slate-500">
+                  <span className="text-[11px] text-slate-500">
                     Bildiren: {r.profiles?.email || "bilinmiyor"}
                   </span>
                 </div>
 
                 <div className="bg-slate-950/40 border border-white/5 rounded-xl p-3">
-                  <p className="text-[10px] text-slate-500 mb-1 uppercase font-bold">
+                  <p className="text-[11px] text-slate-500 mb-1 uppercase font-bold">
                     {r.questions?.subject || r.questions?.category || "Kategori bilinmiyor"}
                   </p>
                   <p className="text-xs text-slate-200">

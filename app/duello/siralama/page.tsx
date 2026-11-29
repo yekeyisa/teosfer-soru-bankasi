@@ -94,7 +94,7 @@ function SummaryMetric({
           {icon}
         </span>
 
-        <span className="truncate text-[8px] font-bold uppercase tracking-[0.12em] text-[var(--ts-text-secondary)]">
+        <span className="truncate text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--ts-text-secondary)]">
           {label}
         </span>
       </div>
@@ -109,7 +109,7 @@ function SummaryMetric({
       </span>
 
       {helper ? (
-        <span className="mt-1 block w-full truncate text-center text-[8px] font-semibold leading-3.5 text-[var(--ts-text-secondary)]">
+        <span className="mt-1 block w-full truncate text-center text-[11px] font-semibold leading-3.5 text-[var(--ts-text-secondary)]">
           {helper}
         </span>
       ) : null}
@@ -307,11 +307,9 @@ export default function DuelloSiralamaPage() {
       : leaderboard.slice(0, 7);
 
   return (
-    <div className="min-h-full bg-transparent text-[var(--ts-text)]">
-      <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-7">
-        {/* Mobil bağlam başlığı.
-            Masaüstünde başlık PanelHeader tarafından gösterilir. */}
-        <div className="flex items-center justify-between gap-3 md:hidden">
+    <div className="mx-auto w-full max-w-4xl pb-4 text-[var(--ts-text)]">
+      <div>
+        <div className="flex items-center justify-between gap-3">
           <Link
             href="/duello"
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] text-[var(--ts-text-secondary)] shadow-[0_2px_8px_-5px_rgba(15,23,42,0.18)] transition-colors hover:border-[#2EA9E4]/35 hover:text-[#0E467C]"
@@ -324,7 +322,7 @@ export default function DuelloSiralamaPage() {
           </Link>
 
           <div className="min-w-0 flex-1">
-            <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-[#168BC7]">
+            <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#168BC7]">
               Düello
             </span>
 
@@ -343,11 +341,11 @@ export default function DuelloSiralamaPage() {
         {/* KULLANICI ÖZETİ */}
         {!loading &&
           currentUser && (
-            <section className="mt-4 overflow-hidden rounded-[18px] border border-[#E2E8F0] bg-white shadow-[0_8px_24px_-22px_rgba(15,23,42,0.35)] dark:border-white/[0.07] dark:bg-[var(--ts-surface)] md:mt-0">
+            <section className="mt-4 overflow-hidden rounded-[18px] border border-[#E2E8F0] bg-white shadow-[0_8px_24px_-22px_rgba(15,23,42,0.35)] dark:border-white/[0.07] dark:bg-[var(--ts-surface)]">
               <div className="p-4 sm:p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#168BC7]">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#168BC7]">
                       Senin Konumun
                     </span>
 
@@ -362,14 +360,14 @@ export default function DuelloSiralamaPage() {
                         Düello performansın
                       </span>
 
-                      <span className="rounded-full border border-[#74D3D6]/35 bg-[#E8F7F8] px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider text-[#117C91] dark:bg-[#74D3D6]/10 dark:text-[#7DD8E1]">
+                      <span className="rounded-full border border-[#74D3D6]/35 bg-[#E8F7F8] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#117C91] dark:bg-[#74D3D6]/10 dark:text-[#7DD8E1]">
                         {currentLeague.name} Ligi
                       </span>
                     </div>
                   </div>
 
                   <div className="shrink-0 rounded-[14px] border border-[#D7E7F3] bg-[#F4F9FC] px-3.5 py-2.5 text-center dark:border-[#2EA9E4]/15 dark:bg-[#2EA9E4]/[0.05]">
-                    <span className="block text-[8px] font-bold uppercase tracking-wider text-[var(--ts-text-secondary)]">
+                    <span className="block text-[11px] font-bold uppercase tracking-wider text-[var(--ts-text-secondary)]">
                       Sıra
                     </span>
 
@@ -446,7 +444,7 @@ export default function DuelloSiralamaPage() {
         <section className="mt-4 overflow-hidden rounded-[18px] border border-[#E2E8F0] bg-white shadow-[0_8px_24px_-22px_rgba(15,23,42,0.35)] dark:border-white/[0.07] dark:bg-[var(--ts-surface)]">
           <div className="flex items-center justify-between border-b border-[#E8EDF3] px-4 py-4 sm:px-5">
             <div>
-              <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-[var(--ts-text-secondary)]">
+              <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--ts-text-secondary)]">
                 Canlı Sıralama
               </span>
 
@@ -539,13 +537,13 @@ export default function DuelloSiralamaPage() {
                           </span>
 
                           {isCurrent && (
-                            <span className="shrink-0 rounded-md bg-[#0E467C] px-1.5 py-0.5 text-[8px] font-bold text-white">
+                            <span className="shrink-0 rounded-md bg-[#0E467C] px-1.5 py-0.5 text-[11px] font-bold text-white">
                               SEN
                             </span>
                           )}
                         </div>
 
-                        <div className="mt-1 flex items-center gap-1.5 text-[9px] font-medium text-[var(--ts-text-secondary)]">
+                        <div className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-[var(--ts-text-secondary)]">
                           <span>
                             {
                               row.duel_wins
@@ -584,7 +582,7 @@ export default function DuelloSiralamaPage() {
                           }
                         </span>
 
-                        <span className="mt-1 block text-[8px] font-bold uppercase tracking-[0.08em] text-[var(--ts-text-secondary)]">
+                        <span className="mt-1 block text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--ts-text-secondary)]">
                           Rating
                         </span>
                       </div>

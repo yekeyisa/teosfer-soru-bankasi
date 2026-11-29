@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, {
   useEffect,
@@ -10,6 +10,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
+import { useExam } from "@/app/context/ExamContext";
 import { TeosferReviewIcon } from "@/components/icons/TeosferIcons";
 import { supabase } from "@/lib/supabaseClient";
 import { withQuestionSubjects } from "@/lib/question-subjects";
@@ -119,6 +120,7 @@ export default function HataReviewCard() {
     profile,
     loading: authLoading,
   } = useAuth();
+  const { selectedExam, examReady } = useExam();
 
   const [loading, setLoading] =
     useState(true);
@@ -147,12 +149,7 @@ export default function HataReviewCard() {
         return;
       }
 
-      /*
-       * AuthContext can finish auth loading
-       * before the profile fetch completes.
-       * Do not fall back to another exam.
-       */
-      if (!profile) {
+      if (!profile || !examReady) {
         if (!cancelled) {
           setLoading(true);
         }
@@ -160,10 +157,7 @@ export default function HataReviewCard() {
         return;
       }
 
-      const examType =
-        normalizeExamType(
-          profile.exam_type
-        );
+      const examType = normalizeExamType(selectedExam);
 
       if (!examType) {
         if (!cancelled) {
@@ -300,8 +294,10 @@ export default function HataReviewCard() {
     };
   }, [
     authLoading,
-    user,
+    examReady,
     profile,
+    selectedExam,
+    user,
   ]);
 
   const isLoading =
@@ -320,13 +316,13 @@ export default function HataReviewCard() {
 
   return (
     <Link
-      href="/panel/calisma/yanlis-havuzu"
+      href="/panel/calisma/hata-defteri?sekme=tekrar"
       aria-label={ariaLabel}
       className="group flex min-h-[64px] items-center gap-3 rounded-[16px] border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3.5 py-2.5 shadow-[0_8px_24px_-22px_rgba(15,23,42,0.28)] transition-colors hover:bg-[var(--ts-surface-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-teal)]/30"
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E7F7F6] text-[#159A9C] dark:bg-[#159A9C]/15 dark:text-[#52C2C0]">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-[var(--ts-text)]">
         <TeosferReviewIcon
-          size={21}
+          size={20}
         />
       </div>
 

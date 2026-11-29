@@ -1,9 +1,14 @@
-export const EXAM_TYPES = ["DKAB", "DHBT", "MBSTS"] as const;
-export type ExamType = (typeof EXAM_TYPES)[number];
+import {
+  normalizeCanonicalExam,
+  VALID_EXAM_TYPES,
+  type CanonicalExamType,
+} from "@/lib/exam-type";
+
+export const EXAM_TYPES = VALID_EXAM_TYPES;
+export type ExamType = CanonicalExamType;
 
 export function normalizeExam(value: unknown): ExamType | null {
-  const exam = typeof value === "string" ? value.trim().toUpperCase() : "";
-  return EXAM_TYPES.includes(exam as ExamType) ? (exam as ExamType) : null;
+  return normalizeCanonicalExam(value);
 }
 
 // Display mapping from the current product architecture. Existing subject IDs/slugs stay intact.

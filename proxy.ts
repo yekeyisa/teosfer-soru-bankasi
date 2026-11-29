@@ -11,6 +11,42 @@ function protectedRouteUnavailable() {
   });
 }
 
+function sanitizeInternalRedirect(raw: string | null | undefined): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (
+    !trimmed ||
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.includes("\\") ||
+    /[\u0000-\u001F\u007F]/.test(trimmed)
+  ) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(trimmed, "https://teosfer.local");
+    if (parsed.origin !== "https://teosfer.local") {
+      return null;
+    }
+
+    const path = parsed.pathname;
+    if (
+      path === "/sign-in" ||
+      path === "/sign-up" ||
+      path === "/reset-password" ||
+      path === "/update-password" ||
+      path.startsWith("/auth/")
+    ) {
+      return null;
+    }
+
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return null;
+  }
+}
+
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({
     request: {
@@ -33,7 +69,9 @@ export async function proxy(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
   const isProtectedRoute =
-    pathname.startsWith("/panel") || pathname.startsWith("/admin");
+    pathname.startsWith("/panel") ||
+    pathname.startsWith("/duello") ||
+    pathname.startsWith("/admin");
   const production = process.env.NODE_ENV === "production";
 
   const supabaseUrl =
@@ -111,19 +149,23 @@ export async function proxy(request: NextRequest) {
         : null;
 
     // ==================================================
-    // PANEL OTURUM KONTROLÜ
+    // PANEL VE DÜELLO OTURUM KONTROLÜ
     // ==================================================
 
-    if (pathname.startsWith("/panel")) {
+    if (
+      pathname.startsWith("/panel") ||
+      pathname.startsWith("/duello")
+    ) {
       if (!userId) {
         const redirectUrl =
           request.nextUrl.clone();
 
+        const requestedTarget = `${pathname}${request.nextUrl.search}`;
         redirectUrl.pathname = "/sign-in";
-
+        redirectUrl.search = "";
         redirectUrl.searchParams.set(
           "redirectedFrom",
-          pathname
+          requestedTarget
         );
 
         return finishResponse(NextResponse.redirect(redirectUrl));
@@ -139,11 +181,12 @@ export async function proxy(request: NextRequest) {
         const redirectUrl =
           request.nextUrl.clone();
 
+        const requestedTarget = `${pathname}${request.nextUrl.search}`;
         redirectUrl.pathname = "/sign-in";
-
+        redirectUrl.search = "";
         redirectUrl.searchParams.set(
           "redirectedFrom",
-          pathname
+          requestedTarget
         );
 
         return finishResponse(NextResponse.redirect(redirectUrl));
@@ -211,12 +254,17 @@ export async function proxy(request: NextRequest) {
       (pathname === "/sign-in" ||
         pathname === "/sign-up")
     ) {
-      const redirectUrl =
-        request.nextUrl.clone();
+      const safeTarget = sanitizeInternalRedirect(
+        request.nextUrl.searchParams.get("redirectedFrom")
+      );
+      const nonAdminSafeTarget =
+        safeTarget && !safeTarget.startsWith("/admin")
+          ? safeTarget
+          : "/panel";
 
-      redirectUrl.pathname = "/panel";
-
-      return finishResponse(NextResponse.redirect(redirectUrl));
+      return finishResponse(
+        NextResponse.redirect(new URL(nonAdminSafeTarget, request.nextUrl.origin))
+      );
     }
   } catch (error) {
     console.error(
@@ -236,8 +284,11 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/panel",
     "/panel/:path*",
+    "/admin",
     "/admin/:path*",
+    "/duello",
     "/duello/:path*",
     "/sign-in",
     "/sign-up",

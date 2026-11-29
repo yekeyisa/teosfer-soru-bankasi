@@ -1,661 +1,432 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import {
-  ArrowLeft,
-  BookOpen,
-  ChevronRight,
-  Loader2,
-} from "lucide-react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, CircleAlert } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
-import { useCatalogSnapshot } from "@/lib/useCatalogSnapshot";
+import { useExam } from "@/app/context/ExamContext";
+import CatalogTestAccordionList from "@/components/catalog/CatalogTestAccordionList";
+import { useAppFeedback } from "@/components/ui/AppFeedbackProvider";
+import type {
+  CatalogCategory,
+  CatalogTest,
+} from "@/lib/catalogSnapshotQuery";
+import { examBranchName } from "@/lib/exams";
+import { startExamTestSession } from "@/lib/startExamTestSession";
 import { useCatalogAccessRefresh } from "@/lib/useCatalogAccessRefresh";
-import { examBranches } from "@/lib/exams";
+import { useCatalogSnapshot } from "@/lib/useCatalogSnapshot";
 
-type ExamType = "DKAB" | "DHBT" | "MBSTS";
-
-type Branch = {
-  slug: string;
-  name: string;
-  description: string;
-};
-
-
-type TestCategory = {
-  id: string;
-  name: string;
-  slug: string;
-  scope: "branch_test";
-  exam_type: string | null;
-  parent_category_id: string | null;
-  is_active: boolean;
-  sort_order: number;
-  selection_mode:
-    | "difficulty"
-    | "mixed"
-    | "tags"
-    | "difficulty_and_tags";
-  difficulty: string | null;
-  required_tags: string[] | null;
-  easy_percentage: number | null;
-  medium_percentage: number | null;
-  hard_percentage: number | null;
-};
-
-
-const BRANCHES: Branch[] = [
-  {
-    slug: "kuran-bilgisi",
-    name: "Kur'an Bilgisi & Tecvid",
-    description: "Kur'an bilgisi, tecvid ve temel Kur'an ilimleri.",
-  },
-  {
-    slug: "tefsir",
-    name: "Tefsir & Kur'an İlimleri",
-    description: "Tefsir bilgisi, usulü ve Kur'an ilimleri.",
-  },
-  {
-    slug: "hadis",
-    name: "Hadis & Usulü",
-    description: "Hadis bilgisi, kavramları ve hadis usulü.",
-  },
-  {
-    slug: "fikih-ilmihal",
-    name: "Fıkıh / İslam Hukuku",
-    description: "Fıkıh, İslam hukuku, ibadetler ve günlük dinî hayat.",
-  },
-  {
-    slug: "islam-ibadet-esaslari",
-    name: "İslam İbadet Esasları",
-    description: "İbadet esasları ve temel uygulamalar.",
-  },
-  {
-    slug: "kelam-akaid",
-    name: "Akaid / Kelam",
-    description: "İnanç esasları, akaid ve kelam konuları.",
-  },
-  {
-    slug: "islam-inanc-esaslari",
-    name: "İslam İnanç Esasları",
-    description: "İman ve inanç esaslarına ilişkin konular.",
-  },
-  {
-    slug: "islam-ahlaki",
-    name: "İslam Ahlakı",
-    description: "Ahlak ilkeleri ve dinî yaşantı.",
-  },
-  {
-    slug: "mezhepler-tarihi",
-    name: "Mezhepler Tarihi",
-    description: "İslam mezhepleri ve tarihî gelişimleri.",
-  },
-  {
-    slug: "siyer",
-    name: "Siyer",
-    description: "Hz. Muhammed'in hayatı ve siyer bilgisi.",
-  },
-  {
-    slug: "islam-tarihi",
-    name: "İslam Tarihi",
-    description: "İslam tarihi, medeniyet ve önemli dönemler.",
-  },
-  {
-    slug: "dinler-tarihi",
-    name: "Dinler Tarihi",
-    description: "Dinler, inanç sistemleri ve tarihî gelişimleri.",
-  },
-  {
-    slug: "din-felsefesi",
-    name: "Din Felsefesi",
-    description: "Din felsefesinin temel problemleri ve yaklaşımları.",
-  },
-  {
-    slug: "islam-felsefesi",
-    name: "İslam Felsefesi",
-    description: "İslam düşüncesi ve temel felsefî yaklaşımlar.",
-  },
-  {
-    slug: "din-sosyolojisi",
-    name: "Din Sosyolojisi",
-    description: "Din, toplum ve sosyal yapı ilişkileri.",
-  },
-  {
-    slug: "din-psikolojisi",
-    name: "Din Psikolojisi",
-    description: "Dinî yaşantı, davranış ve psikolojik süreçler.",
-  },
-  {
-    slug: "din-egitimi",
-    name: "Din Eğitimi",
-    description: "Din eğitimi ve temel eğitim yaklaşımları.",
-  },
-  {
-    slug: "dini-hitabet",
-    name: "Dini Hitabet",
-    description: "Hitabet, iletişim ve dinî anlatım becerileri.",
-  },
-];
-
-function normalizeSelectedExam(
-  value: string | null | undefined
-): ExamType | null {
-  const normalized = String(value ?? "")
-    .trim()
-    .toUpperCase();
-
-  if (
-    normalized === "DKAB" ||
-    normalized === "DHBT" ||
-    normalized === "MBSTS"
-  ) {
-    return normalized;
-  }
-
-  return null;
-}
-
-function examDisplayName(examType: ExamType) {
-  return examType === "DKAB" ? "DKAB ÖABT" : examType;
-}
-
-const ICON_TONES = {
-  blue: "bg-[#E8F1FF] text-[#1765C1] dark:bg-[#19395B] dark:text-[#8CC5FF]",
-  teal: "bg-[#E4F6F3] text-[#087E80] dark:bg-[#123A43] dark:text-[#64D4D0]",
-  amber: "bg-[#FFF2DD] text-[#A66516] dark:bg-[#3C3023] dark:text-[#F3C179]",
-  violet: "bg-[#F0ECFF] text-[#7051B2] dark:bg-[#302B4B] dark:text-[#B9ACFF]",
-} as const;
-
-type IconTone = keyof typeof ICON_TONES;
-
-const CATEGORY_TONES: Record<string, IconTone> = {
-  "dinler-tarihine-giris-ve-temel-kavramlar": "blue",
-  "yahudilik": "amber",
-  "hristiyanlik": "teal",
-  "hint-dinleri": "violet",
-  "cin-ve-japon-dinleri": "teal",
-  "iran-kokenli-dinler": "amber",
-  "sabiilik": "blue",
-  "geleneksel-yerli-dinler": "violet",
-  "yeni-dini-hareketler": "blue",
-};
-
-function categoryTone(slug: string): IconTone {
-  return CATEGORY_TONES[slug] ?? "blue";
-}
-
-
-
-function CategorySymbol({ slug }: { slug: string }) {
-  const svgClass = "h-5 w-5";
-
-  switch (slug) {
-    case "dinler-tarihine-giris-ve-temel-kavramlar":
-      return (
-        <BookOpen
-          size={20}
-          strokeWidth={1.8}
-          aria-hidden="true"
-        />
-      );
-
-    case "yahudilik":
-      return (
-        <svg
-          viewBox="0 0 24 24"
-          className={svgClass}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.55"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 3.5 20 17.5H4L12 3.5Z" />
-          <path d="M12 20.5 4 6.5h16L12 20.5Z" />
-        </svg>
-      );
-
-    case "hristiyanlik":
-      return (
-        <svg
-          viewBox="0 0 24 24"
-          className={svgClass}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <path d="M12 3v18" />
-          <path d="M7.5 8h9" />
-        </svg>
-      );
-
-    case "hint-dinleri":
-      return (
-        <svg
-          viewBox="0 0 24 24"
-          className={svgClass}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.45"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 19c-3.8-1.8-5.7-4.4-5.7-7.1 2.6.1 4.6 1.1 5.7 3.1" />
-          <path d="M12 19c3.8-1.8 5.7-4.4 5.7-7.1-2.6.1-4.6 1.1-5.7 3.1" />
-          <path d="M12 19c-1.9-3.1-1.9-6.6 0-10 1.9 3.4 1.9 6.9 0 10Z" />
-          <path d="M5 19h14" />
-        </svg>
-      );
-
-    case "cin-ve-japon-dinleri":
-      return (
-        <svg
-          viewBox="0 0 24 24"
-          className={svgClass}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.45"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="9" cy="12" r="5.2" />
-          <path d="M9 6.8c2 1 2 3.2 0 4.2s-2 3.2 0 6.2" />
-          <circle cx="9" cy="9" r=".65" fill="currentColor" stroke="none" />
-          <circle cx="9" cy="15" r=".65" fill="currentColor" stroke="none" />
-          <path d="M16.2 7.5h5" />
-          <path d="M17 9h3.4" />
-          <path d="M17.5 9v8.5" />
-          <path d="M19.9 9v8.5" />
-        </svg>
-      );
-
-    case "iran-kokenli-dinler":
-      return (
-        <svg
-          viewBox="0 0 24 24"
-          className={svgClass}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.55"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12.2 3.5c1 3-1.8 4.6-.4 7 1.1-1 1.8-2.1 2-3.4 2.6 2.1 4 4.6 3.3 7.5-.6 2.8-2.7 5-5.6 5.4-3.8.5-7-2.3-7-6 0-2.8 1.7-5.4 4.8-7.5-.2 2 .4 3.5 1.5 4.5.1-2.2.4-4.6 1.4-7.5Z" />
-        </svg>
-      );
-
-    case "sabiilik":
-      return (
-        <svg
-          viewBox="0 0 24 24"
-          className={svgClass}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 2.5v19" />
-          <path d="M5.5 7h13" />
-
-          <path d="M6.8 7.2c1.5 1.6 3.2 2.4 5.2 2.4s3.7-.8 5.2-2.4" />
-          <path d="M7.3 7.4v4.5c1.4.9 3 1.3 4.7 1.3s3.3-.4 4.7-1.3V7.4" />
-
-          <path d="M7 6 6.2 4.7" />
-          <path d="M8.7 5.9 8.1 4.2" />
-          <path d="M10.5 5.8 10.1 3.9" />
-          <path d="M13.5 5.8 13.9 3.9" />
-          <path d="M15.3 5.9 15.9 4.2" />
-          <path d="M17 6 17.8 4.7" />
-        </svg>
-      );
-
-    case "geleneksel-yerli-dinler":
-      return (
-        <svg
-          viewBox="0 0 24 24"
-          className={svgClass}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="9" r="3" />
-          <path d="M12 2.5v2" />
-          <path d="M5.5 5.5 7 7" />
-          <path d="m17 7 1.5-1.5" />
-          <path d="M3.5 12h2" />
-          <path d="M18.5 12h2" />
-          <path d="M7 20c.8-3.1 2.5-5 5-5s4.2 1.9 5 5" />
-          <path d="M4 21h16" />
-        </svg>
-      );
-
-    case "yeni-dini-hareketler":
-      return (
-        <svg
-          viewBox="0 0 24 24"
-          className={svgClass}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.45"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="2.2" />
-          <ellipse cx="12" cy="12" rx="8.5" ry="3.6" />
-          <ellipse
-            cx="12"
-            cy="12"
-            rx="8.5"
-            ry="3.6"
-            transform="rotate(60 12 12)"
-          />
-          <ellipse
-            cx="12"
-            cy="12"
-            rx="8.5"
-            ry="3.6"
-            transform="rotate(120 12 12)"
-          />
-        </svg>
-      );
-
-    default:
-      return (
-        <BookOpen
-          size={20}
-          strokeWidth={1.8}
-          aria-hidden="true"
-        />
-      );
-  }
-}
-
-export default function BranchTestsPage() {
+function BranchTestsDetailContent() {
   const params = useParams();
-  const { user, profile, loading: authLoading } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
-  const examType = useMemo<ExamType>(
-    () => normalizeSelectedExam(profile?.exam_type) ?? "DHBT",
-    [profile?.exam_type]
-  );
+  const { user, loading: authLoading, refreshProfile } = useAuth();
+  const { selectedExam, examReady } = useExam();
+  const { confirm, toast } = useAppFeedback();
 
-  const userId = user?.id;
-  const accessRevision = useCatalogAccessRefresh(userId);
-
-  const slug = useMemo(() => {
-    const value = params?.slug;
-
-    if (Array.isArray(value)) {
-      return value[0] || "";
+  const branchSlug = useMemo(() => {
+    const raw = params?.slug;
+    const str = Array.isArray(raw) ? raw[0] ?? "" : String(raw ?? "");
+    try {
+      return decodeURIComponent(str).trim();
+    } catch {
+      return str.trim();
     }
-
-    return typeof value === "string" ? value : "";
   }, [params]);
 
-  const branch = useMemo(
-    () => BRANCHES.find(
-      (item) => item.slug === slug &&
-        examBranches(examType).some((allowed) => allowed.slug === item.slug)
-    ),
-    [slug, examType]
-  );
+  const userId = user?.id;
+  const kategoriParam = searchParams.get("kategori")?.trim() ?? "";
+  const altParam = searchParams.get("alt")?.trim() ?? "";
+  const grupParam = searchParams.get("grup")?.trim() ?? "";
+
+  const selectedRootSlug = kategoriParam;
+  const selectedSubSlug = altParam;
+  const [startingTestId, setStartingTestId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/sign-in");
+    }
+  }, [authLoading, router, user]);
+
+  const activeExamLower = selectedExam.toLowerCase();
+  const accessRevision = useCatalogAccessRefresh(user?.id);
 
   const catalogQuery = useCatalogSnapshot({
-    userId,
+    userId: user?.id,
     scope: "branch_test",
-    examType,
-    subjectSlug: branch?.slug ?? null,
+    examType: activeExamLower,
+    subjectSlug: branchSlug,
     accessRevision,
-    enabled:
-      !authLoading &&
-      Boolean(branch),
+    enabled: !authLoading && examReady && Boolean(user?.id && branchSlug),
   });
 
-  const categories = useMemo(() =>
-    (catalogQuery.data?.categories ?? []) as TestCategory[],
-    [catalogQuery.data?.categories]);
+  const categories = useMemo<CatalogCategory[]>(
+    () => catalogQuery.data?.categories ?? [],
+    [catalogQuery.data?.categories]
+  );
 
+  const allTests = useMemo<CatalogTest[]>(
+    () => catalogQuery.data?.tests ?? [],
+    [catalogQuery.data?.tests]
+  );
 
-  const loading =
-    !authLoading &&
-    Boolean(userId) &&
-    Boolean(branch) &&
-    catalogQuery.isPending;
-
-  const error =
-    catalogQuery.error instanceof Error
-      ? catalogQuery.error.message
-      : catalogQuery.error
-        ? "Branş testleri yüklenirken beklenmeyen bir hata oluştu."
-        : "";
-
-
-  const topLevelCategories = useMemo(
-    () =>
-      categories.filter(
-        (category) => !category.parent_category_id
-      ),
+  const rootCategories = useMemo(
+    () => categories.filter((cat) => !cat.parent_category_id),
     [categories]
   );
 
-  const childCategoriesByParent = useMemo(() => {
-    const map = new Map<string, TestCategory[]>();
+  const activeRootCategory = useMemo(() => {
+    if (!selectedRootSlug) return null;
+    return (
+      rootCategories.find(
+        (cat) =>
+          cat.slug === selectedRootSlug || String(cat.id) === selectedRootSlug
+      ) ?? null
+    );
+  }, [rootCategories, selectedRootSlug]);
 
-    for (const category of categories) {
-      if (!category.parent_category_id) {
-        continue;
-      }
+  const subCategories = useMemo(() => {
+    if (!activeRootCategory) return [];
+    return categories.filter(
+      (cat) => cat.parent_category_id === activeRootCategory.id
+    );
+  }, [activeRootCategory, categories]);
 
-      const current =
-        map.get(category.parent_category_id) ?? [];
+  const activeSubCategory = useMemo(() => {
+    if (!selectedSubSlug || selectedSubSlug === "grup") return null;
+    return (
+      subCategories.find(
+        (cat) =>
+          cat.slug === selectedSubSlug || String(cat.id) === selectedSubSlug
+      ) ?? null
+    );
+  }, [selectedSubSlug, subCategories]);
 
-      current.push(category);
-      map.set(category.parent_category_id, current);
+  const categoryLabelById = useMemo(() => {
+    const byId = new Map<string, CatalogCategory>();
+    for (const cat of categories) {
+      byId.set(cat.id, cat);
     }
-
-    for (const items of map.values()) {
-      items.sort(
-        (a, b) =>
-          a.sort_order - b.sort_order ||
-          a.name.localeCompare(b.name, "tr")
+    const labels = new Map<string, string>();
+    for (const cat of categories) {
+      const parent = cat.parent_category_id
+        ? byId.get(cat.parent_category_id)
+        : null;
+      labels.set(
+        cat.id,
+        parent ? `${parent.name} · ${cat.name}` : cat.name
       );
     }
-
-    return map;
+    return labels;
   }, [categories]);
 
-  function renderCategoryCard(
-    category: TestCategory
-  ): React.ReactNode {
-
-    const childCategories =
-      childCategoriesByParent.get(category.id) ?? [];
-
-
-    if (childCategories.length > 0) {
-      return (
-        <Link
-          key={category.id}
-          href={`/panel/brans-testleri/${slug}/${category.slug}`}
-          aria-label={`${category.name} alt kategorilerini a\u00e7`}
-          className="group flex min-h-[72px] w-full items-center gap-3 rounded-[16px] border border-slate-100/90 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 dark:border-white/[0.07] dark:bg-[var(--ts-surface)] dark:hover:bg-[var(--ts-surface-soft)]"
-        >
-          <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${ICON_TONES[categoryTone(category.slug)]}`}>
-            <CategorySymbol slug={category.slug} />
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
-              {category.name}
-            </h3>
-
-            <p className="mt-1 truncate text-[12px] leading-[1.35] text-[var(--ts-text-secondary)]">
-              {childCategories.length} alt kategori
-            </p>
-          </div>
-
-          <ChevronRight
-            size={18}
-            strokeWidth={1.9}
-            className="shrink-0 text-[#8090A3] transition-transform group-hover:translate-x-0.5 dark:text-slate-500"
-            aria-hidden="true"
-          />
-        </Link>
+  const filteredTests = useMemo(() => {
+    if (activeSubCategory) {
+      return allTests.filter((t) => t.category_id === activeSubCategory.id);
+    }
+    if (activeRootCategory) {
+      const allowedIds = new Set<string>([
+        activeRootCategory.id,
+        ...subCategories.map((sub) => sub.id),
+      ]);
+      return allTests.filter(
+        (t) => Boolean(t.category_id && allowedIds.has(t.category_id))
       );
     }
+    return allTests;
+  }, [activeRootCategory, activeSubCategory, allTests, subCategories]);
 
-    return (
-      <Link
-        key={category.id}
-        href={`/panel/brans-testleri/${encodeURIComponent(
-          slug
-        )}/${encodeURIComponent(
-          category.slug
-        )}`}
-        aria-label={category.name}
-        className="group flex min-h-[72px] w-full items-center gap-3 rounded-[16px] border border-slate-100/90 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] transition-colors hover:bg-[#FAFCFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)]/30 dark:border-white/[0.07] dark:bg-[var(--ts-surface)] dark:hover:bg-[var(--ts-surface-soft)]"
-      >
-        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${ICON_TONES[categoryTone(category.slug)]}`}>
-          <CategorySymbol
-            slug={category.slug}
-          />
-        </div>
+  const syncUrlFilters = useCallback(
+    (nextRoot: string, nextSub: string) => {
+      const next = new URLSearchParams();
+      if (nextRoot) next.set("kategori", nextRoot);
+      if (nextSub) next.set("alt", nextSub);
+      const qs = next.toString();
+      router.replace(
+        qs
+          ? `/panel/brans-testleri/${encodeURIComponent(branchSlug)}?${qs}`
+          : `/panel/brans-testleri/${encodeURIComponent(branchSlug)}`,
+        { scroll: false }
+      );
+    },
+    [branchSlug, router]
+  );
 
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
-            {category.name}
-          </h3>
-        </div>
+  const handleSelectTest = useCallback(
+    async (test: CatalogTest) => {
+      if (!userId || startingTestId) return;
 
-        <ChevronRight
-          size={18}
-          strokeWidth={1.9}
-          aria-hidden="true"
-          className="shrink-0 text-[#8090A3] transition-transform group-hover:translate-x-0.5 dark:text-slate-500"
-        />
-      </Link>
-    );
-  }
+      const requiresCredit =
+        !test.is_free &&
+        !test.is_unlocked &&
+        Number(test.credit_cost ?? 0) > 0;
 
-  if (!branch) {
-    return (
-      <div className="mx-auto max-w-3xl pb-3">
-        <Link
-          href="/panel/brans-testleri"
-          className="inline-flex min-h-11 items-center gap-2 text-[13px] font-semibold text-[var(--ts-text-secondary)] transition-colors hover:text-[var(--ts-brand)]"
-        >
-          <ArrowLeft size={16} strokeWidth={1.9} aria-hidden="true" />
-          Tüm derslere dön
-        </Link>
+      if (requiresCredit) {
+        const ok = await confirm({
+          title: "Testi Krediyle Aç",
+          description: `“${test.title || `Test ${test.test_no}`}” testi ${test.credit_cost} kredi karşılığında açılıp başlatılacak. Onaylıyor musunuz?`,
+          confirmLabel: `${test.credit_cost} Krediyle Başlat`,
+          cancelLabel: "Vazgeç",
+        });
+        if (!ok) return;
+      }
 
-        <div className="mt-4 rounded-[16px] border border-slate-100/90 bg-white px-4 py-8 text-center shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] dark:border-white/[0.07] dark:bg-[var(--ts-surface)]">
-          <h1 className="text-[17px] font-bold text-[var(--ts-text)]">
-            Ders bulunamadı
-          </h1>
+      setActionError("");
+      setStartingTestId(test.id);
+      try {
+        const sessionId = await startExamTestSession(userId, test.id);
+        if (requiresCredit) {
+          void refreshProfile();
+        }
+        router.push(`/panel/denemeler/${sessionId}`);
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Test başlatılırken bir hata oluştu.";
+        setActionError(message);
+        toast({ message, variant: "error" });
+      } finally {
+        setStartingTestId(null);
+      }
+    },
+    [confirm, refreshProfile, router, startingTestId, toast, userId]
+  );
 
-          <p className="mt-1.5 text-[13px] leading-5 text-[var(--ts-text-secondary)]">
-            Bu ders sistemde tanımlı değil veya bağlantı geçersiz.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const branchTitle =
+    catalogQuery.data?.subject?.name ||
+    examBranchName(selectedExam, branchSlug) ||
+    branchSlug;
 
-  const examName = examDisplayName(examType);
+  const isLoading =
+    authLoading ||
+    !examReady ||
+    (Boolean(user?.id && branchSlug) && catalogQuery.isPending);
+
+  const queryError =
+    catalogQuery.error instanceof Error
+      ? catalogQuery.error.message
+      : catalogQuery.error
+        ? "Branş testleri yüklenirken bir hata oluştu."
+        : "";
+
+  const displayError = actionError || queryError;
+  const completedTotal = filteredTests.filter((t) => t.is_completed).length;
 
   return (
-    <>
-      <div className="mx-auto max-w-3xl pb-3">
-        <Link
-          href="/panel/brans-testleri"
-          className="inline-flex min-h-11 items-center gap-2 text-[13px] font-semibold text-[var(--ts-text-secondary)] transition-colors hover:text-[var(--ts-brand)]"
-        >
-          <ArrowLeft size={16} strokeWidth={1.9} aria-hidden="true" />
-          Tüm derslere dön
-        </Link>
+    <div className="mx-auto w-full max-w-4xl pb-8">
+      <Link
+        href="/panel/brans-testleri"
+        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-1 text-[13px] font-semibold text-[var(--ts-text-secondary)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-strong)]"
+      >
+        <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
+        Branş Testleri
+      </Link>
 
-        <header className="mt-2">
-          <span className="inline-flex rounded-md bg-[#EDF4FC] px-2 py-1 text-[10px] font-bold tracking-[0.08em] text-[#2464D8] dark:bg-[#2464D8]/15 dark:text-[#74A2F2]">
-            {examName}
-          </span>
-
-          <h1 className="mt-2 text-[22px] font-extrabold leading-tight tracking-[-0.035em] text-[var(--ts-text)]">
-            {branch.name}
-          </h1>
-
-          <p className="mt-1.5 max-w-2xl text-[13px] leading-[1.5] text-[var(--ts-text-secondary)]">
-            {branch.description}
+      <header className="mt-2 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--ts-muted)]">
+            {selectedExam === "DKAB" ? "DKAB ÖABT" : selectedExam}
           </p>
-        </header>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[var(--foreground)] sm:text-3xl">
+            {branchTitle}
+          </h1>
+          <p className="mt-1 text-sm text-[var(--ts-text-secondary)]">
+            Kategori ve alt konuları filtreleyip test gruplarından hemen çözmeye başlayın.
+          </p>
+        </div>
 
-        <section aria-labelledby="tests-title" className="mt-6">
-          <div className="flex items-end justify-between gap-3 px-1">
-            <div>
-              <h2
-                id="tests-title"
-                className="text-[18px] font-extrabold tracking-[-0.025em] text-[var(--ts-text)]"
-              >
-                Ünite ve Konu Testleri
-              </h2>
+        {!isLoading && filteredTests.length > 0 ? (
+          <span className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ts-text-secondary)]">
+            {completedTotal}/{filteredTests.length} tamamlandı
+          </span>
+        ) : null}
+      </header>
 
-              <p className="mt-1 text-[12px] leading-5 text-[var(--ts-text-secondary)]">
-                Öğrenme sıranıza uygun ünite veya konu testini seçin.
-              </p>
-            </div>
+      {displayError ? (
+        <div
+          role="alert"
+          className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-3 text-xs font-medium text-rose-700 dark:text-rose-200"
+        >
+          <CircleAlert
+            size={16}
+            strokeWidth={1.5}
+            className="mt-0.5 shrink-0"
+            aria-hidden="true"
+          />
+          <span>{displayError}</span>
+        </div>
+      ) : null}
 
+      {isLoading ? (
+        <div className="mt-6 animate-pulse space-y-3" aria-busy="true">
+          <div className="flex gap-2">
+            <div className="h-9 w-20 rounded-lg bg-[var(--surface-soft)]" />
+            <div className="h-9 w-28 rounded-lg bg-[var(--surface-soft)]" />
+            <div className="h-9 w-32 rounded-lg bg-[var(--surface-soft)]" />
           </div>
+          {[0, 1, 2].map((row) => (
+            <div
+              key={row}
+              className="h-20 rounded-2xl border border-[var(--border)] bg-[var(--surface)]"
+            />
+          ))}
+        </div>
+      ) : (
+        <>
+          {/* Ana kategori filtre hapları */}
+          {rootCategories.length > 0 ? (
+            <div className="mt-5">
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--ts-muted)]">
+                Kategoriler
+              </p>
+              <div
+                role="group"
+                aria-label="Ana kategori filtresi"
+                className="flex flex-wrap gap-1.5"
+              >
+                <button
+                  type="button"
+                  aria-pressed={!activeRootCategory}
+                  onClick={() => syncUrlFilters("", "")}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    !activeRootCategory
+                      ? "bg-black/[0.08] text-[var(--foreground)] dark:bg-white/[0.12]"
+                      : "border border-[var(--border)] bg-[var(--surface)] text-[var(--ts-text-secondary)] hover:text-[var(--foreground)]"
+                  }`}
+                >
+                  Tümü ({allTests.length})
+                </button>
 
-          {error ? (
-            <div className="mt-3 rounded-[14px] border border-rose-200/80 bg-rose-50 px-3.5 py-3 text-[12px] font-medium leading-5 text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
-              {error}
+                {rootCategories.map((cat) => {
+                  const active = activeRootCategory?.id === cat.id;
+                  const childIds = new Set<string>([
+                    cat.id,
+                    ...categories
+                      .filter((sub) => sub.parent_category_id === cat.id)
+                      .map((sub) => sub.id),
+                  ]);
+                  const count = allTests.filter(
+                    (t) => Boolean(t.category_id && childIds.has(t.category_id))
+                  ).length;
+
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        const slug = cat.slug || cat.id;
+                        syncUrlFilters(slug, "");
+                      }}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                        active
+                          ? "bg-black/[0.08] text-[var(--foreground)] dark:bg-white/[0.12]"
+                          : "border border-[var(--border)] bg-[var(--surface)] text-[var(--ts-text-secondary)] hover:text-[var(--foreground)]"
+                      }`}
+                    >
+                      {cat.name} ({count})
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           ) : null}
 
-          {loading ? (
-            <div className="mt-3 flex min-h-[84px] items-center justify-center rounded-[16px] border border-slate-100/90 bg-white shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] dark:border-white/[0.07] dark:bg-[var(--ts-surface)]">
-              <div className="flex items-center gap-2.5 text-[12px] font-semibold text-[var(--ts-text-secondary)]">
-                <Loader2 size={16} className="animate-spin text-[#2464D8]" />
-                Konu testleri yükleniyor…
-              </div>
-            </div>
-          ) : categories.length === 0 ? (
-            <div className="mt-3 rounded-[16px] border border-slate-100/90 bg-white px-4 py-8 text-center shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] dark:border-white/[0.07] dark:bg-[var(--ts-surface)]">
-              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#EDF4FC] text-[#2464D8]">
-                <BookOpen size={18} strokeWidth={1.8} aria-hidden="true" />
-              </div>
-
-              <h3 className="mt-3 text-[14px] font-bold text-[var(--ts-text)]">
-                Henüz test yok
-              </h3>
-
-              <p className="mt-1 text-[12px] leading-5 text-[var(--ts-text-secondary)]">
-                Bu ders için yeni konu testleri yayınlandığında burada görünecek.
+          {/* Alt kategori filtre hapları */}
+          {activeRootCategory && subCategories.length > 0 ? (
+            <div className="mt-4">
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--ts-muted)]">
+                Alt Konular
               </p>
-            </div>
-          ) : (
-            <div className="mt-2.5 space-y-2.5">
-              {topLevelCategories.map((category) =>
-                renderCategoryCard(category)
-              )}
-            </div>
-          )}
-        </section>
-      </div>
+              <div
+                role="group"
+                aria-label="Alt kategori filtresi"
+                className="flex flex-wrap gap-1.5"
+              >
+                <button
+                  type="button"
+                  aria-pressed={!activeSubCategory}
+                  onClick={() => {
+                    const rootSlug =
+                      activeRootCategory.slug || activeRootCategory.id;
+                    syncUrlFilters(rootSlug, "");
+                  }}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    !activeSubCategory
+                      ? "bg-black/[0.08] text-[var(--foreground)] dark:bg-white/[0.12]"
+                      : "border border-[var(--border)] bg-[var(--surface)] text-[var(--ts-text-secondary)] hover:text-[var(--foreground)]"
+                  }`}
+                >
+                  Tüm Alt Konular
+                </button>
 
-    </>
+                {subCategories.map((sub) => {
+                  const active = activeSubCategory?.id === sub.id;
+                  const count = allTests.filter(
+                    (t) => t.category_id === sub.id
+                  ).length;
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        const rootSlug =
+                          activeRootCategory.slug || activeRootCategory.id;
+                        const subSlug = sub.slug || sub.id;
+                        syncUrlFilters(rootSlug, subSlug);
+                      }}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                        active
+                          ? "bg-black/[0.08] text-[var(--foreground)] dark:bg-white/[0.12]"
+                          : "border border-[var(--border)] bg-[var(--surface)] text-[var(--ts-text-secondary)] hover:text-[var(--foreground)]"
+                      }`}
+                    >
+                      {sub.name} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {/* Test grubu akordeonları */}
+          <div className="mt-5">
+            <CatalogTestAccordionList
+              tests={filteredTests}
+              itemPrefix="Test"
+              initialGroupKey={grupParam || null}
+              startingTestId={startingTestId}
+              onSelectTest={(test) => void handleSelectTest(test)}
+              categoryLabelById={categoryLabelById}
+              emptyTitle="Bu seçimde henüz test bulunmuyor"
+              emptyDescription="Farklı bir kategori filtresi seçebilir veya tüm ders testlerini görüntüleyebilirsiniz."
+            />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function BranchTestsSlugPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto w-full max-w-4xl animate-pulse space-y-4 pb-8">
+          <div className="h-5 w-28 rounded bg-[var(--surface-muted)]" />
+          <div className="h-8 w-56 rounded bg-[var(--surface-muted)]" />
+          <div className="h-24 rounded-2xl border border-[var(--border)] bg-[var(--surface)]" />
+        </div>
+      }
+    >
+      <BranchTestsDetailContent />
+    </Suspense>
   );
 }

@@ -1,12 +1,15 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import OfficialBrandLogo from "@/components/brand/OfficialBrandLogo";
 import TurnstileChallenge, {
   type TurnstileChallengeHandle,
 } from "@/components/auth/TurnstileChallenge";
 import { supabase } from "@/lib/supabaseClient";
 import { getAuthErrorMessage } from "@/lib/auth-error-message";
+import { clearUserSessionStorage } from "@/lib/exam-type";
+import { useClientReady } from "@/lib/use-client-ready";
 import {
   AlertCircle,
   ArrowLeft,
@@ -20,18 +23,27 @@ export default function ResetPasswordPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const clientReady = useClientReady();
 
   const captchaRef = useRef<TurnstileChallengeHandle>(null);
 
-  useEffect(() => {
+  const queryErrorMsg = useMemo(() => {
+    if (!clientReady) return null;
+
     const recoveryError = new URLSearchParams(window.location.search).get("error");
 
     if (recoveryError === "recovery_invalid") {
-      setErrorMsg("Şifre yenileme bağlantısı geçersiz veya süresi dolmuş. Yeni bir bağlantı isteyin.");
-    } else if (recoveryError === "recovery_unavailable") {
-      setErrorMsg("Şifre yenileme şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.");
+      return "Şifre yenileme bağlantısı geçersiz veya süresi dolmuş. Yeni bir bağlantı isteyin.";
     }
-  }, []);
+
+    if (recoveryError === "recovery_unavailable") {
+      return "Şifre yenileme şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.";
+    }
+
+    return null;
+  }, [clientReady]);
+
+  const displayedErrorMsg = errorMsg ?? (successMsg ? null : queryErrorMsg);
 
   const handleResetPassword = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -47,7 +59,24 @@ export default function ResetPasswordPage() {
     setLoading(true);
 
     try {
-      const recoveryRedirect = "https://teosfer-soru-bankasi.vercel.app/auth/recovery";
+      const configuredSiteUrl = (
+        process.env.NEXT_PUBLIC_SITE_URL ||
+        process.env.NEXT_PUBLIC_APP_URL ||
+        ""
+      )
+        .trim()
+        .replace(/\/+$/, "");
+
+      const isNative = Capacitor.isNativePlatform();
+      const baseRecoveryRedirect =
+        isNative && configuredSiteUrl
+          ? `${configuredSiteUrl}/auth/recovery`
+          : `${window.location.origin}/auth/recovery`;
+
+      const recoveryRedirect =
+        isNative && Capacitor.getPlatform() === "android"
+          ? `${baseRecoveryRedirect}?platform=android`
+          : baseRecoveryRedirect;
 
       const { error } = await supabase.auth.resetPasswordForEmail(
         email.trim(),
@@ -94,13 +123,13 @@ export default function ResetPasswordPage() {
             </h1>
           </div>
 
-          {errorMsg && (
+          {displayedErrorMsg && (
             <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-[var(--ts-border)] bg-transparent px-3.5 py-3 text-sm font-medium text-slate-700 dark:text-slate-200">
               <AlertCircle
                 size={16}
                 className="mt-0.5 shrink-0 text-rose-500"
               />
-              <span>{errorMsg}</span>
+              <span>{displayedErrorMsg}</span>
             </div>
           )}
 
@@ -179,6 +208,7 @@ export default function ResetPasswordPage() {
                     );
                     return;
                   }
+                  clearUserSessionStorage();
                 }
 
                 window.location.replace("/sign-in");

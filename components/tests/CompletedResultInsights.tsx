@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Sparkles, Target } from "lucide-react";
+import { ArrowLeft, ArrowRight, Award, Target } from "lucide-react";
 import { useMemo } from "react";
 import { examBranchDisplayName } from "@/lib/exams";
 
@@ -91,7 +91,7 @@ export default function CompletedResultInsights({
 
             {totalWrong > 0 ? (
               <Link
-                href="/panel/calisma/yanlis-havuzu"
+                href="/panel/calisma/hata-defteri?sekme=tekrar"
                 className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#1657C8]/30 bg-[#1657C8]/[0.08] px-3.5 py-2 text-xs font-black text-[#1657C8] transition hover:bg-[#1048AA]/10 dark:border-[#1657C8]/20 dark:bg-[#1657C8]/10 dark:text-[#1657C8] dark:hover:bg-[#1048AA]/20"
               >
                 Yanlışları tekrar çöz
@@ -113,7 +113,7 @@ export default function CompletedResultInsights({
               {strongestBranch ? (
                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                   <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.14em] text-emerald-600/80 dark:text-emerald-300/80">
-                    <Sparkles size={14} />
+                    <Award size={14} strokeWidth={1.5} />
                     En güçlü alan
                   </div>
 

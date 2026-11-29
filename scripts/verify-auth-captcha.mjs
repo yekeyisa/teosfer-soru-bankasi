@@ -12,6 +12,10 @@ const pass = (condition, message) => {
 const component = read("components/auth/TurnstileChallenge.tsx");
 const signIn = read("app/(auth)/sign-in/page.tsx");
 const signUp = read("app/(auth)/sign-up/page.tsx");
+const passwordPolicy = fs.existsSync(path.join(root, "lib/password-policy.ts"))
+  ? read("lib/password-policy.ts")
+  : "";
+const signUpWithPolicy = `${signUp}\n${passwordPolicy}`;
 const resetPassword = read("app/(auth)/reset-password/page.tsx");
 const settings = read("app/panel/ayarlar/page.tsx");
 const releaseCheck = read("scripts/android-release-check.mjs");
@@ -26,8 +30,9 @@ pass(signIn.replace(/\s+/g, "").includes("options:{captchaToken,}"), "signInWith
 pass(signIn.includes("disabled={loading || !captchaToken}"), "Giriş CAPTCHA tokensız fail-closed değil");
 pass(signUp.includes("captchaToken,"), "signUp captchaToken göndermiyor");
 pass(signUp.includes("disabled={loading || !captchaToken}"), "Kayıt CAPTCHA tokensız fail-closed değil");
-pass(/password\.length\s*<\s*10/.test(signUp), "Kayıt ekranı production parola minimumu ile eşleşmiyor");
-pass(signUp.includes("/[^A-Za-z0-9]/.test(password)"), "Kayıt ekranı sembol gereksinimini doğrulamıyor");
+pass(signUp.includes("getPasswordValidationMessage"), "Kayıt ekranı parola doğrulama yardımcısını çağırmıyor");
+pass(/password\.length\s*<\s*(?:10|PASSWORD_MIN_LENGTH)/.test(signUpWithPolicy), "Kayıt ekranı production parola minimumu ile eşleşmiyor");
+pass(signUpWithPolicy.includes("/[^A-Za-z0-9]/.test(password)"), "Kayıt ekranı sembol gereksinimini doğrulamıyor");
 pass(resetPassword.includes("captchaToken,"), "Public resetPasswordForEmail captchaToken göndermiyor");
 pass(resetPassword.includes("disabled={loading || !captchaToken}"), "Public şifre sıfırlama CAPTCHA tokensız fail-closed değil");
 pass(settings.includes('href="/reset-password"'), "Ayarlar şifre yenileme akışı güvenli public reset sayfasına gitmiyor");

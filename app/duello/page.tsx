@@ -22,6 +22,7 @@ import { getDuelLeague } from "@/lib/duelLeague";
 import { DUEL_RULES } from "@/lib/exams";
 import { useCredits } from "@/components/credit-context";
 import DuelLobby from "@/components/duello/DuelLobby";
+import { useAppFeedback } from "@/components/ui/AppFeedbackProvider";
 import { Capacitor } from "@capacitor/core";
 import {
   AdMob,
@@ -98,6 +99,7 @@ function clampLives(value: number): number {
 
 export default function DuelloPage() {
   const router = useRouter();
+  const { toast } = useAppFeedback();
 
   /*
    * =========================================================
@@ -477,10 +479,12 @@ export default function DuelloPage() {
           error
         );
 
-        alert(
-          error?.message ??
-            "Reklam başlatılamadı."
-        );
+        toast({
+          message:
+            error?.message ??
+            "Reklam başlatılamadı.",
+          variant: "error",
+        });
 
         return null;
       } finally {
@@ -491,6 +495,7 @@ export default function DuelloPage() {
       }
     }, [
       duelLives,
+      toast,
       user,
     ]);
 
@@ -598,9 +603,11 @@ export default function DuelloPage() {
         !Capacitor.isNativePlatform() ||
         Capacitor.getPlatform() !== "android"
       ) {
-        alert(
-          "Ödüllü reklam şu anda yalnızca Android uygulamasında kullanılabilir."
-        );
+        toast({
+          message:
+            "Ödüllü reklam şu anda yalnızca Android uygulamasında kullanılabilir.",
+          variant: "info",
+        });
         return;
       }
 
@@ -752,9 +759,11 @@ export default function DuelloPage() {
         }
 
         if (ANDROID_REWARDED_IS_TESTING) {
-          alert(
-            "Test reklamlarında AdMob SSV callback göndermez; sunucu ödülü verilmez."
-          );
+          toast({
+            message:
+              "Test reklamlarında AdMob SSV callback göndermez; sunucu ödülü verilmez.",
+            variant: "warning",
+          });
           return;
         }
 
@@ -764,15 +773,19 @@ export default function DuelloPage() {
           );
 
         if (grantedReward === null) {
-          alert(
-            "Reklam izlendi. Ödül sunucu tarafından doğrulanıyor; kısa süre içinde hesabına yansıyacak."
-          );
+          toast({
+            message:
+              "Reklam izlendi. Ödül sunucu tarafından doğrulanıyor; kısa süre içinde hesabına yansıyacak.",
+            variant: "info",
+          });
         } else {
-          alert(
-            grantedReward > 0
-              ? `+${grantedReward} can kazandın!`
-              : "Reklam ödülü doğrulandı."
-          );
+          toast({
+            message:
+              grantedReward > 0
+                ? `+${grantedReward} can kazandın!`
+                : "Reklam ödülü doğrulandı.",
+            variant: "success",
+          });
         }
       } catch (errorValue: unknown) {
       const error = getErrorDetails(errorValue);
@@ -781,10 +794,12 @@ export default function DuelloPage() {
           error
         );
 
-        alert(
-          error?.message ??
-            "Reklam gösterilemedi."
-        );
+        toast({
+          message:
+            error?.message ??
+            "Reklam gösterilemedi.",
+          variant: "error",
+        });
       } finally {
         setAdLoading(false);
       }
@@ -794,6 +809,7 @@ export default function DuelloPage() {
       clearRewardedAdListeners,
       router,
       startRewardedAdSession,
+      toast,
       user,
       waitForRewardedAdVerification,
     ]);
@@ -829,9 +845,10 @@ export default function DuelloPage() {
        * Asıl ödeme create_duel RPC'de.
        */
       if (!canStart) {
-        alert(
-          `Düello başlatmak için en az ${DUEL_ENTRY_LIVES} can veya ${DUEL_CREDIT_COST} kredi gerekiyor.`
-        );
+        toast({
+          message: `Düello başlatmak için en az ${DUEL_ENTRY_LIVES} can veya ${DUEL_CREDIT_COST} kredi gerekiyor.`,
+          variant: "warning",
+        });
 
         return;
       }
@@ -930,10 +947,12 @@ export default function DuelloPage() {
           error
         );
 
-        alert(
-          error?.message ??
-            "Düello başlatılırken bir hata oluştu."
-        );
+        toast({
+          message:
+            error?.message ??
+            "Düello başlatılırken bir hata oluştu.",
+          variant: "error",
+        });
       } finally {
         /*
          * Navigation başladıysa loading/creating durumunu burada
@@ -952,6 +971,7 @@ export default function DuelloPage() {
       loadingLives,
       refreshCredits,
       router,
+      toast,
       user,
     ]);
 
@@ -992,7 +1012,7 @@ export default function DuelloPage() {
                 <Swords size={34} />
               </div>
 
-              <p className="mt-6 text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--ts-brand)]">
+              <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--ts-brand)]">
                 Düello Arenası
               </p>
 
@@ -1032,37 +1052,27 @@ export default function DuelloPage() {
    */
 
   return (
-    <div className="min-h-screen bg-[var(--ts-bg)] text-[var(--ts-text)]">
-      
-
-      <div className="relative mx-auto max-w-7xl px-4 py-4 pb-[calc(96px+env(safe-area-inset-bottom))] sm:px-8 sm:py-6 xl:pb-8">
-
-
-        {/* =========================================================
-            RESPONSIVE DUEL LOBBY
-            ========================================================= */}
-        <DuelLobby
-          duelLives={duelLives}
-          loadingLives={loadingLives}
-          credits={numericCredits}
-          currentRating={currentRating}
-          currentRank={currentRank}
-          currentLeague={currentLeague}
-          wins={wins}
-          draws={draws}
-          losses={losses}
-          creating={creating}
-          canStart={canStart}
-          adAvailable={adAvailable}
-          adLoading={adLoading}
-          onStartMatchmaking={handleStartMatchmaking}
-          onWatchAd={handleWatchAd}
-        />
-
-
-
-
-      </div>
+    <div className="relative mx-auto w-full max-w-5xl pb-4 text-[var(--ts-text)]">
+      {/* =========================================================
+          RESPONSIVE DUEL LOBBY
+          ========================================================= */}
+      <DuelLobby
+        duelLives={duelLives}
+        loadingLives={loadingLives}
+        credits={numericCredits}
+        currentRating={currentRating}
+        currentRank={currentRank}
+        currentLeague={currentLeague}
+        wins={wins}
+        draws={draws}
+        losses={losses}
+        creating={creating}
+        canStart={canStart}
+        adAvailable={adAvailable}
+        adLoading={adLoading}
+        onStartMatchmaking={handleStartMatchmaking}
+        onWatchAd={handleWatchAd}
+      />
     </div>
   );
 }

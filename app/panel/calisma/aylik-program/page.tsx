@@ -810,7 +810,7 @@ export default function AylikProgramPage() {
       .denemeCount;
 
   return (
-    <div className="space-y-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-16">
+    <div className="space-y-6 pb-6 sm:pb-12">
       {/* ===================================================== */}
       {/* KOMPAKT BAŞLIK */}
       {/* ===================================================== */}
@@ -1199,19 +1199,19 @@ export default function AylikProgramPage() {
 
                                 {isToday &&
                                 !isRestDay ? (
-                                  <span className="mt-1 inline-flex items-center rounded-full bg-blue-50 dark:bg-[#25577F] px-1.5 py-0.5 text-[10px] font-semibold text-blue-700 dark:text-[#8CC5FF]">
+                                  <span className="mt-1 inline-flex items-center rounded-full bg-blue-50 dark:bg-[#25577F] px-1.5 py-0.5 text-[11px] font-semibold text-blue-700 dark:text-[#8CC5FF]">
                                     Bugün
                                   </span>
                                 ) : null}
                               </div>
 
                               {isRestDay ? (
-                                <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                                <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                                   <Coffee className="h-3 w-3" />
                                   Mola
                                 </span>
                               ) : (
-                                <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                                <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                                   <Clock3 className="h-3 w-3" />
                                   {Math.round(
                                     day.totalMinutes
@@ -1273,7 +1273,7 @@ export default function AylikProgramPage() {
 
                                   {remainingSubjectCount >
                                   0 ? (
-                                    <p className="pl-3.5 text-[10px] font-medium text-slate-400 dark:text-slate-400">
+                                    <p className="pl-3.5 text-[11px] font-medium text-slate-400 dark:text-slate-400">
                                       +
                                       {
                                         remainingSubjectCount

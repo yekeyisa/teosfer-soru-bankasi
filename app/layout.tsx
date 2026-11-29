@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   Metadata,
   Viewport,
 } from "next";
@@ -7,6 +7,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import "./globals.css";
 
+import AndroidDeepLinkController from "@/components/mobile/AndroidDeepLinkController";
+import ProtectedAppProviders from "./ProtectedAppProviders";
 import QueryProvider from "./QueryProvider";
 
 const geistSans = Geist({
@@ -77,7 +79,10 @@ export default function RootLayout({
         `}
       >
         <QueryProvider>
-          {children}
+          <ProtectedAppProviders>
+            <AndroidDeepLinkController />
+            {children}
+          </ProtectedAppProviders>
         </QueryProvider>
       </body>
     </html>

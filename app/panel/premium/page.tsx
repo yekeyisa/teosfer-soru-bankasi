@@ -134,7 +134,7 @@ export default function PanelPremiumPage() {
 
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.14] bg-white/[0.08] px-3 py-1.5 text-[10px] font-bold tracking-[0.06em] text-[#D6ECF5]">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.14] bg-white/[0.08] px-3 py-1.5 text-[11px] font-bold tracking-[0.06em] text-[#D6ECF5]">
               <Crown size={13} strokeWidth={1.7} aria-hidden="true" />
               Premium üyelik
             </div>
@@ -156,7 +156,7 @@ export default function PanelPremiumPage() {
               <Crown size={17} strokeWidth={1.7} aria-hidden="true" />
             </span>
             <div>
-              <p className="text-[9px] font-bold uppercase tracking-[0.08em] text-[#BFD8E7]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#BFD8E7]">
                 Mevcut üyelik
               </p>
               <p className="mt-1 text-[14px] font-extrabold text-white">
@@ -281,7 +281,7 @@ export default function PanelPremiumPage() {
                     <div>
                       <span
                         className={[
-                          "inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold tracking-[0.03em]",
+                          "inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold tracking-[0.03em]",
                           isAnnual
                             ? "bg-[var(--ts-brand)] text-white"
                             : "bg-[var(--ts-brand-soft)] text-[var(--ts-brand-strong)]",
@@ -423,7 +423,7 @@ function PlanMetric({
 }) {
   return (
     <div className="rounded-xl bg-[var(--ts-surface-soft)] px-2.5 py-2.5">
-      <p className="text-[8px] font-bold uppercase tracking-[0.055em] text-[var(--ts-muted)]">
+      <p className="text-[11px] font-bold uppercase tracking-[0.055em] text-[var(--ts-muted)]">
         {label}
       </p>
 

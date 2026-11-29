@@ -13,7 +13,6 @@ import {
   Crown,
   Loader2,
   ShieldCheck,
-  Sparkles,
   Star,
   WalletCards,
 } from "lucide-react";
@@ -415,7 +414,7 @@ export default function PremiumPage() {
                     }`}
                   >
                     {highlighted && (
-                      <span className="absolute -top-3 left-5 inline-flex items-center gap-1 rounded-full bg-[#C1A15D] px-3 py-1 text-[9px] font-black uppercase tracking-wider text-[#0F1117]">
+                      <span className="absolute -top-3 left-5 inline-flex items-center gap-1 rounded-full bg-[#C1A15D] px-3 py-1 text-[11px] font-black uppercase tracking-wider text-[#0F1117]">
                         <Star size={11} fill="currentColor" />
                         En avantajlı
                       </span>
@@ -424,7 +423,7 @@ export default function PremiumPage() {
                     <div className={highlighted ? "pt-2" : ""}>
                       <div className="flex items-start justify-between gap-4">
                         <div>
-                          <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#C1A15D] dark:text-[#C1A15D]">
+                          <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#C1A15D] dark:text-[#C1A15D]">
                             {durationMonths >= 12 ? "Yıllık Premium" : "Aylık Premium"}
                           </p>
                           <h2 className="mt-1 text-xl font-black text-slate-950 dark:text-white">
@@ -581,7 +580,7 @@ export default function PremiumPage() {
 
         <section className="mt-8 grid gap-4 sm:grid-cols-3">
           <InfoCard
-            icon={Sparkles}
+            icon={CheckCircle2}
             title="Plan verisi"
             description="Fiyat ve bonus oranları uygulama koduna gömülmez; aktif plan kayıtlarından gelir."
           />
