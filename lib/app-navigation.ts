@@ -119,6 +119,7 @@ export function getActiveNavigationId(
 
   if (
     pathname.startsWith("/panel/konu-ogren") ||
+    pathname.startsWith("/panel/icerik-izle") ||
     pathname.startsWith("/panel/brans-testleri") ||
     pathname.startsWith("/panel/calisma") ||
     pathname.startsWith("/panel/icerikler") ||
