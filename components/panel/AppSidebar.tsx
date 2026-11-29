@@ -12,7 +12,6 @@ import {
 
 import { useAuth } from "@/app/context/AuthContext";
 import TeosferLogo, { TeosferMark } from "@/components/brand/TeosferLogo";
-import { useCredits } from "@/components/credit-context";
 import ExamSelector from "@/components/exams/ExamSelector";
 import { registerAndroidBackHandler } from "@/components/mobile/AndroidBackButtonController";
 import ThemeToggle from "@/components/theme/ThemeToggle";
@@ -51,7 +50,6 @@ export default function AppSidebar({
 }: AppSidebarProps) {
   const pathname = usePathname();
   const { user, profile } = useAuth();
-  const { isPremium } = useCredits();
 
   const activeNavId = getActiveNavigationId(pathname);
   const activeShortcutId = getActiveShortcutId(pathname);
@@ -122,7 +120,6 @@ export default function AppSidebar({
     };
   }, [mobileOpen, onCloseMobile]);
 
-  const planBadgeLabel = isPremium ? "Premium" : "Standart Plan";
   const showCompactDesktop = collapsed && !mobileOpen;
 
   return (
@@ -174,7 +171,7 @@ export default function AppSidebar({
                 <TeosferMark size={24} decorative />
               </span>
               <span className="hidden group-hover:inline-flex">
-                <PanelLeftOpen size={19} strokeWidth={1.5} aria-hidden="true" />
+                <PanelLeftOpen size={18} strokeWidth={1.75} aria-hidden="true" />
               </span>
             </button>
 
@@ -206,7 +203,7 @@ export default function AppSidebar({
                       active ? ACTIVE_CAPSULE_CLASS : INACTIVE_ITEM_CLASS,
                     ].join(" ")}
                   >
-                    <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
+                    <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
                   </Link>
                 );
               })}
@@ -235,19 +232,15 @@ export default function AppSidebar({
                   isSettingsActive ? ACTIVE_CAPSULE_CLASS : INACTIVE_ITEM_CLASS,
                 ].join(" ")}
               >
-                <Settings size={18} strokeWidth={1.5} aria-hidden="true" />
+                <Settings size={18} strokeWidth={1.75} aria-hidden="true" />
               </Link>
 
               <Link
                 href="/panel/profil"
                 aria-current={isProfileActive ? "page" : undefined}
-                aria-label={`${rawName} (${planBadgeLabel})`}
-                onMouseEnter={(e) =>
-                  showTooltip(`${rawName} · ${planBadgeLabel}`, e.currentTarget)
-                }
-                onFocus={(e) =>
-                  showTooltip(`${rawName} · ${planBadgeLabel}`, e.currentTarget)
-                }
+                aria-label={rawName}
+                onMouseEnter={(e) => showTooltip(rawName, e.currentTarget)}
+                onFocus={(e) => showTooltip(rawName, e.currentTarget)}
                 onBlur={hideTooltip}
                 className={[
                   "flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]",
@@ -299,7 +292,7 @@ export default function AppSidebar({
                   title="Ara (Ctrl+K)"
                   className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)] ${INACTIVE_ITEM_CLASS}`}
                 >
-                  <Search size={18} strokeWidth={1.5} aria-hidden="true" />
+                  <Search size={18} strokeWidth={1.75} aria-hidden="true" />
                 </button>
 
                 <button
@@ -311,7 +304,7 @@ export default function AppSidebar({
                 >
                   <PanelLeftClose
                     size={18}
-                    strokeWidth={1.5}
+                    strokeWidth={1.75}
                     aria-hidden="true"
                   />
                 </button>
@@ -325,7 +318,7 @@ export default function AppSidebar({
                 >
                   <PanelLeftClose
                     size={18}
-                    strokeWidth={1.5}
+                    strokeWidth={1.75}
                     aria-hidden="true"
                   />
                 </button>
@@ -363,7 +356,7 @@ export default function AppSidebar({
                       >
                         <Icon
                           size={18}
-                          strokeWidth={1.5}
+                          strokeWidth={1.75}
                           aria-hidden="true"
                           className="shrink-0"
                         />
@@ -398,7 +391,7 @@ export default function AppSidebar({
                       >
                         <Icon
                           size={18}
-                          strokeWidth={1.5}
+                          strokeWidth={1.75}
                           aria-hidden="true"
                           className="shrink-0"
                         />
@@ -410,7 +403,7 @@ export default function AppSidebar({
               </nav>
             </div>
 
-            {/* En altta: Avatar + Kullanıcı Adı + Plan Rozeti + ThemeToggle + Ayarlar */}
+            {/* En altta: Avatar + Tek Satır Kullanıcı Adı + ThemeToggle + Ayarlar */}
             <div className="shrink-0 border-t border-[var(--ts-border)] p-2">
               <div className="flex items-center gap-1">
                 <Link
@@ -418,7 +411,7 @@ export default function AppSidebar({
                   onClick={onCloseMobile}
                   aria-current={isProfileActive ? "page" : undefined}
                   className={[
-                    "flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]",
+                    "flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]",
                     isProfileActive
                       ? ACTIVE_CAPSULE_CLASS
                       : "hover:bg-black/[0.04] dark:hover:bg-white/[0.05]",
@@ -439,14 +432,9 @@ export default function AppSidebar({
                     )}
                   </span>
 
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-[var(--ts-text)]">
-                      {rawName}
-                    </p>
-                    <span className="mt-0.5 inline-flex items-center rounded-md bg-black/[0.05] px-1.5 py-0.5 text-[11px] font-medium leading-none text-[var(--ts-text-secondary)] dark:bg-white/[0.08]">
-                      {planBadgeLabel}
-                    </span>
-                  </div>
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold leading-none text-[var(--ts-text)]">
+                    {rawName}
+                  </span>
                 </Link>
 
                 <ThemeToggle variant="sidebar" />
@@ -462,7 +450,7 @@ export default function AppSidebar({
                     isSettingsActive ? ACTIVE_CAPSULE_CLASS : INACTIVE_ITEM_CLASS,
                   ].join(" ")}
                 >
-                  <Settings size={18} strokeWidth={1.5} aria-hidden="true" />
+                  <Settings size={18} strokeWidth={1.75} aria-hidden="true" />
                 </Link>
               </div>
             </div>

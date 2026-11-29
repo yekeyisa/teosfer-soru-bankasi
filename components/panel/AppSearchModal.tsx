@@ -4,21 +4,20 @@ import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  BookOpenText,
-  CalendarCheck2,
-  ChartNoAxesCombined,
-  ClipboardCheck,
+  BarChart3,
+  BookOpen,
+  CalendarCheck,
   Coins,
   Crown,
   FileCheck2,
+  FileText,
   Gift,
-  Home,
+  LayoutGrid,
   RotateCcw,
   Search,
   Settings,
   ShieldCheck,
-  StickyNote,
-  Swords,
+  Target,
   Trophy,
   UserRound,
   X,
@@ -91,7 +90,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         group: "Ana Menü",
         href: "/panel",
         keywords: "bugün ana sayfa panel özet",
-        icon: Home,
+        icon: LayoutGrid,
       },
       {
         id: "nav-learn",
@@ -100,16 +99,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         group: "Ana Menü",
         href: "/panel/konu-ogren",
         keywords: "konu öğren ders özet içerik",
-        icon: BookOpenText,
-      },
-      {
-        id: "nav-branch-tests",
-        title: "Branş Testleri",
-        subtitle: `${selectedExam} ders ve ünite testleri`,
-        group: "Ana Menü",
-        href: "/panel/brans-testleri",
-        keywords: "branş testleri ünite konu soru çöz",
-        icon: FileCheck2,
+        icon: BookOpen,
       },
       {
         id: "nav-exams",
@@ -118,7 +108,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         group: "Ana Menü",
         href: "/panel/denemeler",
         keywords: "deneme genel deneme branş denemesi sınav",
-        icon: ClipboardCheck,
+        icon: FileCheck2,
       },
       {
         id: "nav-duel",
@@ -127,7 +117,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         group: "Ana Menü",
         href: "/duello",
         keywords: "canlı düello rekabet maç yarışma",
-        icon: Swords,
+        icon: Zap,
       },
       {
         id: "nav-growth",
@@ -136,7 +126,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         group: "Ana Menü",
         href: "/panel/gelisim",
         keywords: "gelişim analiz istatistik net sonuç hedef",
-        icon: ChartNoAxesCombined,
+        icon: BarChart3,
       },
       {
         id: "study-today",
@@ -145,7 +135,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         group: "Çalışma Kısayolları",
         href: "/panel/calisma/bugun",
         keywords: "bugünkü planım günlük çalışma",
-        icon: CalendarCheck2,
+        icon: CalendarCheck,
       },
       {
         id: "study-daily10",
@@ -154,7 +144,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         group: "Çalışma Kısayolları",
         href: "/panel/gunluk-10",
         keywords: "günlük 10 soru pratik",
-        icon: Zap,
+        icon: Target,
       },
       {
         id: "study-errors",
@@ -172,7 +162,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         group: "Çalışma Kısayolları",
         href: "/panel/calisma/notlar",
         keywords: "notlarım konu özeti not ekle",
-        icon: StickyNote,
+        icon: FileText,
       },
       {
         id: "duel-rank",
@@ -235,11 +225,11 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
       base.push({
         id: `branch-${branch.slug}`,
         title: branch.name,
-        subtitle: `${selectedExam} Branş Testleri`,
+        subtitle: `${selectedExam} dersi ve konu pratiği`,
         group: `${selectedExam} Dersleri`,
         href: `/panel/brans-testleri/${branch.slug}`,
-        keywords: `${branch.name} ${branch.slug} ders branş testi`,
-        icon: FileCheck2,
+        keywords: `${branch.name} ${branch.slug} ders konu testi`,
+        icon: BookOpen,
       });
     }
 
@@ -306,7 +296,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
         <div className="flex items-center gap-3 border-b border-[var(--ts-border)] px-4 py-3">
           <Search
             size={18}
-            strokeWidth={1.5}
+            strokeWidth={1.75}
             className="shrink-0 text-[var(--ts-muted)]"
             aria-hidden="true"
           />
@@ -330,7 +320,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
             aria-label="Aramayı kapat"
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--ts-muted)] transition hover:bg-black/[0.04] hover:text-[var(--ts-text)] dark:hover:bg-white/[0.06]"
           >
-            <X size={16} strokeWidth={1.5} />
+            <X size={16} strokeWidth={1.75} />
           </button>
         </div>
 
@@ -355,7 +345,7 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
                           aria-hidden="true"
                           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-[var(--ts-text-secondary)]"
                         >
-                          <Icon size={17} strokeWidth={1.5} />
+                          <Icon size={18} strokeWidth={1.75} />
                         </span>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-[var(--ts-text)]">
@@ -368,8 +358,8 @@ export default function AppSearchModal({ open, onClose }: AppSearchModalProps) {
                       </div>
 
                       <ArrowRight
-                        size={15}
-                        strokeWidth={1.5}
+                        size={16}
+                        strokeWidth={1.75}
                         className="shrink-0 text-[var(--ts-muted)]"
                         aria-hidden="true"
                       />

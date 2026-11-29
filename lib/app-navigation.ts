@@ -1,20 +1,18 @@
 import {
-  BookOpenText,
-  CalendarCheck2,
-  ChartNoAxesCombined,
-  ClipboardCheck,
+  BarChart3,
+  BookOpen,
+  CalendarCheck,
   FileCheck2,
-  Home,
+  FileText,
+  LayoutGrid,
   RotateCcw,
-  StickyNote,
-  Swords,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 
 export type AppNavigationId =
   | "home"
   | "learn"
-  | "branch-tests"
   | "exams"
   | "duel"
   | "growth";
@@ -39,31 +37,25 @@ export type StudyShortcutItem = {
 };
 
 export const APP_NAVIGATION: readonly AppNavigationItem[] = [
-  { id: "home", label: "Ana Sayfa", href: "/panel", icon: Home },
+  { id: "home", label: "Ana Sayfa", href: "/panel", icon: LayoutGrid },
   {
     id: "learn",
     label: "Konu Öğren",
     href: "/panel/konu-ogren",
-    icon: BookOpenText,
-  },
-  {
-    id: "branch-tests",
-    label: "Branş Testleri",
-    href: "/panel/brans-testleri",
-    icon: FileCheck2,
+    icon: BookOpen,
   },
   {
     id: "exams",
     label: "Denemeler",
     href: "/panel/denemeler",
-    icon: ClipboardCheck,
+    icon: FileCheck2,
   },
-  { id: "duel", label: "Canlı Düello", href: "/duello", icon: Swords },
+  { id: "duel", label: "Canlı Düello", href: "/duello", icon: Zap },
   {
     id: "growth",
     label: "Gelişim",
     href: "/panel/gelisim",
-    icon: ChartNoAxesCombined,
+    icon: BarChart3,
   },
 ] as const;
 
@@ -72,7 +64,7 @@ export const STUDY_SHORTCUTS: readonly StudyShortcutItem[] = [
     id: "today-plan",
     label: "Bugünkü Planım",
     href: "/panel/calisma/bugun",
-    icon: CalendarCheck2,
+    icon: CalendarCheck,
   },
   {
     id: "error-notebook",
@@ -84,7 +76,7 @@ export const STUDY_SHORTCUTS: readonly StudyShortcutItem[] = [
     id: "my-notes",
     label: "Notlarım",
     href: "/panel/calisma/notlar",
-    icon: StickyNote,
+    icon: FileText,
   },
 ] as const;
 
@@ -125,12 +117,9 @@ export function getActiveNavigationId(
     return "home";
   }
 
-  if (pathname.startsWith("/panel/brans-testleri")) {
-    return "branch-tests";
-  }
-
   if (
     pathname.startsWith("/panel/konu-ogren") ||
+    pathname.startsWith("/panel/brans-testleri") ||
     pathname.startsWith("/panel/calisma") ||
     pathname.startsWith("/panel/icerikler") ||
     pathname.startsWith("/panel/kesfet")
