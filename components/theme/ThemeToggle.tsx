@@ -89,9 +89,9 @@ export default function ThemeToggle({
       className={`${baseStyles} ${className}`.trim()}
     >
       {isDark ? (
-        <Sun size={18} strokeWidth={1.5} aria-hidden="true" />
+        <Sun size={18} strokeWidth={1.75} aria-hidden="true" />
       ) : (
-        <Moon size={18} strokeWidth={1.5} aria-hidden="true" />
+        <Moon size={18} strokeWidth={1.75} aria-hidden="true" />
       )}
     </button>
   );

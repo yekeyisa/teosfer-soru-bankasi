@@ -96,7 +96,7 @@ export default function ExamSelector({
             aria-hidden="true"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-black/[0.04] text-[var(--ts-text)] dark:bg-white/[0.06]"
           >
-            <GraduationCap size={17} strokeWidth={1.5} />
+            <GraduationCap size={18} strokeWidth={1.75} />
           </span>
         )}
 
@@ -108,13 +108,13 @@ export default function ExamSelector({
             {savingExam ? (
               <Loader2
                 size={11}
-                strokeWidth={1.5}
+                strokeWidth={1.75}
                 className="animate-spin text-[var(--ts-muted)]"
               />
             ) : (
               <ChevronDown
                 size={12}
-                strokeWidth={1.5}
+                strokeWidth={1.75}
                 className={`text-[var(--ts-muted)] transition-transform ${open ? "rotate-180" : ""}`}
               />
             )}
@@ -150,11 +150,11 @@ export default function ExamSelector({
               }
             >
               {savingExam ? (
-                <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
+                <Loader2 size={14} strokeWidth={1.75} className="animate-spin" />
               ) : (
                 <ChevronDown
                   size={15}
-                  strokeWidth={1.5}
+                  strokeWidth={1.75}
                   className={`transition-transform ${open ? "rotate-180" : ""}`}
                 />
               )}
@@ -200,7 +200,7 @@ export default function ExamSelector({
                 {active && (
                   <Check
                     size={15}
-                    strokeWidth={1.5}
+                    strokeWidth={1.75}
                     className="text-[var(--ts-text)]"
                     aria-hidden="true"
                   />
