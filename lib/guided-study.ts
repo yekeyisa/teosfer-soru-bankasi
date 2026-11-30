@@ -14,7 +14,6 @@ export type StudyInstructorContent = {
   price: number;
   is_premium: boolean;
   has_full_access: boolean;
-  preview_controllable: boolean;
   media_url: string | null;
   created_at: string;
 };
@@ -29,7 +28,9 @@ export type PublishedSubjectNote = {
 
 export type GuidedStepId = "oku" | "izle" | "coz";
 
-export function parseGuidedStep(value: string | null | undefined): GuidedStepId | null {
+export function parseGuidedStep(
+  value: string | null | undefined
+): GuidedStepId | null {
   const clean = String(value ?? "").trim().toLowerCase();
   if (clean === "oku" || clean === "1") return "oku";
   if (clean === "izle" || clean === "2") return "izle";
@@ -37,21 +38,34 @@ export function parseGuidedStep(value: string | null | undefined): GuidedStepId 
   return null;
 }
 
-export type MediaPlaybackClassification =
+export type EntitledMediaKind =
+  | { kind: "locked_paywall" }
   | { kind: "direct_video"; src: string }
   | { kind: "embed_video"; embedUrl: string }
   | { kind: "pdf_document"; href: string }
-  | { kind: "summary_only" };
+  | { kind: "unavailable_entitled" };
 
-export function classifyStudyMedia(
+export function classifyEntitledStudyMedia(
   content: Pick<
     StudyInstructorContent,
-    "content_type" | "media_url" | "preview_controllable" | "has_full_access"
+    "content_type" | "media_url" | "has_full_access"
   >
-): MediaPlaybackClassification {
+): EntitledMediaKind {
+  // Güvenlik kuralı: Erişim hakkı olmayan içerikte istemcide hiçbir URL/embed işlenmez.
+  if (!content.has_full_access) {
+    return { kind: "locked_paywall" };
+  }
+
   const rawUrl = content.media_url?.trim() ?? "";
   if (!rawUrl) {
-    return { kind: "summary_only" };
+    return { kind: "unavailable_entitled" };
+  }
+
+  if (
+    content.content_type === "book_pdf" ||
+    /\.pdf(\?.*|#.*)?$/i.test(rawUrl)
+  ) {
+    return { kind: "pdf_document", href: rawUrl };
   }
 
   const isDirectVideoPattern =
@@ -59,18 +73,8 @@ export function classifyStudyMedia(
     (content.content_type === "video" &&
       rawUrl.toLowerCase().includes("/storage/v1/object/"));
 
-  if (content.content_type === "video" && (content.preview_controllable || isDirectVideoPattern)) {
+  if (content.content_type === "video" && isDirectVideoPattern) {
     return { kind: "direct_video", src: rawUrl };
-  }
-
-  if (!content.has_full_access) {
-    // Embed-based or non-controllable paid resources never render a raw iframe;
-    // they present the sleek Preview / Content Summary card instead.
-    return { kind: "summary_only" };
-  }
-
-  if (content.content_type === "book_pdf" || /\.pdf(\?.*|#.*)?$/i.test(rawUrl)) {
-    return { kind: "pdf_document", href: rawUrl };
   }
 
   const youtubeMatch = rawUrl.match(
@@ -97,7 +101,7 @@ export function classifyStudyMedia(
     return { kind: "embed_video", embedUrl: rawUrl };
   }
 
-  return { kind: "summary_only" };
+  return { kind: "unavailable_entitled" };
 }
 
 export function formatTlPrice(price: number): string {
@@ -110,11 +114,44 @@ export function formatTlPrice(price: number): string {
   }).format(numeric);
 }
 
-export function formatSecondsMmSs(seconds: number): string {
-  const clamped = Math.max(0, Math.floor(seconds));
-  const mins = Math.floor(clamped / 60);
-  const secs = clamped % 60;
-  return `${mins}:${secs.toString().padStart(2, "0")}`;
+const PREFERRED_INSTRUCTOR_PREFIX = "teosfer:preferred-instructor";
+
+export function readPreferredInstructorId(
+  userId: string | undefined,
+  subjectSlug: string
+): string | null {
+  if (!userId || !subjectSlug || typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(
+      `${PREFERRED_INSTRUCTOR_PREFIX}:${userId}:${subjectSlug}`
+    );
+    return raw && raw.trim().length > 0 ? raw.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function savePreferredInstructorId(
+  userId: string | undefined,
+  subjectSlug: string,
+  instructorId: string
+): void {
+  if (
+    !userId ||
+    !subjectSlug ||
+    !instructorId ||
+    typeof window === "undefined"
+  ) {
+    return;
+  }
+  try {
+    window.localStorage.setItem(
+      `${PREFERRED_INSTRUCTOR_PREFIX}:${userId}:${subjectSlug}`,
+      instructorId
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
 export async function fetchApprovedStudyContents(params: {
@@ -130,28 +167,36 @@ export async function fetchApprovedStudyContents(params: {
     return [];
   }
 
-  return data.map((row: Record<string, unknown>) => ({
-    id: String(row.id ?? ""),
-    instructor_id: String(row.instructor_id ?? ""),
-    instructor_name: String(row.instructor_name ?? "TEOSFER Eğitmeni"),
-    title: String(row.title ?? "Ders İçeriği"),
-    description:
-      typeof row.description === "string" && row.description.trim().length > 0
-        ? row.description.trim()
-        : null,
-    content_type: String(row.content_type ?? "video"),
-    subject_id: typeof row.subject_id === "string" ? row.subject_id : null,
-    subject_slug: typeof row.subject_slug === "string" ? row.subject_slug : null,
-    subject_name: typeof row.subject_name === "string" ? row.subject_name : null,
-    topic_title:
-      typeof row.topic_title === "string" && row.topic_title.trim().length > 0
-        ? row.topic_title.trim()
-        : null,
-    price: Number(row.price ?? 0),
-    is_premium: Boolean(row.is_premium),
-    has_full_access: Boolean(row.has_full_access),
-    preview_controllable: Boolean(row.preview_controllable),
-    media_url: typeof row.media_url === "string" ? row.media_url : null,
-    created_at: String(row.created_at ?? ""),
-  }));
+  return data.map((row: Record<string, unknown>) => {
+    const hasFullAccess = Boolean(row.has_full_access);
+    return {
+      id: String(row.id ?? ""),
+      instructor_id: String(row.instructor_id ?? ""),
+      instructor_name: String(row.instructor_name ?? "TEOSFER Eğitmeni"),
+      title: String(row.title ?? "Ders İçeriği"),
+      description:
+        typeof row.description === "string" && row.description.trim().length > 0
+          ? row.description.trim()
+          : null,
+      content_type: String(row.content_type ?? "video"),
+      subject_id: typeof row.subject_id === "string" ? row.subject_id : null,
+      subject_slug:
+        typeof row.subject_slug === "string" ? row.subject_slug : null,
+      subject_name:
+        typeof row.subject_name === "string" ? row.subject_name : null,
+      topic_title:
+        typeof row.topic_title === "string" && row.topic_title.trim().length > 0
+          ? row.topic_title.trim()
+          : null,
+      price: Number(row.price ?? 0),
+      is_premium: Boolean(row.is_premium),
+      has_full_access: hasFullAccess,
+      // Çift katmanlı savunma: Sunucu zaten maskeler, istemci de erişimsizse URL kabul etmez.
+      media_url:
+        hasFullAccess && typeof row.media_url === "string"
+          ? row.media_url
+          : null,
+      created_at: String(row.created_at ?? ""),
+    };
+  });
 }

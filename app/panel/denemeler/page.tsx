@@ -216,9 +216,6 @@ function DenemelerHubContent() {
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[var(--foreground)] sm:text-3xl">
             Denemeler
           </h1>
-          <p className="mt-1 text-sm text-[var(--ts-text-secondary)]">
-            Genel denemeleri ve ders odaklı branş denemelerini tek ekrandan filtreleyip çözün.
-          </p>
         </div>
 
         {!isLoading && filteredTests.length > 0 ? (
@@ -412,7 +409,6 @@ function DenemelerHubContent() {
                   ? `${activeBranch?.name ?? "Seçili branş"} için henüz deneme bulunmuyor`
                   : "Bu kategoride henüz genel deneme bulunmuyor"
               }
-              emptyDescription="Yeni denemeler eklendiğinde grup akordeonları altında doğrudan çözmeye başlayabilirsiniz."
             />
           </div>
         </>

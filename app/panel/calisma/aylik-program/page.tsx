@@ -835,13 +835,6 @@ export default function AylikProgramPage() {
                 Programı
               </h1>
             </div>
-
-            <p className="mt-1.5 max-w-2xl text-[13px] leading-5 text-slate-500 dark:text-slate-400">
-              Hedefine ve
-              çalışma tempona
-              göre hazırlanan
-              aylık plan.
-            </p>
           </div>
         </div>
       </section>

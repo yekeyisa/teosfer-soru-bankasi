@@ -350,11 +350,11 @@ export default function HataReviewCard() {
           </div>
         </div>
 
-        <p className="mt-1 truncate text-[12px] leading-[1.35] text-[var(--ts-text-secondary)]">
-          {failed
-            ? "Tekrar bilgisi alınamadı"
-            : "Zorlandığın sorulara dön"}
-        </p>
+        {failed ? (
+          <p className="mt-1 truncate text-[12px] leading-[1.35] text-[var(--ts-text-secondary)]">
+            Tekrar bilgisi alınamadı
+          </p>
+        ) : null}
 
         {hasDue &&
         dueItems[0]?.subject ? (

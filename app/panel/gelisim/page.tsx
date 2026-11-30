@@ -73,9 +73,6 @@ function GelisimHubContent() {
         <h1 className="text-2xl font-extrabold tracking-tight text-[var(--foreground)] sm:text-3xl">
           Gelişim Merkezi
         </h1>
-        <p className="mt-1.5 text-sm leading-6 text-[var(--ts-text-secondary)]">
-          Analiz, performans eğrisi, zayıf branşlar, sınav sonuçları ve hedef takibini tek merkezden incele.
-        </p>
       </header>
 
       <div className="-mx-1 mt-5 overflow-x-auto px-1">

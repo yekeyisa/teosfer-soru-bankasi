@@ -121,49 +121,43 @@ export default function DailyQuestionsCard() {
       </div>
 
       <div className="min-w-0 flex-1">
-        <h3 className="truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
-          Günlük 10
-        </h3>
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <h3 className="truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-[var(--ts-text)]">
+            Günlük 10
+          </h3>
 
-        <div className="mt-1 flex min-w-0 items-center gap-2">
-          <p className="min-w-0 flex-1 truncate text-[12px] leading-[1.35] text-[var(--ts-text-secondary)]">
-            {failed
-              ? "İlerleme yüklenemedi"
-              : completed
-                ? "Bugünün seti tamamlandı"
-                : "Bugünün ücretsiz seti"}
-          </p>
+          <div className="flex shrink-0 items-center gap-2">
+            {!loading && !failed ? (
+              <div className="hidden h-[4px] w-14 shrink-0 overflow-hidden rounded-full bg-[var(--ts-surface-muted)] min-[350px]:block">
+                <div
+                  className={[
+                    "h-full rounded-full transition-[width] duration-300",
+                    completed
+                      ? "bg-[var(--ts-success)]"
+                      : "bg-[var(--ts-teal)]",
+                  ].join(" ")}
+                  style={{
+                    width: `${percentage}%`,
+                  }}
+                />
+              </div>
+            ) : null}
 
-          {!loading && !failed ? (
-            <div className="hidden h-[4px] w-11 shrink-0 overflow-hidden rounded-full bg-[var(--ts-surface-muted)] min-[350px]:block">
-              <div
-                className={[
-                  "h-full rounded-full transition-[width] duration-300",
-                  completed
-                    ? "bg-[var(--ts-success)]"
-                    : "bg-[var(--ts-teal)]",
-                ].join(" ")}
-                style={{
-                  width: `${percentage}%`,
-                }}
+            {loading ? (
+              <span
+                aria-hidden="true"
+                className="inline-block h-3.5 w-7 shrink-0 rounded bg-slate-200/70 dark:bg-white/[0.06]"
               />
-            </div>
-          ) : null}
-
-          {loading ? (
-            <span
-              aria-hidden="true"
-              className="inline-block h-3.5 w-7 shrink-0 rounded bg-slate-200/70 dark:bg-white/[0.06]"
-            />
-          ) : failed ? (
-            <span className="shrink-0 text-[11px] font-semibold text-[var(--ts-text-secondary)]">
-              Yüklenemedi
-            </span>
-          ) : (
-            <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[var(--ts-text-secondary)]">
-              {safeSolved}/{dailyGoal}
-            </span>
-          )}
+            ) : failed ? (
+              <span className="shrink-0 text-[11px] font-semibold text-[var(--ts-text-secondary)]">
+                Yüklenemedi
+              </span>
+            ) : (
+              <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[var(--ts-text-secondary)]">
+                {completed ? "Tamamlandı" : `${safeSolved}/${dailyGoal}`}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 

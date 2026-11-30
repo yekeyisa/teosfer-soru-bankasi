@@ -600,10 +600,6 @@ export default function ContinueStudyCard() {
             </div>
           </div>
 
-          <p className="mt-3 text-[12px] leading-[1.45] text-white/[0.76]">
-            Sana ayrılan günlük çalışma akışını aç ve bugünün ritmini oluştur.
-          </p>
-
           <Link
             href="/panel/calisma/bugun"
             className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[linear-gradient(180deg,#2EA9E4,#168BC7)] px-4 text-[14px] font-bold text-white shadow-[0_9px_22px_-17px_rgba(0,0,0,0.55)] ring-1 ring-inset ring-white/[0.12] transition-[filter,transform] hover:brightness-105 active:scale-[0.995] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"

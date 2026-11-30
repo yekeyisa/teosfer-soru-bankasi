@@ -222,14 +222,9 @@ export default function TumYanlislarimTab({
           onClick={onSwitchToTekrar}
           className="group mb-3 flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-left transition hover:border-[var(--border-strong)] hover:bg-[var(--surface-soft)]"
         >
-          <div>
-            <p className="text-sm font-bold text-[var(--foreground)]">
-              Bugün {dueErrorCount} soru tekrar için hazır
-            </p>
-            <p className="mt-0.5 text-xs text-[var(--ts-text-secondary)]">
-              Tekrar Bekleyenler sekmesine geçerek hemen çözmeye başlayabilirsin.
-            </p>
-          </div>
+          <p className="text-sm font-bold text-[var(--foreground)]">
+            Bugün {dueErrorCount} soru tekrar için hazır
+          </p>
           <ChevronRight
             size={16}
             strokeWidth={1.5}

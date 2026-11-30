@@ -91,12 +91,12 @@ function IcerikIzleContent() {
       <div
         aria-busy="true"
         aria-label="İçerik yükleniyor"
-        className="mx-auto w-full max-w-5xl animate-pulse space-y-4 pb-10"
+        className="mx-auto w-full max-w-5xl animate-pulse space-y-4 rounded-2xl bg-slate-50 p-4 pb-10 dark:bg-slate-950"
       >
-        <div className="h-4 w-40 rounded bg-[var(--ts-surface-soft)]" />
-        <div className="h-8 w-72 rounded-xl bg-[var(--ts-surface-soft)]" />
-        <div className="h-16 w-full rounded-2xl bg-[var(--ts-surface)]" />
-        <div className="aspect-video w-full rounded-2xl bg-[var(--ts-surface)]" />
+        <div className="h-4 w-40 rounded bg-slate-200 dark:bg-slate-800" />
+        <div className="h-8 w-72 rounded-xl bg-slate-200 dark:bg-slate-800" />
+        <div className="h-16 w-full rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" />
+        <div className="aspect-video w-full rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" />
       </div>
     );
   }
@@ -105,8 +105,7 @@ function IcerikIzleContent() {
   const branches = examBranches(selectedExam);
   const resolvedSubjectSlug =
     record?.subject_slug ||
-    (fallbackSlugParam &&
-    branches.some((b) => b.slug === fallbackSlugParam)
+    (fallbackSlugParam && branches.some((b) => b.slug === fallbackSlugParam)
       ? fallbackSlugParam
       : branches.some((b) => b.slug === contentId)
         ? contentId
@@ -115,19 +114,14 @@ function IcerikIzleContent() {
   if (!record && !resolvedSubjectSlug) {
     return (
       <div className="mx-auto w-full max-w-3xl pb-10">
-        <div className="rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-6 sm:p-8">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-[var(--ts-text)]">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100">
             <PlayCircle size={20} strokeWidth={1.75} aria-hidden="true" />
           </span>
 
-          <h1 className="mt-4 text-xl font-extrabold text-[var(--ts-text)]">
-            İçerik bulunamadı veya yayından kaldırıldı
+          <h1 className="mt-4 text-xl font-extrabold text-slate-900 dark:text-white">
+            İçerik bulunamadı
           </h1>
-          <p className="mt-1.5 text-sm leading-6 text-[var(--ts-text-secondary)]">
-            Aradığınız ders içeriği mevcut değil ya da henüz onaylanmamış. Konu
-            Öğren merkezinden aktif sınava ait tüm ders akışlarına
-            ulaşabilirsiniz.
-          </p>
 
           <Link
             href="/panel/konu-ogren"
@@ -159,10 +153,10 @@ export default function IcerikIzlePage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto w-full max-w-5xl animate-pulse space-y-4 pb-10">
-          <div className="h-4 w-40 rounded bg-[var(--ts-surface-soft)]" />
-          <div className="h-8 w-72 rounded-xl bg-[var(--ts-surface-soft)]" />
-          <div className="aspect-video w-full rounded-2xl bg-[var(--ts-surface)]" />
+        <div className="mx-auto w-full max-w-5xl animate-pulse space-y-4 rounded-2xl bg-slate-50 p-4 pb-10 dark:bg-slate-950">
+          <div className="h-4 w-40 rounded bg-slate-200 dark:bg-slate-800" />
+          <div className="h-8 w-72 rounded-xl bg-slate-200 dark:bg-slate-800" />
+          <div className="aspect-video w-full rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" />
         </div>
       }
     >

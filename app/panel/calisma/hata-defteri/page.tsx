@@ -64,9 +64,6 @@ function HataDefteriHubContent() {
         <h1 className="text-2xl font-extrabold tracking-tight text-[var(--foreground)] sm:text-3xl">
           Hata Defteri
         </h1>
-        <p className="mt-1.5 text-sm leading-6 text-[var(--ts-text-secondary)]">
-          Aralıklı tekrar zamanı gelen sorularınızı çözün veya tüm kayıtlı yanlışlarınızı inceleyin.
-        </p>
       </header>
 
       <div

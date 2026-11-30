@@ -84,38 +84,38 @@ export default function ExamSelector({
             ? "min-h-10 w-full flex-col justify-center gap-0.5 rounded-lg px-1 py-1.5 text-center"
             : compact
               ? "min-h-10 w-full justify-center gap-1 rounded-lg px-2.5 text-xs font-bold"
-              : "min-h-11 w-full gap-2.5 rounded-lg px-2.5 py-2",
+              : "min-h-11 w-full gap-3 rounded-lg px-2.5 py-2",
           open
-            ? "border-[var(--ts-border-strong)] bg-black/[0.04] dark:bg-white/[0.06]"
-            : "border-[var(--ts-border)] hover:border-[var(--ts-border-strong)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
+            ? "border-[var(--ts-border-strong)] bg-slate-900/[0.04] dark:bg-white/[0.06]"
+            : "border-[var(--ts-border)] hover:border-[var(--ts-border-strong)] hover:bg-slate-900/[0.03] dark:hover:bg-white/[0.04]",
           savingExam ? "cursor-wait opacity-75" : "cursor-pointer",
         ].join(" ")}
       >
         {!compact && !rail && (
           <span
             aria-hidden="true"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-black/[0.04] text-[var(--ts-text)] dark:bg-white/[0.06]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900/[0.05] text-slate-500 dark:bg-white/[0.07] dark:text-slate-400"
           >
-            <GraduationCap size={18} strokeWidth={1.75} />
+            <GraduationCap size={18} strokeWidth={1.5} />
           </span>
         )}
 
         {rail ? (
           <>
-            <span className="text-[11px] font-bold leading-none tracking-tight text-[var(--ts-text)]">
+            <span className="text-[11px] font-bold leading-none tracking-tight text-slate-900 dark:text-white">
               {selectedExam}
             </span>
             {savingExam ? (
               <Loader2
-                size={11}
-                strokeWidth={1.75}
-                className="animate-spin text-[var(--ts-muted)]"
+                size={13}
+                strokeWidth={1.5}
+                className="animate-spin text-slate-500 dark:text-slate-400"
               />
             ) : (
               <ChevronDown
-                size={12}
-                strokeWidth={1.75}
-                className={`text-[var(--ts-muted)] transition-transform ${open ? "rotate-180" : ""}`}
+                size={13}
+                strokeWidth={1.5}
+                className={`text-slate-500 transition-transform dark:text-slate-400 ${open ? "rotate-180" : ""}`}
               />
             )}
           </>
@@ -123,11 +123,11 @@ export default function ExamSelector({
           <>
             <span
               className={
-                compact ? "text-[var(--ts-text)]" : "min-w-0 flex-1"
+                compact ? "text-slate-900 dark:text-white" : "min-w-0 flex-1"
               }
             >
               {!compact && (
-                <span className="block text-[11px] font-semibold uppercase leading-none tracking-[0.08em] text-[var(--ts-muted)]">
+                <span className="block text-[11px] font-semibold uppercase leading-none tracking-[0.08em] text-slate-500 dark:text-slate-400">
                   Aktif sınav
                 </span>
               )}
@@ -135,7 +135,7 @@ export default function ExamSelector({
                 className={
                   compact
                     ? "leading-none"
-                    : "mt-1 block text-sm font-bold leading-none tracking-[-0.01em] text-[var(--ts-text)]"
+                    : "mt-1 block text-sm font-bold leading-none tracking-[-0.01em] text-slate-900 dark:text-white"
                 }
               >
                 {selectedExam}
@@ -145,16 +145,16 @@ export default function ExamSelector({
             <span
               className={
                 compact
-                  ? "flex h-6 w-6 items-center justify-center text-[var(--ts-muted)]"
-                  : "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--ts-muted)] transition group-hover:text-[var(--ts-text)]"
+                  ? "flex h-6 w-6 items-center justify-center text-slate-500 dark:text-slate-400"
+                  : "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 transition group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-white"
               }
             >
               {savingExam ? (
-                <Loader2 size={14} strokeWidth={1.75} className="animate-spin" />
+                <Loader2 size={16} strokeWidth={1.5} className="animate-spin" />
               ) : (
                 <ChevronDown
-                  size={15}
-                  strokeWidth={1.75}
+                  size={16}
+                  strokeWidth={1.5}
                   className={`transition-transform ${open ? "rotate-180" : ""}`}
                 />
               )}
@@ -192,16 +192,16 @@ export default function ExamSelector({
                 className={[
                   "flex min-h-10 w-full items-center justify-between rounded-lg px-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]",
                   active
-                    ? "bg-black/[0.06] font-bold text-[var(--ts-text)] dark:bg-white/[0.08]"
-                    : "font-medium text-[var(--ts-text-secondary)] hover:bg-black/[0.04] hover:text-[var(--ts-text)] dark:hover:bg-white/[0.05]",
+                    ? "bg-slate-900/[0.06] font-bold text-slate-900 dark:bg-white/[0.08] dark:text-white"
+                    : "font-medium text-slate-600 hover:bg-slate-900/[0.04] hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white",
                 ].join(" ")}
               >
                 <span>{exam}</span>
                 {active && (
                   <Check
-                    size={15}
-                    strokeWidth={1.75}
-                    className="text-[var(--ts-text)]"
+                    size={16}
+                    strokeWidth={1.5}
+                    className="text-slate-900 dark:text-white"
                     aria-hidden="true"
                   />
                 )}
