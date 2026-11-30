@@ -3,7 +3,7 @@
 import React, { Suspense, useMemo } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 
-import GuidedTopicStudyWorkspace from "@/components/konu-ogren/GuidedTopicStudyWorkspace";
+import GuidedTopicLearning from "@/components/konu-ogren/GuidedTopicLearning";
 import { parseGuidedStep } from "@/lib/guided-study";
 
 function KonuDetayContent() {
@@ -22,13 +22,16 @@ function KonuDetayContent() {
 
   const initialStep = parseGuidedStep(searchParams.get("adim")) ?? "oku";
   const focusedContentId = searchParams.get("icerik")?.trim() || null;
+  const categoryId = searchParams.get("konu")?.trim() || null;
+  const instructorId = searchParams.get("hoca")?.trim() || null;
 
   return (
-    <GuidedTopicStudyWorkspace
+    <GuidedTopicLearning
       subjectSlug={subjectSlug}
       initialStep={initialStep}
       focusedContentId={focusedContentId}
-      mode="subject_detail"
+      categoryId={categoryId}
+      instructorId={instructorId}
     />
   );
 }

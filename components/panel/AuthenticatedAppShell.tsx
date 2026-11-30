@@ -186,13 +186,13 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
         {/* Mobil ve Tablet (< 1024px): Sol üst köşede yalnızca tek bir Kenar Çubuğu Aç butonu */}
-        <div className="flex items-center px-4 pt-[calc(0.625rem+env(safe-area-inset-top))] pb-1 sm:px-6 lg:hidden">
+        <div className="flex items-center px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-1 sm:px-6 lg:hidden">
           <button
             type="button"
             onClick={openMobileDrawer}
             aria-label="Kenar çubuğunu aç"
             title="Kenar çubuğunu aç"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-surface)] text-[var(--ts-text-secondary)] shadow-sm transition hover:bg-black/[0.04] hover:text-[var(--ts-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)] dark:hover:bg-white/[0.05]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--ts-border)] bg-[var(--ts-surface)] text-[var(--ts-text-secondary)] shadow-sm transition-colors hover:bg-black/[0.04] hover:text-[var(--ts-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)] dark:hover:bg-white/[0.05]"
           >
             <PanelLeft size={18} strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -202,7 +202,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           className={[
             "min-w-0 flex-1 overflow-x-hidden pb-[calc(2rem+env(safe-area-inset-bottom))] lg:pb-10",
             homeMode
-              ? "px-0 pt-1 lg:px-8 lg:pt-6"
+              ? "px-4 pt-2 sm:px-6 lg:px-8 lg:pt-6"
               : "px-4 pt-3 sm:px-6 lg:px-8 lg:pt-7",
           ].join(" ")}
         >

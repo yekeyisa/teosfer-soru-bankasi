@@ -11,6 +11,7 @@ import {
   Layers,
   PlayCircle,
   RotateCcw,
+  Search,
 } from "lucide-react";
 
 import { useAuth } from "@/app/context/AuthContext";
@@ -38,6 +39,7 @@ type ResumeBannerData =
       title: string;
       contextLabel: string;
       subjectSlug: string | null;
+      categoryId: string | null;
       answeredCount: number | null;
       totalQuestions: number | null;
     }
@@ -87,20 +89,22 @@ function KonuOgrenSkeleton() {
         {[0, 1, 2].map((item) => (
           <div
             key={item}
-            className="rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-4"
+            className="flex min-h-16 items-center gap-3 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-3"
           >
-            <div className="h-9 w-9 rounded-xl bg-[var(--ts-surface-soft)]" />
-            <div className="mt-3 h-4 w-32 rounded bg-[var(--ts-surface-soft)]" />
-            <div className="mt-2 h-3.5 w-44 rounded bg-[var(--ts-surface-soft)]" />
+            <div className="h-9 w-9 rounded-lg bg-[var(--ts-surface-soft)]" />
+            <div className="flex-1">
+              <div className="h-4 w-32 rounded bg-[var(--ts-surface-soft)]" />
+              <div className="mt-2 h-3.5 w-44 max-w-full rounded bg-[var(--ts-surface-soft)]" />
+            </div>
           </div>
         ))}
       </div>
 
-      <div className="mt-8 space-y-3">
+      <div className="mt-8 overflow-hidden rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)]">
         {[0, 1, 2, 3, 4].map((row) => (
           <div
             key={row}
-            className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-4"
+            className="flex items-center justify-between gap-4 border-b border-[var(--ts-border)] p-4 last:border-b-0"
           >
             <div className="flex items-center gap-3.5">
               <div className="h-11 w-11 rounded-xl bg-[var(--ts-surface-soft)]" />
@@ -132,6 +136,7 @@ export default function KonuOgrenPage() {
     null
   );
   const [materialsLoading, setMaterialsLoading] = useState(true);
+  const [courseSearch, setCourseSearch] = useState("");
   const [filterState, setFilterState] = useState<{
     exam: string;
     filter: PriorityFilter;
@@ -265,6 +270,7 @@ export default function KonuOgrenPage() {
         if (activeSession?.id) {
           let testTitle: string | null = null;
           let testNo: number | null = null;
+          let testCategoryId: string | null = null;
           let testSubjectId: string | null = activeSession.subject_id
             ? String(activeSession.subject_id)
             : null;
@@ -272,7 +278,7 @@ export default function KonuOgrenPage() {
           if (activeSession.exam_test_id) {
             const { data: examTest } = await supabase
               .from("exam_tests")
-              .select("title, test_no, subject_id")
+              .select("title, test_no, subject_id, category_id")
               .eq("id", activeSession.exam_test_id)
               .maybeSingle();
 
@@ -287,6 +293,9 @@ export default function KonuOgrenPage() {
               if (!testSubjectId && examTest.subject_id) {
                 testSubjectId = String(examTest.subject_id);
               }
+              testCategoryId = examTest.category_id
+                ? String(examTest.category_id)
+                : null;
             }
           }
 
@@ -320,6 +329,7 @@ export default function KonuOgrenPage() {
               ? `${subjectDisplay} · ${typeText}`
               : typeText,
             subjectSlug: matchedSubject?.slug ?? null,
+            categoryId: testCategoryId,
             answeredCount:
               typeof progressRow?.total_answered === "number"
                 ? progressRow.total_answered
@@ -348,11 +358,12 @@ export default function KonuOgrenPage() {
               ? String(completedSession.subject_id)
               : null;
             let completedTitle: string | null = null;
+            let completedCategoryId: string | null = null;
 
             if (completedSession.exam_test_id) {
               const { data: examTest } = await supabase
                 .from("exam_tests")
-                .select("title, subject_id")
+                .select("title, subject_id, category_id")
                 .eq("id", completedSession.exam_test_id)
                 .maybeSingle();
 
@@ -361,6 +372,9 @@ export default function KonuOgrenPage() {
                 if (!resolvedSubjectId && examTest.subject_id) {
                   resolvedSubjectId = String(examTest.subject_id);
                 }
+                completedCategoryId = examTest.category_id
+                  ? String(examTest.category_id)
+                  : null;
               }
             }
 
@@ -384,9 +398,13 @@ export default function KonuOgrenPage() {
                 detailText: completedTitle
                   ? `${completedTitle} tamamlandı (${correct} doğru, ${wrong} yanlış)`
                   : `Son test sonucu: ${correct} doğru, ${wrong} yanlış`,
-                href: `/panel/konu-ogren/${encodeURIComponent(
-                  matchedSubject.slug
-                )}`,
+                href: completedCategoryId
+                  ? `/panel/konu-ogren/${encodeURIComponent(
+                      matchedSubject.slug
+                    )}?konu=${encodeURIComponent(completedCategoryId)}`
+                  : `/panel/konu-ogren/${encodeURIComponent(
+                      matchedSubject.slug
+                    )}`,
               };
             }
           } else if (recentNote?.subject_slug) {
@@ -432,15 +450,22 @@ export default function KonuOgrenPage() {
   );
 
   const filteredBranches = useMemo(() => {
-    if (activeFilter === "all") return prioritizedBranches;
+    const normalizedSearch = courseSearch.trim().toLocaleLowerCase("tr-TR");
     return prioritizedBranches.filter((branch) => {
       const weight = getCurriculumWeight(selectedExam, branch.slug);
-      if (activeFilter === "DHBT-1" || activeFilter === "DHBT-2") {
-        return weight.sectionTag === activeFilter;
-      }
-      return weight.tier === activeFilter;
+      const matchesFilter =
+        activeFilter === "all" ||
+        (activeFilter === "DHBT-1" || activeFilter === "DHBT-2"
+          ? weight.sectionTag === activeFilter
+          : weight.tier === activeFilter);
+      const matchesSearch =
+        !normalizedSearch ||
+        `${branch.name} ${branch.slug}`
+          .toLocaleLowerCase("tr-TR")
+          .includes(normalizedSearch);
+      return matchesFilter && matchesSearch;
     });
-  }, [activeFilter, prioritizedBranches, selectedExam]);
+  }, [activeFilter, courseSearch, prioritizedBranches, selectedExam]);
 
   const summaryCountBySlug = useMemo(() => {
     const counts = new Map<string, number>();
@@ -489,26 +514,35 @@ export default function KonuOgrenPage() {
       : null;
 
   return (
-    <div className="mx-auto w-full max-w-5xl pb-10">
-      <header className="max-w-3xl">
-        <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--ts-muted)]">
-          {examDisplayLabel} · Rehberli Müfredat Akışı
-        </p>
-        <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[var(--ts-text)] sm:text-3xl">
-          Konu Öğren
-        </h1>
+    <div className="mx-auto w-full max-w-6xl pb-10">
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--ts-brand-strong)]">
+            {examDisplayLabel} · Öğrenme merkezi
+          </p>
+          <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[var(--ts-text)] sm:text-3xl">
+            Konu Öğren
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-[var(--ts-text-secondary)]">
+            Dersini seç, konularını çalış ve ilerlemeni tek yerde takip et.
+          </p>
+        </div>
+        <span className="inline-flex w-fit items-center gap-2 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3 py-2 text-xs font-semibold text-[var(--ts-text-secondary)]">
+          <Layers size={15} aria-hidden="true" />
+          {prioritizedBranches.length} ders
+        </span>
       </header>
 
       {/* 1. Kaldığın Yerden Devam Et Banner'ı (Yalnızca gerçek veritabanı ilerlemesi varsa görünür) */}
       {!materialsLoading && resumeBanner ? (
         <section
           aria-label="Kaldığın yerden devam et"
-          className="mt-6 rounded-2xl border border-[var(--ts-border-strong)] bg-[var(--ts-surface)] p-5 shadow-sm sm:p-6"
+          className="mt-6 overflow-hidden rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] shadow-sm"
         >
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col justify-between gap-4 border-l-4 border-[var(--ts-brand)] bg-[var(--ts-brand-soft)] p-4 sm:flex-row sm:items-center sm:p-5">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ts-surface)] px-2.5 py-1 text-xs font-bold text-[var(--ts-brand-strong)]">
                   <RotateCcw
                     size={14}
                     strokeWidth={1.75}
@@ -521,7 +555,7 @@ export default function KonuOgrenPage() {
                 </span>
               </div>
 
-              <h2 className="mt-2.5 truncate text-lg font-extrabold tracking-tight text-[var(--ts-text)] sm:text-xl">
+              <h2 className="mt-2 truncate text-lg font-extrabold tracking-tight text-[var(--ts-text)] sm:text-xl">
                 {resumeBanner.title}
               </h2>
 
@@ -563,7 +597,13 @@ export default function KonuOgrenPage() {
                     <Link
                       href={`/panel/konu-ogren/${encodeURIComponent(
                         resumeBanner.subjectSlug
-                      )}`}
+                      )}${
+                        resumeBanner.categoryId
+                          ? `?konu=${encodeURIComponent(
+                              resumeBanner.categoryId
+                            )}`
+                          : ""
+                      }`}
                       className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--ts-text)] transition hover:border-[var(--ts-border-strong)] sm:text-sm"
                     >
                       <span>Konu Akışı</span>
@@ -600,102 +640,62 @@ export default function KonuOgrenPage() {
         </section>
       ) : null}
 
-      {/* Rehberli 3 Adım Hızlı Erişim Kartları */}
       <section
-        aria-label="Rehberli çalışma araçları"
-        className="mt-6 grid gap-3 sm:grid-cols-3"
+        aria-label="Hızlı erişim"
+        className="mt-5 grid gap-2 sm:grid-cols-3"
       >
         <Link
           href="/panel/calisma/notlar#published-heading"
-          className="group flex flex-col justify-between rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-4 transition-colors hover:border-[var(--ts-border-strong)] hover:bg-[var(--ts-surface-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]"
+          className="group flex min-h-16 items-center gap-3 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-3 transition-colors hover:border-[var(--ts-border-strong)] hover:bg-[var(--ts-surface-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]"
         >
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-[var(--ts-text)]">
-                <BookOpen size={18} strokeWidth={1.75} aria-hidden="true" />
-              </span>
-              <span className="rounded-lg bg-black/[0.05] px-2 py-0.5 text-[11px] font-semibold text-[var(--ts-text-secondary)] dark:bg-white/[0.08]">
-                {materialsLoading ? "…" : `${totalExamSummaries} özet`}
-              </span>
-            </div>
-            <h2 className="mt-3 text-sm font-bold text-[var(--ts-text)]">
-              1. Oku · Konu Özetleri
-            </h2>
-            <p className="mt-1 text-xs leading-5 text-[var(--ts-text-secondary)]">
-              {examDisplayLabel} müfredatına ait ders özetlerini inceleyin.
-            </p>
-          </div>
-          <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--ts-text)]">
-            Özetleri aç
-            <ArrowRight
-              size={14}
-              strokeWidth={1.75}
-              className="transition-transform group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--ts-brand-soft)] text-[var(--ts-brand-strong)]">
+            <BookOpen size={18} strokeWidth={1.75} aria-hidden="true" />
           </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-[var(--ts-text)]">
+              Ders özetleri
+            </span>
+            <span className="mt-0.5 block text-xs text-[var(--ts-text-secondary)]">
+              {materialsLoading ? "Yükleniyor…" : `${totalExamSummaries} yayınlanmış özet`}
+            </span>
+          </span>
+          <ArrowRight size={16} className="shrink-0 text-[var(--ts-muted)]" aria-hidden="true" />
         </Link>
 
         <Link
           href="/panel/calisma/notlar?yeni=1"
-          className="group flex flex-col justify-between rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-4 transition-colors hover:border-[var(--ts-border-strong)] hover:bg-[var(--ts-surface-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]"
+          className="group flex min-h-16 items-center gap-3 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-3 transition-colors hover:border-[var(--ts-border-strong)] hover:bg-[var(--ts-surface-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]"
         >
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-[var(--ts-text)]">
-                <FileText size={18} strokeWidth={1.75} aria-hidden="true" />
-              </span>
-              <span className="rounded-lg bg-black/[0.05] px-2 py-0.5 text-[11px] font-semibold text-[var(--ts-text-secondary)] dark:bg-white/[0.08]">
-                {materialsLoading ? "…" : `${personalNoteCount} notum`}
-              </span>
-            </div>
-            <h2 className="mt-3 text-sm font-bold text-[var(--ts-text)]">
-              Kişisel Ders Notlarım
-            </h2>
-            <p className="mt-1 text-xs leading-5 text-[var(--ts-text-secondary)]">
-              Çalışırken kendi tekrar notlarınızı oluşturun ve saklayın.
-            </p>
-          </div>
-          <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--ts-text)]">
-            Not ekle / görüntüle
-            <ArrowRight
-              size={14}
-              strokeWidth={1.75}
-              className="transition-transform group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--ts-surface-soft)] text-[var(--ts-text-secondary)]">
+            <FileText size={18} strokeWidth={1.75} aria-hidden="true" />
           </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-[var(--ts-text)]">
+              Kişisel notlarım
+            </span>
+            <span className="mt-0.5 block text-xs text-[var(--ts-text-secondary)]">
+              {materialsLoading ? "Yükleniyor…" : `${personalNoteCount} kayıtlı not`}
+            </span>
+          </span>
+          <ArrowRight size={16} className="shrink-0 text-[var(--ts-muted)]" aria-hidden="true" />
         </Link>
 
         <Link
           href="/panel/brans-testleri"
-          className="group flex flex-col justify-between rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-4 transition-colors hover:border-[var(--ts-border-strong)] hover:bg-[var(--ts-surface-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]"
+          className="group flex min-h-16 items-center gap-3 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-3 transition-colors hover:border-[var(--ts-border-strong)] hover:bg-[var(--ts-surface-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]"
         >
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-[var(--ts-text)]">
-                <FileCheck2 size={18} strokeWidth={1.75} aria-hidden="true" />
-              </span>
-              <span className="rounded-lg bg-black/[0.05] px-2 py-0.5 text-[11px] font-semibold text-[var(--ts-text-secondary)] dark:bg-white/[0.08]">
-                {prioritizedBranches.length} ders
-              </span>
-            </div>
-            <h2 className="mt-3 text-sm font-bold text-[var(--ts-text)]">
-              3. Çöz · Pekiştirme Testleri
-            </h2>
-            <p className="mt-1 text-xs leading-5 text-[var(--ts-text-secondary)]">
-              Tüm derslerin ünite ve konu testlerine doğrudan ulaşın.
-            </p>
-          </div>
-          <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--ts-text)]">
-            Test merkezini aç
-            <ArrowRight
-              size={14}
-              strokeWidth={1.75}
-              className="transition-transform group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--ts-surface-soft)] text-[var(--ts-text-secondary)]">
+            <FileCheck2 size={18} strokeWidth={1.75} aria-hidden="true" />
           </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-[var(--ts-text)]">
+              Test merkezi
+            </span>
+            <span className="mt-0.5 block text-xs text-[var(--ts-text-secondary)]">
+              {prioritizedBranches.length} dersin testleri
+            </span>
+          </span>
+          <ArrowRight size={16} className="shrink-0 text-[var(--ts-muted)]" aria-hidden="true" />
         </Link>
       </section>
 
@@ -714,18 +714,29 @@ export default function KonuOgrenPage() {
                 id="courses-title"
                 className="text-lg font-extrabold text-[var(--ts-text)] sm:text-xl"
               >
-                Müfredat Önceliğine Göre Dersler
+                Ders ve konu listesi
               </h2>
             </div>
             <p className="mt-1 text-xs text-[var(--ts-text-secondary)] sm:text-sm">
-              {examDisplayLabel} soru dağılım ağırlığına göre yüksek öncelikli
-              derslerden başlayarak sıralanmıştır.
+              Dersler sınav müfredatındaki ağırlıklarına göre sıralanmıştır.
             </p>
           </div>
 
-          <span className="shrink-0 text-xs font-semibold text-[var(--ts-muted)] sm:text-sm">
-            {filteredBranches.length} / {prioritizedBranches.length} ders
-          </span>
+          <label className="relative block w-full sm:max-w-xs">
+            <Search
+              size={16}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ts-muted)]"
+              aria-hidden="true"
+            />
+            <span className="sr-only">Ders ara</span>
+            <input
+              type="search"
+              value={courseSearch}
+              onChange={(event) => setCourseSearch(event.target.value)}
+              placeholder="Ders ara"
+              className="min-h-10 w-full rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] pl-9 pr-3 text-sm text-[var(--ts-text)] outline-none transition placeholder:text-[var(--ts-muted)] focus:border-[var(--ts-brand)] focus:ring-2 focus:ring-[var(--ts-brand-soft)]"
+            />
+          </label>
         </div>
 
         {/* Öncelik ve Bölüm Filtre Hapları */}
@@ -751,6 +762,7 @@ export default function KonuOgrenPage() {
               <button
                 key={pill.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() =>
                   setFilterState({ exam: selectedExam, filter: pill.id })
                 }
@@ -767,7 +779,11 @@ export default function KonuOgrenPage() {
           })}
         </div>
 
-        <div className="mt-4 space-y-3">
+        <div className="mt-3 overflow-hidden rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)]">
+          <div className="flex items-center justify-between border-b border-[var(--ts-border)] px-4 py-3 text-xs font-semibold text-[var(--ts-text-secondary)] sm:px-5">
+            <span>{filteredBranches.length} / {prioritizedBranches.length} ders</span>
+            <span className="hidden sm:inline">Müfredat önceliği</span>
+          </div>
           {filteredBranches.map((branch) => {
             const summaryCount = summaryCountBySlug.get(branch.slug) ?? 0;
             const contentCount = contentCountBySlug[branch.slug] ?? 0;
@@ -776,11 +792,11 @@ export default function KonuOgrenPage() {
             return (
               <div
                 key={branch.slug}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-4 transition-colors hover:border-[var(--ts-border-strong)] sm:flex-row sm:items-center sm:p-5"
+                className="flex flex-col justify-between gap-3 border-b border-[var(--ts-border)] p-4 last:border-b-0 hover:bg-[var(--ts-surface-soft)] sm:flex-row sm:items-center sm:gap-5 sm:px-5"
               >
-                <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] text-[var(--ts-text)]">
-                    <Layers size={19} strokeWidth={1.75} aria-hidden="true" />
+                <div className="flex min-w-0 items-start gap-3 sm:items-center">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ts-brand-soft)] text-[var(--ts-brand-strong)]">
+                    <Layers size={18} strokeWidth={1.75} aria-hidden="true" />
                   </span>
 
                   <div className="min-w-0">
@@ -788,12 +804,6 @@ export default function KonuOgrenPage() {
                       <h3 className="text-sm font-extrabold text-[var(--ts-text)] sm:text-base">
                         {branch.name}
                       </h3>
-
-                      {weight.sectionTag ? (
-                        <span className="rounded-lg border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ts-text-secondary)]">
-                          {weight.sectionTag}
-                        </span>
-                      ) : null}
 
                       <span
                         className={`rounded-lg border px-2 py-0.5 text-[11px] font-semibold ${getPriorityBadgeClasses(
@@ -803,9 +813,11 @@ export default function KonuOgrenPage() {
                         {weight.priorityLabel}
                       </span>
 
-                      <span className="rounded-lg bg-black/[0.05] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--ts-text-secondary)] dark:bg-white/[0.08]">
-                        {weight.weightLabel}
-                      </span>
+                      {weight.sectionTag ? (
+                        <span className="text-[11px] font-semibold text-[var(--ts-muted)]">
+                          {weight.sectionTag}
+                        </span>
+                      ) : null}
                     </div>
 
                     <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-[var(--ts-text-secondary)]">
@@ -838,7 +850,7 @@ export default function KonuOgrenPage() {
                     href={`/panel/konu-ogren/${encodeURIComponent(
                       branch.slug
                     )}?adim=coz`}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--ts-text)] transition hover:border-[var(--ts-border-strong)]"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--ts-text-secondary)] transition hover:bg-[var(--ts-surface)] hover:text-[var(--ts-text)]"
                   >
                     <FileCheck2
                       size={15}
@@ -850,7 +862,7 @@ export default function KonuOgrenPage() {
 
                   <Link
                     href={`/panel/konu-ogren/${encodeURIComponent(branch.slug)}`}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[var(--ts-brand)] px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-[var(--ts-brand-pressed)]"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[var(--ts-brand)] px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-[var(--ts-brand-pressed)]"
                   >
                     <span>Konuya Başla</span>
                     <ArrowRight
@@ -863,6 +875,14 @@ export default function KonuOgrenPage() {
               </div>
             );
           })}
+          {filteredBranches.length === 0 ? (
+            <div className="px-5 py-10 text-center">
+              <p className="text-sm font-semibold text-[var(--ts-text)]">Eşleşen ders bulunamadı</p>
+              <p className="mt-1 text-xs text-[var(--ts-text-secondary)]">
+                Arama terimini veya seçili filtreyi değiştirebilirsiniz.
+              </p>
+            </div>
+          ) : null}
         </div>
       </section>
     </div>

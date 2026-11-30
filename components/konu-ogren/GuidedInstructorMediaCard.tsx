@@ -1,11 +1,9 @@
 "use client";
 
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  BookOpen,
-  CheckCircle2,
   Clock,
   Crown,
   ExternalLink,
@@ -28,17 +26,26 @@ const FREE_PREVIEW_LIMIT_SECONDS = 120;
 interface GuidedInstructorMediaCardProps {
   content: StudyInstructorContent;
   subjectTitle: string;
+  inlineDocument?: boolean;
   onProceedToPractice?: () => void;
   standaloneWatchHref?: string | null;
+  resumeAtSeconds?: number;
+  onVideoProgress?: (positionSeconds: number, durationSeconds: number) => void;
+  onVideoComplete?: (durationSeconds: number) => void;
 }
 
 export default function GuidedInstructorMediaCard({
   content,
   subjectTitle,
+  inlineDocument = false,
   onProceedToPractice,
   standaloneWatchHref,
+  resumeAtSeconds = 0,
+  onVideoProgress,
+  onVideoComplete,
 }: GuidedInstructorMediaCardProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const lastProgressBucket = useRef(-1);
 
   const [failedMediaKey, setFailedMediaKey] = useState<string | null>(null);
   const [previewProgress, setPreviewProgress] = useState<{
@@ -61,6 +68,10 @@ export default function GuidedInstructorMediaCard({
   const mediaFailed =
     failedMediaKey !== null &&
     failedMediaKey === `${content.id}:${content.media_url ?? ""}`;
+
+  useEffect(() => {
+    lastProgressBucket.current = Math.floor(resumeAtSeconds / 15);
+  }, [content.id, resumeAtSeconds]);
 
   const classification = useMemo(
     () =>
@@ -204,10 +215,36 @@ export default function GuidedInstructorMediaCard({
                 playsInline
                 preload="metadata"
                 className="aspect-video w-full bg-slate-950 object-contain"
-                onTimeUpdate={(event) =>
-                  enforcePreviewGate(event.currentTarget)
-                }
+                onLoadedMetadata={(event) => {
+                  if (
+                    content.has_full_access &&
+                    resumeAtSeconds > 0 &&
+                    resumeAtSeconds < event.currentTarget.duration - 3
+                  ) {
+                    event.currentTarget.currentTime = resumeAtSeconds;
+                  }
+                }}
+                onTimeUpdate={(event) => {
+                  const video = event.currentTarget;
+                  enforcePreviewGate(video);
+                  if (
+                    content.has_full_access &&
+                    onVideoProgress &&
+                    Number.isFinite(video.duration)
+                  ) {
+                    const bucket = Math.floor(video.currentTime / 15);
+                    if (bucket > lastProgressBucket.current) {
+                      lastProgressBucket.current = bucket;
+                      onVideoProgress(video.currentTime, video.duration);
+                    }
+                  }
+                }}
                 onSeeking={(event) => enforcePreviewGate(event.currentTarget)}
+                onEnded={(event) => {
+                  if (content.has_full_access) {
+                    onVideoComplete?.(event.currentTarget.duration);
+                  }
+                }}
                 onPlay={(event) => {
                   if (
                     isControllablePreview &&
@@ -292,20 +329,23 @@ export default function GuidedInstructorMediaCard({
             />
           </div>
         ) : classification.kind === "pdf_document" ? (
-          <div className="rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] p-5">
+          <div className="overflow-hidden rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] p-4 sm:p-5">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div className="flex items-start gap-3.5">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] text-[var(--ts-text)]">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--ts-brand-soft)] text-[var(--ts-brand-strong)]">
                   <FileText size={20} strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <div>
                   <h4 className="text-sm font-bold text-[var(--ts-text)] sm:text-base">
-                    PDF Ders Kaynağı Erişime Açık
+                    {content.content_type === "question_bank"
+                      ? "Soru bankası"
+                      : "Dijital konu kitabı"}
                   </h4>
-                  <p className="mt-1 text-xs leading-5 text-[var(--ts-text-secondary)] sm:text-sm">
-                    {content.description ||
-                      `${subjectTitle} dersi için eğitmen PDF ders dokümanını yeni sekmede inceleyebilirsiniz.`}
-                  </p>
+                  {content.description ? (
+                    <p className="mt-1 text-xs leading-5 text-[var(--ts-text-secondary)] sm:text-sm">
+                      {content.description}
+                    </p>
+                  ) : null}
                 </div>
               </div>
 
@@ -315,19 +355,25 @@ export default function GuidedInstructorMediaCard({
                 rel="noopener noreferrer"
                 className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-4 py-2 text-xs font-bold text-white transition hover:bg-[var(--ts-brand-pressed)] sm:text-sm"
               >
-                <span>Dokümanı Aç</span>
+                <span>{inlineDocument ? "Ayrı sekmede aç" : "Dokümanı aç"}</span>
                 <ExternalLink size={15} strokeWidth={1.75} aria-hidden="true" />
               </a>
             </div>
+            {inlineDocument ? (
+              <iframe
+                src={classification.href}
+                title={`${subjectTitle}: ${content.title}`}
+                loading="lazy"
+                className="mt-4 h-[65vh] min-h-[20rem] w-full rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] sm:h-[75vh] sm:max-h-[52rem]"
+              />
+            ) : null}
           </div>
         ) : (
-          /* Embed kısıtlı veya doğrudan oynatılamayan ücretli içerik:
-             Dev kilit ikonu yerine şık "Önizleme / İçerik Özeti" kartı */
           <div className="rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--ts-border)] bg-[var(--ts-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--ts-text)]">
                 <PlayCircle size={15} strokeWidth={1.75} aria-hidden="true" />
-                Önizleme · İçerik Özeti
+                İçerik açıklaması
               </span>
 
               {isPaidOrPremiumLocked ? (
@@ -339,50 +385,20 @@ export default function GuidedInstructorMediaCard({
 
             <p className="mt-3.5 text-sm leading-6 text-[var(--ts-text-secondary)]">
               {content.description ||
-                `${subjectTitle}${
-                  content.topic_title ? ` — ${content.topic_title}` : ""
-                } kapsamında temel kavramları, sınavda sık sorulan noktaları ve örnek soru yaklaşımlarını ele alan eğitmen anlatımı.`}
+                "Bu içerik için önizleme açıklaması henüz yayınlanmamış."}
             </p>
-
-            <ul className="mt-4 grid gap-2.5 sm:grid-cols-3">
-              <li className="flex items-start gap-2 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-3 text-xs text-[var(--ts-text-secondary)]">
-                <BookOpen
-                  size={16}
-                  strokeWidth={1.75}
-                  className="mt-0.5 shrink-0 text-[var(--ts-text)]"
-                  aria-hidden="true"
-                />
-                <span>1. Oku adımındaki ders özetleriyle uyumlu konu akışı</span>
-              </li>
-              <li className="flex items-start gap-2 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-3 text-xs text-[var(--ts-text-secondary)]">
-                <CheckCircle2
-                  size={16}
-                  strokeWidth={1.75}
-                  className="mt-0.5 shrink-0 text-[var(--ts-text)]"
-                  aria-hidden="true"
-                />
-                <span>Sınav müfredatındaki kritik kavram ve ayrımlar</span>
-              </li>
-              <li className="flex items-start gap-2 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-3 text-xs text-[var(--ts-text-secondary)]">
-                <PlayCircle
-                  size={16}
-                  strokeWidth={1.75}
-                  className="mt-0.5 shrink-0 text-[var(--ts-text)]"
-                  aria-hidden="true"
-                />
-                <span>Satın alım sonrası tam süre kesintisiz ders erişimi</span>
-              </li>
-            </ul>
 
             {isPaidOrPremiumLocked ? (
               <div className="mt-5 flex flex-col justify-between gap-3 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-4 sm:flex-row sm:items-center">
                 <div>
                   <p className="text-sm font-bold text-[var(--ts-text)]">
-                    Tam ders anlatımını açın
+                    {content.content_type === "video"
+                      ? "Tam video dersine erişin"
+                      : "İçeriğe erişimi açın"}
                   </p>
                   <p className="mt-0.5 text-xs text-[var(--ts-text-secondary)]">
-                    Harici oynatıcı kısıtı nedeniyle bu içerikte özeti inceleyip
-                    tam erişimi anında başlatabilirsiniz.
+                    Bu içerik doğrudan görüntülenemiyor. Açıklamayı inceleyip
+                    tam erişim seçeneklerini kullanabilirsiniz.
                   </p>
                 </div>
 
@@ -420,7 +436,7 @@ export default function GuidedInstructorMediaCard({
               onClick={onProceedToPractice}
               className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-4 py-2 text-xs font-bold text-[var(--ts-text)] transition hover:border-[var(--ts-border-strong)] sm:text-sm"
             >
-              <span>3. Adıma Geç: Konu Testlerini Çöz</span>
+              <span>Aşağıda konu testlerini aç</span>
               <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>

@@ -22,6 +22,7 @@ interface StudentNote {
   title: string;
   content: string;
   updated_at: string;
+  subject_slug: string | null;
 }
 
 function NotesPageContent() {
@@ -95,12 +96,17 @@ function NotesPageContent() {
     }
 
     async function loadPersonal() {
-      const { data, error } = await supabase
+      let query = supabase
         .from("student_subject_notes")
-        .select("id, title, content, updated_at")
+        .select("id, title, content, updated_at, subject_slug")
         .eq("user_id", personalNotesUserId)
-        .eq("exam_type", selectedExam)
-        .order("updated_at", { ascending: false });
+        .eq("exam_type", selectedExam);
+      if (selectedSubjectSlug) {
+        query = query.eq("subject_slug", selectedSubjectSlug);
+      }
+      const { data, error } = await query.order("updated_at", {
+        ascending: false,
+      });
       if (!cancelled) {
         setStudentNotes(error ? [] : ((data ?? []) as StudentNote[]));
         setPersonalError(error ? "Notların yüklenemedi. Lütfen tekrar dene." : null);
@@ -111,7 +117,13 @@ function NotesPageContent() {
     return () => {
       cancelled = true;
     };
-  }, [authLoading, examReady, personalNotesUserId, selectedExam]);
+  }, [
+    authLoading,
+    examReady,
+    personalNotesUserId,
+    selectedExam,
+    selectedSubjectSlug,
+  ]);
 
   const branches = useMemo(() => examBranches(selectedExam), [selectedExam]);
 
@@ -151,11 +163,17 @@ function NotesPageContent() {
     setSaving(true);
     setPersonalError(null);
     try {
-      const fields = {
+      const fields: {
+        title: string;
+        content: string;
+        updated_at: string;
+        subject_slug?: string | null;
+      } = {
         title: cleanTitle,
         content: cleanContent,
         updated_at: new Date().toISOString(),
       };
+      if (selectedSubjectSlug) fields.subject_slug = selectedSubjectSlug;
       const query = editingId
         ? supabase
             .from("student_subject_notes")
@@ -165,9 +183,14 @@ function NotesPageContent() {
             .eq("exam_type", selectedExam)
         : supabase
             .from("student_subject_notes")
-            .insert({ ...fields, user_id: user.id, exam_type: selectedExam });
+            .insert({
+              ...fields,
+              subject_slug: selectedSubjectSlug || null,
+              user_id: user.id,
+              exam_type: selectedExam,
+            });
       const { data, error } = await query
-        .select("id, title, content, updated_at")
+        .select("id, title, content, updated_at, subject_slug")
         .single();
       if (error || !data) throw error ?? new Error("Not kaydedilemedi.");
       const saved = data as StudentNote;
