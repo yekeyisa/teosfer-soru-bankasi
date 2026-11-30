@@ -6,7 +6,7 @@ const isDevelopment =
 const serverUrl = isDevelopment
   ? process.env.CAPACITOR_DEV_SERVER_URL?.trim() ||
     "http://10.0.2.2:3000"
-  : process.env.CAPACITOR_SERVER_URL?.trim() || "https://teosfer-soru-bankasi.vercel.app";
+  : process.env.CAPACITOR_SERVER_URL?.trim();
 
 if (!isDevelopment && serverUrl && !serverUrl.startsWith("https://")) {
   throw new Error("Production uygulama adresi HTTPS olmalıdır.");

@@ -8,6 +8,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
 import AndroidDeepLinkController from "@/components/mobile/AndroidDeepLinkController";
+import NativeAppEffects from "@/components/mobile/NativeAppEffects";
 import ProtectedAppProviders from "./ProtectedAppProviders";
 import QueryProvider from "./QueryProvider";
 
@@ -79,6 +80,7 @@ export default function RootLayout({
           dark:text-slate-100
         `}
       >
+        <NativeAppEffects />
         <QueryProvider>
           <ProtectedAppProviders>
             <AndroidDeepLinkController />

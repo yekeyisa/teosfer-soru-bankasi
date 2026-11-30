@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -15,8 +15,6 @@ import {
 } from "lucide-react";
 
 import {
-  classifyStudyMedia,
-  formatSecondsMmSs,
   formatTlPrice,
   type StudyInstructorContent,
 } from "@/lib/guided-study";
@@ -444,4 +442,69 @@ export default function GuidedInstructorMediaCard({
       </div>
     </article>
   );
+}
+
+type ClassifiedStudyMedia =
+  | { kind: "direct_video"; src: string; embedUrl: null; href: null }
+  | { kind: "embed_video"; src: null; embedUrl: string; href: null }
+  | { kind: "pdf_document"; src: null; embedUrl: null; href: string }
+  | { kind: "summary_only"; src: null; embedUrl: null; href: null };
+
+function toEmbedVideoUrl(rawUrl: string): string | null {
+  try {
+    const parsed = new URL(rawUrl);
+    const host = parsed.hostname.toLowerCase();
+    if (host.includes("youtube.com")) {
+      const vid = parsed.searchParams.get("v");
+      if (vid) return `https://www.youtube.com/embed/${encodeURIComponent(vid)}`;
+      if (parsed.pathname.startsWith("/embed/")) return rawUrl;
+    }
+    if (host === "youtu.be") {
+      const vid = parsed.pathname.replace(/^\/+/, "").split("/")[0];
+      if (vid) return `https://www.youtube.com/embed/${encodeURIComponent(vid)}`;
+    }
+    if (host.includes("vimeo.com")) {
+      const vid = parsed.pathname.replace(/^\/+/, "").split("/")[0];
+      if (vid && /^\d+$/.test(vid)) return `https://player.vimeo.com/video/${vid}`;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function classifyStudyMedia(content: StudyInstructorContent): ClassifiedStudyMedia {
+  const rawUrl = typeof content.media_url === "string" ? content.media_url.trim() : "";
+  const typeNorm = (content.content_type ?? "").trim().toLowerCase();
+
+  if (typeNorm === "book_pdf" || typeNorm === "pdf" || rawUrl.toLowerCase().includes(".pdf")) {
+    if (rawUrl) {
+      return { kind: "pdf_document", src: null, embedUrl: null, href: rawUrl };
+    }
+    return { kind: "summary_only", src: null, embedUrl: null, href: null };
+  }
+
+  if (typeNorm === "video" || typeNorm.includes("video")) {
+    if (rawUrl) {
+      const embedUrl = toEmbedVideoUrl(rawUrl);
+      if (embedUrl) {
+        return { kind: "embed_video", src: null, embedUrl, href: null };
+      }
+      return { kind: "direct_video", src: rawUrl, embedUrl: null, href: null };
+    }
+    return { kind: "summary_only", src: null, embedUrl: null, href: null };
+  }
+
+  if (rawUrl) {
+    return { kind: "pdf_document", src: null, embedUrl: null, href: rawUrl };
+  }
+
+  return { kind: "summary_only", src: null, embedUrl: null, href: null };
+}
+function formatSecondsMmSs(seconds?: number | null): string {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) return "00:00";
+  const total = Math.floor(seconds);
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }

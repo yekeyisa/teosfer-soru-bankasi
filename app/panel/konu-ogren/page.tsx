@@ -5,9 +5,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   BookOpen,
-  Compass,
   FileCheck2,
-  FileText,
   Layers,
   PlayCircle,
   RotateCcw,
@@ -18,7 +16,6 @@ import { useAuth } from "@/app/context/AuthContext";
 import { useExam } from "@/app/context/ExamContext";
 import {
   getCurriculumWeight,
-  getPriorityBadgeClasses,
   sortBranchesByCurriculumPriority,
   type CurriculumPriorityTier,
 } from "@/lib/curriculum-weights";
@@ -74,47 +71,12 @@ function sessionTypeLabel(sessionType: string | null | undefined): string {
 
 function KonuOgrenSkeleton() {
   return (
-    <div
-      aria-busy="true"
-      aria-label="Konu öğren içeriği yükleniyor"
-      className="mx-auto w-full max-w-5xl animate-pulse pb-10"
-    >
-      <div className="max-w-3xl">
-        <div className="h-4 w-24 rounded bg-[var(--ts-surface-soft)]" />
-        <div className="mt-3 h-8 w-52 rounded-xl bg-[var(--ts-surface-soft)]" />
-        <div className="mt-3 h-4 w-96 max-w-full rounded bg-[var(--ts-surface-soft)]" />
-      </div>
-
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
-        {[0, 1, 2].map((item) => (
-          <div
-            key={item}
-            className="flex min-h-16 items-center gap-3 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-3"
-          >
-            <div className="h-9 w-9 rounded-lg bg-[var(--ts-surface-soft)]" />
-            <div className="flex-1">
-              <div className="h-4 w-32 rounded bg-[var(--ts-surface-soft)]" />
-              <div className="mt-2 h-3.5 w-44 max-w-full rounded bg-[var(--ts-surface-soft)]" />
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-8 overflow-hidden rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)]">
-        {[0, 1, 2, 3, 4].map((row) => (
-          <div
-            key={row}
-            className="flex items-center justify-between gap-4 border-b border-[var(--ts-border)] p-4 last:border-b-0"
-          >
-            <div className="flex items-center gap-3.5">
-              <div className="h-11 w-11 rounded-xl bg-[var(--ts-surface-soft)]" />
-              <div>
-                <div className="h-4 w-44 rounded bg-[var(--ts-surface-soft)]" />
-                <div className="mt-2 h-3 w-56 rounded bg-[var(--ts-surface-soft)]" />
-              </div>
-            </div>
-            <div className="h-9 w-28 rounded-xl bg-[var(--ts-surface-soft)]" />
-          </div>
+    <div className="mx-auto w-full max-w-5xl animate-pulse pb-10">
+      <div className="h-8 w-48 rounded-xl bg-slate-200 dark:bg-slate-800" />
+      <div className="mt-8 h-32 w-full rounded-2xl bg-slate-200 dark:bg-slate-800" />
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2, 3, 4, 5].map((item) => (
+          <div key={item} className="h-48 rounded-2xl bg-slate-200 dark:bg-slate-800" />
         ))}
       </div>
     </div>
@@ -129,12 +91,8 @@ export default function KonuOgrenPage() {
 
   const [publishedNotes, setPublishedNotes] = useState<PublishedNoteMeta[]>([]);
   const [personalNoteCount, setPersonalNoteCount] = useState<number>(0);
-  const [contentCountBySlug, setContentCountBySlug] = useState<
-    Record<string, number>
-  >({});
-  const [resumeBanner, setResumeBanner] = useState<ResumeBannerData | null>(
-    null
-  );
+  const [contentCountBySlug, setContentCountBySlug] = useState<Record<string, number>>({});
+  const [resumeBanner, setResumeBanner] = useState<ResumeBannerData | null>(null);
   const [materialsLoading, setMaterialsLoading] = useState(true);
   const [courseSearch, setCourseSearch] = useState("");
   const [filterState, setFilterState] = useState<{
@@ -145,8 +103,7 @@ export default function KonuOgrenPage() {
     filter: "all",
   });
 
-  const activeFilter: PriorityFilter =
-    filterState.exam === selectedExam ? filterState.filter : "all";
+  const activeFilter: PriorityFilter = filterState.exam === selectedExam ? filterState.filter : "all";
 
   useEffect(() => {
     if (authLoading || !examReady) return;
@@ -155,82 +112,29 @@ export default function KonuOgrenPage() {
     async function loadGuidedHubData() {
       setMaterialsLoading(true);
       try {
-        const subjectsPromise = supabase
-          .from("subjects")
-          .select("id, slug, name");
-
-        const publishedPromise = supabase
-          .from("subject_notes")
-          .select("id, subject_id, title")
-          .order("subject_id", { ascending: true });
+        const subjectsPromise = supabase.from("subjects").select("id, slug, name");
+        const publishedPromise = supabase.from("subject_notes").select("id, subject_id, title").order("subject_id", { ascending: true });
 
         const personalCountPromise = userId
-          ? supabase
-              .from("student_subject_notes")
-              .select("id", { count: "exact", head: true })
-              .eq("user_id", userId)
-              .eq("exam_type", selectedExam)
+          ? supabase.from("student_subject_notes").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("exam_type", selectedExam)
           : Promise.resolve({ count: 0, error: null });
 
-        const instructorContentsPromise = userId
-          ? fetchApprovedStudyContents({})
-          : Promise.resolve([]);
+        const instructorContentsPromise = userId ? fetchApprovedStudyContents({}) : Promise.resolve([]);
 
         const inProgressPromise = userId
-          ? supabase
-              .from("test_sessions")
-              .select("id, session_type, exam_test_id, subject_id, created_at")
-              .eq("user_id", userId)
-              .eq("exam_type", selectedExam)
-              .eq("status", "in_progress")
-              .in("session_type", ["branch_test", "branch_exam", "exam"])
-              .order("created_at", { ascending: false })
-              .limit(1)
-              .maybeSingle()
+          ? supabase.from("test_sessions").select("id, session_type, exam_test_id, subject_id, created_at").eq("user_id", userId).eq("exam_type", selectedExam).eq("status", "in_progress").in("session_type", ["branch_test", "branch_exam", "exam"]).order("created_at", { ascending: false }).limit(1).maybeSingle()
           : Promise.resolve({ data: null, error: null });
 
         const lastCompletedPromise = userId
-          ? supabase
-              .from("test_sessions")
-              .select(
-                "id, session_type, exam_test_id, subject_id, correct_count, wrong_count, completed_at"
-              )
-              .eq("user_id", userId)
-              .eq("exam_type", selectedExam)
-              .eq("status", "completed")
-              .in("session_type", ["branch_test", "branch_exam", "exam"])
-              .order("completed_at", { ascending: false })
-              .limit(1)
-              .maybeSingle()
+          ? supabase.from("test_sessions").select("id, session_type, exam_test_id, subject_id, correct_count, wrong_count, completed_at").eq("user_id", userId).eq("exam_type", selectedExam).eq("status", "completed").in("session_type", ["branch_test", "branch_exam", "exam"]).order("completed_at", { ascending: false }).limit(1).maybeSingle()
           : Promise.resolve({ data: null, error: null });
 
         const lastNotePromise = userId
-          ? supabase
-              .from("student_subject_notes")
-              .select("id, subject_slug, title, updated_at")
-              .eq("user_id", userId)
-              .eq("exam_type", selectedExam)
-              .order("updated_at", { ascending: false })
-              .limit(1)
-              .maybeSingle()
+          ? supabase.from("student_subject_notes").select("id, subject_slug, title, updated_at").eq("user_id", userId).eq("exam_type", selectedExam).order("updated_at", { ascending: false }).limit(1).maybeSingle()
           : Promise.resolve({ data: null, error: null });
 
-        const [
-          subjectsRes,
-          publishedRes,
-          personalCountRes,
-          approvedContents,
-          inProgressRes,
-          lastCompletedRes,
-          lastNoteRes,
-        ] = await Promise.all([
-          subjectsPromise,
-          publishedPromise,
-          personalCountPromise,
-          instructorContentsPromise,
-          inProgressPromise,
-          lastCompletedPromise,
-          lastNotePromise,
+        const [subjectsRes, publishedRes, personalCountRes, approvedContents, inProgressRes, lastCompletedRes, lastNoteRes] = await Promise.all([
+          subjectsPromise, publishedPromise, personalCountPromise, instructorContentsPromise, inProgressPromise, lastCompletedPromise, lastNotePromise,
         ]);
 
         if (cancelled) return;
@@ -238,32 +142,21 @@ export default function KonuOgrenPage() {
         const subjectById = new Map<string, { slug: string; name: string }>();
         for (const row of subjectsRes.data ?? []) {
           if (row.id && row.slug) {
-            subjectById.set(String(row.id), {
-              slug: String(row.slug),
-              name: String(row.name ?? row.slug),
-            });
+            subjectById.set(String(row.id), { slug: String(row.slug), name: String(row.name ?? row.slug) });
           }
         }
 
-        setPublishedNotes(
-          publishedRes.error
-            ? []
-            : ((publishedRes.data ?? []) as PublishedNoteMeta[])
-        );
-        setPersonalNoteCount(
-          personalCountRes.error ? 0 : Number(personalCountRes.count ?? 0)
-        );
+        setPublishedNotes(publishedRes.error ? [] : ((publishedRes.data ?? []) as PublishedNoteMeta[]));
+        setPersonalNoteCount(personalCountRes.error ? 0 : Number(personalCountRes.count ?? 0));
 
         const nextContentCounts: Record<string, number> = {};
         for (const item of approvedContents) {
           if (item.subject_slug) {
-            nextContentCounts[item.subject_slug] =
-              (nextContentCounts[item.subject_slug] ?? 0) + 1;
+            nextContentCounts[item.subject_slug] = (nextContentCounts[item.subject_slug] ?? 0) + 1;
           }
         }
         setContentCountBySlug(nextContentCounts);
 
-        // Gerçek veritabanı ilerlemesine bağlı "Kaldığın Yerden Devam Et" hesaplaması
         let resolvedResume: ResumeBannerData | null = null;
         const activeSession = inProgressRes.error ? null : inProgressRes.data;
 
@@ -271,122 +164,60 @@ export default function KonuOgrenPage() {
           let testTitle: string | null = null;
           let testNo: number | null = null;
           let testCategoryId: string | null = null;
-          let testSubjectId: string | null = activeSession.subject_id
-            ? String(activeSession.subject_id)
-            : null;
+          let testSubjectId: string | null = activeSession.subject_id ? String(activeSession.subject_id) : null;
 
           if (activeSession.exam_test_id) {
-            const { data: examTest } = await supabase
-              .from("exam_tests")
-              .select("title, test_no, subject_id, category_id")
-              .eq("id", activeSession.exam_test_id)
-              .maybeSingle();
-
+            const { data: examTest } = await supabase.from("exam_tests").select("title, test_no, subject_id, category_id").eq("id", activeSession.exam_test_id).maybeSingle();
             if (examTest) {
               testTitle = examTest.title?.trim() || null;
-              testNo =
-                typeof examTest.test_no === "number"
-                  ? examTest.test_no
-                  : examTest.test_no
-                    ? Number(examTest.test_no)
-                    : null;
-              if (!testSubjectId && examTest.subject_id) {
-                testSubjectId = String(examTest.subject_id);
-              }
-              testCategoryId = examTest.category_id
-                ? String(examTest.category_id)
-                : null;
+              testNo = typeof examTest.test_no === "number" ? examTest.test_no : examTest.test_no ? Number(examTest.test_no) : null;
+              if (!testSubjectId && examTest.subject_id) testSubjectId = String(examTest.subject_id);
+              testCategoryId = examTest.category_id ? String(examTest.category_id) : null;
             }
           }
 
-          const { data: progressData, error: progressErr } = await supabase
-            .rpc("get_session_progress", { p_session_id: activeSession.id })
-            .single();
-
+          const { data: progressData, error: progressErr } = await supabase.rpc("get_session_progress", { p_session_id: activeSession.id }).single();
           if (cancelled) return;
 
-          const progressRow = progressErr
-            ? null
-            : (progressData as SessionProgressRpcRow | null);
-
-          const matchedSubject = testSubjectId
-            ? subjectById.get(testSubjectId) ?? null
-            : null;
-
+          const progressRow = progressErr ? null : (progressData as SessionProgressRpcRow | null);
+          const matchedSubject = testSubjectId ? subjectById.get(testSubjectId) ?? null : null;
           const typeText = sessionTypeLabel(activeSession.session_type);
-          const subjectDisplay = matchedSubject
-            ? examBranchName(selectedExam, matchedSubject.slug) ||
-              matchedSubject.name
-            : null;
+          const subjectDisplay = matchedSubject ? examBranchName(selectedExam, matchedSubject.slug) || matchedSubject.name : null;
 
           resolvedResume = {
             kind: "in_progress_session",
             sessionId: String(activeSession.id),
-            title:
-              testTitle ||
-              (testNo ? `${typeText} ${testNo}` : `${typeText} Oturumu`),
-            contextLabel: subjectDisplay
-              ? `${subjectDisplay} · ${typeText}`
-              : typeText,
+            title: testTitle || (testNo ? `${typeText} ${testNo}` : `${typeText} Oturumu`),
+            contextLabel: subjectDisplay ? `${subjectDisplay} · ${typeText}` : typeText,
             subjectSlug: matchedSubject?.slug ?? null,
             categoryId: testCategoryId,
-            answeredCount:
-              typeof progressRow?.total_answered === "number"
-                ? progressRow.total_answered
-                : null,
-            totalQuestions:
-              typeof progressRow?.total_questions === "number" &&
-              progressRow.total_questions > 0
-                ? progressRow.total_questions
-                : null,
+            answeredCount: typeof progressRow?.total_answered === "number" ? progressRow.total_answered : null,
+            totalQuestions: typeof progressRow?.total_questions === "number" && progressRow.total_questions > 0 ? progressRow.total_questions : null,
           };
         } else {
-          const completedSession = lastCompletedRes.error
-            ? null
-            : lastCompletedRes.data;
+          const completedSession = lastCompletedRes.error ? null : lastCompletedRes.data;
           const recentNote = lastNoteRes.error ? null : lastNoteRes.data;
-
-          const completedTs = completedSession?.completed_at
-            ? Date.parse(String(completedSession.completed_at))
-            : 0;
-          const noteTs = recentNote?.updated_at
-            ? Date.parse(String(recentNote.updated_at))
-            : 0;
+          const completedTs = completedSession?.completed_at ? Date.parse(String(completedSession.completed_at)) : 0;
+          const noteTs = recentNote?.updated_at ? Date.parse(String(recentNote.updated_at)) : 0;
 
           if (completedSession && completedTs >= noteTs) {
-            let resolvedSubjectId: string | null = completedSession.subject_id
-              ? String(completedSession.subject_id)
-              : null;
+            let resolvedSubjectId: string | null = completedSession.subject_id ? String(completedSession.subject_id) : null;
             let completedTitle: string | null = null;
             let completedCategoryId: string | null = null;
 
             if (completedSession.exam_test_id) {
-              const { data: examTest } = await supabase
-                .from("exam_tests")
-                .select("title, subject_id, category_id")
-                .eq("id", completedSession.exam_test_id)
-                .maybeSingle();
-
+              const { data: examTest } = await supabase.from("exam_tests").select("title, subject_id, category_id").eq("id", completedSession.exam_test_id).maybeSingle();
               if (examTest) {
                 completedTitle = examTest.title?.trim() || null;
-                if (!resolvedSubjectId && examTest.subject_id) {
-                  resolvedSubjectId = String(examTest.subject_id);
-                }
-                completedCategoryId = examTest.category_id
-                  ? String(examTest.category_id)
-                  : null;
+                if (!resolvedSubjectId && examTest.subject_id) resolvedSubjectId = String(examTest.subject_id);
+                completedCategoryId = examTest.category_id ? String(examTest.category_id) : null;
               }
             }
 
             if (cancelled) return;
 
-            const matchedSubject = resolvedSubjectId
-              ? subjectById.get(resolvedSubjectId) ?? null
-              : null;
-            const branchDisplay = matchedSubject
-              ? examBranchName(selectedExam, matchedSubject.slug) ||
-                matchedSubject.name
-              : null;
+            const matchedSubject = resolvedSubjectId ? subjectById.get(resolvedSubjectId) ?? null : null;
+            const branchDisplay = matchedSubject ? examBranchName(selectedExam, matchedSubject.slug) || matchedSubject.name : null;
 
             if (matchedSubject && branchDisplay) {
               const correct = Number(completedSession.correct_count ?? 0);
@@ -395,496 +226,176 @@ export default function KonuOgrenPage() {
                 kind: "recent_subject",
                 title: branchDisplay,
                 contextLabel: "Son Tamamlanan Ders Çalışması",
-                detailText: completedTitle
-                  ? `${completedTitle} tamamlandı (${correct} doğru, ${wrong} yanlış)`
-                  : `Son test sonucu: ${correct} doğru, ${wrong} yanlış`,
-                href: completedCategoryId
-                  ? `/panel/konu-ogren/${encodeURIComponent(
-                      matchedSubject.slug
-                    )}?konu=${encodeURIComponent(completedCategoryId)}`
-                  : `/panel/konu-ogren/${encodeURIComponent(
-                      matchedSubject.slug
-                    )}`,
+                detailText: completedTitle ? `${completedTitle} tamamlandı (${correct} doğru, ${wrong} yanlış)` : `Son test sonucu: ${correct} doğru, ${wrong} yanlış`,
+                href: completedCategoryId ? `/panel/konu-ogren/${encodeURIComponent(matchedSubject.slug)}?konu=${encodeURIComponent(completedCategoryId)}` : `/panel/konu-ogren/${encodeURIComponent(matchedSubject.slug)}`,
               };
             }
           } else if (recentNote?.subject_slug) {
-            const branchDisplay =
-              examBranchName(selectedExam, String(recentNote.subject_slug)) ||
-              String(recentNote.subject_slug);
+            const branchDisplay = examBranchName(selectedExam, String(recentNote.subject_slug)) || String(recentNote.subject_slug);
             resolvedResume = {
               kind: "recent_subject",
               title: branchDisplay,
               contextLabel: "Son Çalışılan Ders Notu",
               detailText: `“${String(recentNote.title ?? "Ders Notu")}” üzerinden kaldığınız konuya devam edin.`,
-              href: `/panel/konu-ogren/${encodeURIComponent(
-                String(recentNote.subject_slug)
-              )}`,
+              href: `/panel/konu-ogren/${encodeURIComponent(String(recentNote.subject_slug))}`,
             };
           }
         }
 
-        if (!cancelled) {
-          setResumeBanner(resolvedResume);
-        }
+        if (!cancelled) setResumeBanner(resolvedResume);
       } finally {
-        if (!cancelled) {
-          setMaterialsLoading(false);
-        }
+        if (!cancelled) setMaterialsLoading(false);
       }
     }
 
     void loadGuidedHubData();
-
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [authLoading, examReady, selectedExam, userId]);
 
-  const prioritizedBranches = useMemo(
-    () =>
-      sortBranchesByCurriculumPriority(
-        selectedExam,
-        examBranches(selectedExam)
-      ),
-    [selectedExam]
-  );
+  const prioritizedBranches = useMemo(() => sortBranchesByCurriculumPriority(selectedExam, examBranches(selectedExam)), [selectedExam]);
 
   const filteredBranches = useMemo(() => {
     const normalizedSearch = courseSearch.trim().toLocaleLowerCase("tr-TR");
     return prioritizedBranches.filter((branch) => {
       const weight = getCurriculumWeight(selectedExam, branch.slug);
-      const matchesFilter =
-        activeFilter === "all" ||
-        (activeFilter === "DHBT-1" || activeFilter === "DHBT-2"
-          ? weight.sectionTag === activeFilter
-          : weight.tier === activeFilter);
-      const matchesSearch =
-        !normalizedSearch ||
-        `${branch.name} ${branch.slug}`
-          .toLocaleLowerCase("tr-TR")
-          .includes(normalizedSearch);
+      const matchesFilter = activeFilter === "all" || (activeFilter === "DHBT-1" || activeFilter === "DHBT-2" ? weight.sectionTag === activeFilter : weight.tier === activeFilter);
+      const matchesSearch = !normalizedSearch || `${branch.name} ${branch.slug}`.toLocaleLowerCase("tr-TR").includes(normalizedSearch);
       return matchesFilter && matchesSearch;
     });
   }, [activeFilter, courseSearch, prioritizedBranches, selectedExam]);
 
-  const summaryCountBySlug = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const note of publishedNotes) {
-      const normalizedSubject = note.subject_id.trim();
-      const matched = prioritizedBranches.find(
-        (b) =>
-          b.slug === normalizedSubject ||
-          examBranchName(selectedExam, normalizedSubject) === b.name
-      );
-      if (matched) {
-        counts.set(matched.slug, (counts.get(matched.slug) ?? 0) + 1);
-      }
-    }
-    return counts;
-  }, [prioritizedBranches, publishedNotes, selectedExam]);
+  if (authLoading || !examReady) return <KonuOgrenSkeleton />;
 
-  const totalExamSummaries = useMemo(() => {
-    let total = 0;
-    for (const value of summaryCountBySlug.values()) {
-      total += value;
-    }
-    return total;
-  }, [summaryCountBySlug]);
-
-  if (authLoading || !examReady) {
-    return <KonuOgrenSkeleton />;
-  }
-
-  const examDisplayLabel =
-    selectedExam === "DKAB" ? "DKAB ÖABT" : selectedExam;
-
-  const progressPercentage =
-    resumeBanner?.kind === "in_progress_session" &&
-    resumeBanner.totalQuestions !== null &&
-    resumeBanner.answeredCount !== null
-      ? Math.min(
-          100,
-          Math.max(
-            0,
-            Math.round(
-              (resumeBanner.answeredCount / resumeBanner.totalQuestions) * 100
-            )
-          )
-        )
+  const progressPercentage = resumeBanner?.kind === "in_progress_session" && resumeBanner.totalQuestions !== null && resumeBanner.answeredCount !== null
+      ? Math.min(100, Math.max(0, Math.round((resumeBanner.answeredCount / resumeBanner.totalQuestions) * 100)))
       : null;
 
   return (
-    <div className="mx-auto w-full max-w-6xl pb-10">
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--ts-brand-strong)]">
-            {examDisplayLabel} · Öğrenme merkezi
-          </p>
-          <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[var(--ts-text)] sm:text-3xl">
-            Konu Öğren
-          </h1>
-          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-[var(--ts-text-secondary)]">
-            Dersini seç, konularını çalış ve ilerlemeni tek yerde takip et.
-          </p>
-        </div>
-        <span className="inline-flex w-fit items-center gap-2 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] px-3 py-2 text-xs font-semibold text-[var(--ts-text-secondary)]">
-          <Layers size={15} aria-hidden="true" />
-          {prioritizedBranches.length} ders
-        </span>
+    <div className="mx-auto w-full max-w-5xl pb-12">
+      {/* 1. SADE BAŞLIK */}
+      <header className="mb-8">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+          Konu Öğren
+        </h1>
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          Dersini seç, konularını çalış ve ilerlemeni takip et.
+        </p>
       </header>
 
-      {/* 1. Kaldığın Yerden Devam Et Banner'ı (Yalnızca gerçek veritabanı ilerlemesi varsa görünür) */}
-      {!materialsLoading && resumeBanner ? (
-        <section
-          aria-label="Kaldığın yerden devam et"
-          className="mt-6 overflow-hidden rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)] shadow-sm"
-        >
-          <div className="flex flex-col justify-between gap-4 border-l-4 border-[var(--ts-brand)] bg-[var(--ts-brand-soft)] p-4 sm:flex-row sm:items-center sm:p-5">
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ts-surface)] px-2.5 py-1 text-xs font-bold text-[var(--ts-brand-strong)]">
-                  <RotateCcw
-                    size={14}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                  Kaldığın Yerden Devam Et
-                </span>
-                <span className="text-xs font-medium text-[var(--ts-text-secondary)]">
-                  {resumeBanner.contextLabel}
-                </span>
-              </div>
-
-              <h2 className="mt-2 truncate text-lg font-extrabold tracking-tight text-[var(--ts-text)] sm:text-xl">
+      {/* 2. KALDIĞIN YERDEN DEVAM ET (Kompakt ve Şık) */}
+      {!materialsLoading && resumeBanner && (
+        <section className="mb-8 overflow-hidden rounded-2xl border border-blue-100 bg-blue-50/50 p-5 dark:border-blue-900/30 dark:bg-blue-900/10 sm:p-6">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wide">
+                <RotateCcw size={14} strokeWidth={2} />
+                Kaldığın Yerden Devam Et
+              </span>
+              <h2 className="mt-2 text-lg font-semibold text-slate-900 dark:text-white">
                 {resumeBanner.title}
               </h2>
-
-              {resumeBanner.kind === "in_progress_session" &&
-              progressPercentage !== null &&
-              resumeBanner.answeredCount !== null &&
-              resumeBanner.totalQuestions !== null ? (
-                <div className="mt-3 max-w-md">
-                  <div
-                    role="progressbar"
-                    aria-label="Çalışma ilerleme oranı"
-                    aria-valuenow={progressPercentage}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    className="h-2 overflow-hidden rounded-full bg-[var(--ts-surface-soft)]"
-                  >
-                    <div
-                      className="h-full rounded-full bg-[var(--ts-brand)] transition-[width] duration-300"
-                      style={{ width: `${progressPercentage}%` }}
-                    />
+              {resumeBanner.kind === "in_progress_session" && progressPercentage !== null ? (
+                <div className="mt-3 flex items-center gap-3">
+                  <div className="h-1.5 w-full max-w-[200px] overflow-hidden rounded-full bg-blue-200 dark:bg-blue-800">
+                    <div className="h-full rounded-full bg-blue-600 dark:bg-blue-500" style={{ width: `${progressPercentage}%` }} />
                   </div>
-                  <p className="mt-1.5 text-xs font-medium tabular-nums text-[var(--ts-text-secondary)]">
-                    %{progressPercentage} tamamlandı ·{" "}
-                    {resumeBanner.answeredCount} / {resumeBanner.totalQuestions}{" "}
-                    soru yanıtlandı
-                  </p>
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">%{progressPercentage}</span>
                 </div>
-              ) : resumeBanner.kind === "recent_subject" ? (
-                <p className="mt-1.5 text-xs leading-5 text-[var(--ts-text-secondary)] sm:text-sm">
-                  {resumeBanner.detailText}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-              {resumeBanner.kind === "in_progress_session" ? (
-                <>
-                  {resumeBanner.subjectSlug ? (
-                    <Link
-                      href={`/panel/konu-ogren/${encodeURIComponent(
-                        resumeBanner.subjectSlug
-                      )}${
-                        resumeBanner.categoryId
-                          ? `?konu=${encodeURIComponent(
-                              resumeBanner.categoryId
-                            )}`
-                          : ""
-                      }`}
-                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--ts-text)] transition hover:border-[var(--ts-border-strong)] sm:text-sm"
-                    >
-                      <span>Konu Akışı</span>
-                    </Link>
-                  ) : null}
-
-                  <Link
-                    href={`/panel/denemeler/${resumeBanner.sessionId}`}
-                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-4 py-2 text-xs font-bold text-white transition hover:bg-[var(--ts-brand-pressed)] sm:text-sm"
-                  >
-                    <span>Oturuma Devam Et</span>
-                    <ArrowRight
-                      size={16}
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </>
               ) : (
-                <Link
-                  href={resumeBanner.href}
-                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[var(--ts-brand)] px-4 py-2 text-xs font-bold text-white transition hover:bg-[var(--ts-brand-pressed)] sm:text-sm"
-                >
-                  <span>Konudan Devam Et</span>
-                  <ArrowRight
-                    size={16}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                </Link>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{"detailText" in resumeBanner ? resumeBanner.detailText : null}</p>
               )}
             </div>
+            <Link
+              href={resumeBanner.kind === "in_progress_session" ? `/panel/denemeler/${resumeBanner.sessionId}` : resumeBanner.href}
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700"
+            >
+              Devam Et <ArrowRight size={16} className="ml-2" />
+            </Link>
           </div>
         </section>
-      ) : null}
+      )}
 
-      <section
-        aria-label="Hızlı erişim"
-        className="mt-5 grid gap-2 sm:grid-cols-3"
-      >
-        <Link
-          href="/panel/calisma/notlar#published-heading"
-          className="group flex min-h-16 items-center gap-3 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-3 transition-colors hover:border-[var(--ts-border-strong)] hover:bg-[var(--ts-surface-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]"
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--ts-brand-soft)] text-[var(--ts-brand-strong)]">
-            <BookOpen size={18} strokeWidth={1.75} aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-[var(--ts-text)]">
-              Ders özetleri
-            </span>
-            <span className="mt-0.5 block text-xs text-[var(--ts-text-secondary)]">
-              {materialsLoading ? "Yükleniyor…" : `${totalExamSummaries} yayınlanmış özet`}
-            </span>
-          </span>
-          <ArrowRight size={16} className="shrink-0 text-[var(--ts-muted)]" aria-hidden="true" />
-        </Link>
-
-        <Link
-          href="/panel/calisma/notlar?yeni=1"
-          className="group flex min-h-16 items-center gap-3 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-3 transition-colors hover:border-[var(--ts-border-strong)] hover:bg-[var(--ts-surface-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]"
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--ts-surface-soft)] text-[var(--ts-text-secondary)]">
-            <FileText size={18} strokeWidth={1.75} aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-[var(--ts-text)]">
-              Kişisel notlarım
-            </span>
-            <span className="mt-0.5 block text-xs text-[var(--ts-text-secondary)]">
-              {materialsLoading ? "Yükleniyor…" : `${personalNoteCount} kayıtlı not`}
-            </span>
-          </span>
-          <ArrowRight size={16} className="shrink-0 text-[var(--ts-muted)]" aria-hidden="true" />
-        </Link>
-
-        <Link
-          href="/panel/brans-testleri"
-          className="group flex min-h-16 items-center gap-3 rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] p-3 transition-colors hover:border-[var(--ts-border-strong)] hover:bg-[var(--ts-surface-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-border-strong)]"
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--ts-surface-soft)] text-[var(--ts-text-secondary)]">
-            <FileCheck2 size={18} strokeWidth={1.75} aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-[var(--ts-text)]">
-              Test merkezi
-            </span>
-            <span className="mt-0.5 block text-xs text-[var(--ts-text-secondary)]">
-              {prioritizedBranches.length} dersin testleri
-            </span>
-          </span>
-          <ArrowRight size={16} className="shrink-0 text-[var(--ts-muted)]" aria-hidden="true" />
-        </Link>
-      </section>
-
-      {/* 2. Aktif Sınava Göre Müfredat Önceliği Sıralı Ders Kartları */}
-      <section aria-labelledby="courses-title" className="mt-8">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-          <div>
-            <div className="flex items-center gap-2">
-              <Compass
-                size={18}
-                strokeWidth={1.75}
-                className="text-[var(--ts-text)]"
-                aria-hidden="true"
-              />
-              <h2
-                id="courses-title"
-                className="text-lg font-extrabold text-[var(--ts-text)] sm:text-xl"
-              >
-                Ders ve konu listesi
-              </h2>
-            </div>
-            <p className="mt-1 text-xs text-[var(--ts-text-secondary)] sm:text-sm">
-              Dersler sınav müfredatındaki ağırlıklarına göre sıralanmıştır.
-            </p>
-          </div>
-
-          <label className="relative block w-full sm:max-w-xs">
-            <Search
-              size={16}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ts-muted)]"
-              aria-hidden="true"
-            />
-            <span className="sr-only">Ders ara</span>
-            <input
-              type="search"
-              value={courseSearch}
-              onChange={(event) => setCourseSearch(event.target.value)}
-              placeholder="Ders ara"
-              className="min-h-10 w-full rounded-xl border border-[var(--ts-border)] bg-[var(--ts-surface)] pl-9 pr-3 text-sm text-[var(--ts-text)] outline-none transition placeholder:text-[var(--ts-muted)] focus:border-[var(--ts-brand)] focus:ring-2 focus:ring-[var(--ts-brand-soft)]"
-            />
-          </label>
+      {/* 3. FİLTRE VE ARAMA */}
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          {[{ id: "all", label: "Tümü" }, { id: "high", label: "Öncelikli" }, { id: "medium", label: "Orta" }].map((pill) => (
+            <button
+              key={pill.id}
+              onClick={() => setFilterState({ exam: selectedExam, filter: pill.id as PriorityFilter })}
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                activeFilter === pill.id
+                  ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
         </div>
-
-        {/* Öncelik ve Bölüm Filtre Hapları */}
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {(
-            [
-              { id: "all", label: "Tüm Dersler" },
-              ...(selectedExam === "DHBT"
-                ? ([
-                    { id: "DHBT-1", label: "DHBT-1 (Temel)" },
-                    { id: "DHBT-2", label: "DHBT-2 (Alan)" },
-                  ] as const)
-                : []),
-              { id: "high", label: "Yüksek Öncelik" },
-              ...(selectedExam !== "MBSTS"
-                ? ([{ id: "medium", label: "Orta Ağırlık" }] as const)
-                : []),
-              { id: "low", label: "Tamamlayıcı Alan" },
-            ] as const
-          ).map((pill) => {
-            const active = activeFilter === pill.id;
-            return (
-              <button
-                key={pill.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() =>
-                  setFilterState({ exam: selectedExam, filter: pill.id })
-                }
-                className={[
-                  "rounded-xl border px-3 py-1.5 text-xs font-semibold transition",
-                  active
-                    ? "border-[var(--ts-brand)] bg-[var(--ts-brand)] text-white"
-                    : "border-[var(--ts-border)] bg-[var(--ts-surface)] text-[var(--ts-text-secondary)] hover:border-[var(--ts-border-strong)] hover:text-[var(--ts-text)]",
-                ].join(" ")}
-              >
-                {pill.label}
-              </button>
-            );
-          })}
+        <div className="relative">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            placeholder="Ders ara..."
+            value={courseSearch}
+            onChange={(e) => setCourseSearch(e.target.value)}
+            className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-4 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 sm:w-64"
+          />
         </div>
+      </div>
 
-        <div className="mt-3 overflow-hidden rounded-2xl border border-[var(--ts-border)] bg-[var(--ts-surface)]">
-          <div className="flex items-center justify-between border-b border-[var(--ts-border)] px-4 py-3 text-xs font-semibold text-[var(--ts-text-secondary)] sm:px-5">
-            <span>{filteredBranches.length} / {prioritizedBranches.length} ders</span>
-            <span className="hidden sm:inline">Müfredat önceliği</span>
-          </div>
-          {filteredBranches.map((branch) => {
-            const summaryCount = summaryCountBySlug.get(branch.slug) ?? 0;
-            const contentCount = contentCountBySlug[branch.slug] ?? 0;
-            const weight = getCurriculumWeight(selectedExam, branch.slug);
+      {/* 4. DERS KARTLARI (Grid Yapısı) */}
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {filteredBranches.map((branch) => {
+          const weight = getCurriculumWeight(selectedExam, branch.slug);
+          const contentCount = contentCountBySlug[branch.slug] ?? 0;
 
-            return (
-              <div
-                key={branch.slug}
-                className="flex flex-col justify-between gap-3 border-b border-[var(--ts-border)] p-4 last:border-b-0 hover:bg-[var(--ts-surface-soft)] sm:flex-row sm:items-center sm:gap-5 sm:px-5"
-              >
-                <div className="flex min-w-0 items-start gap-3 sm:items-center">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ts-brand-soft)] text-[var(--ts-brand-strong)]">
-                    <Layers size={18} strokeWidth={1.75} aria-hidden="true" />
-                  </span>
-
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-extrabold text-[var(--ts-text)] sm:text-base">
-                        {branch.name}
-                      </h3>
-
-                      <span
-                        className={`rounded-lg border px-2 py-0.5 text-[11px] font-semibold ${getPriorityBadgeClasses(
-                          weight.tier
-                        )}`}
-                      >
-                        {weight.priorityLabel}
-                      </span>
-
-                      {weight.sectionTag ? (
-                        <span className="text-[11px] font-semibold text-[var(--ts-muted)]">
-                          {weight.sectionTag}
-                        </span>
-                      ) : null}
-                    </div>
-
-                    <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-[var(--ts-text-secondary)]">
-                      {!materialsLoading && summaryCount > 0 ? (
-                        <span className="inline-flex items-center gap-1 font-medium text-[var(--ts-text)]">
-                          <BookOpen
-                            size={13}
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                          />
-                          {summaryCount} özet
-                        </span>
-                      ) : null}
-                      {!materialsLoading && contentCount > 0 ? (
-                        <span className="inline-flex items-center gap-1 font-medium text-[var(--ts-text)]">
-                          <PlayCircle
-                            size={13}
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                          />
-                          {contentCount} anlatım
-                        </span>
-                      ) : null}
-                    </div>
+          return (
+            <div key={branch.slug} className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+              <div>
+                <div className="flex items-start justify-between">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-50 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    <BookOpen size={24} strokeWidth={1.5} />
                   </div>
+                  {weight.tier === "high" && (
+                    <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">
+                      Öncelikli
+                    </span>
+                  )}
                 </div>
-
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  <Link
-                    href={`/panel/konu-ogren/${encodeURIComponent(
-                      branch.slug
-                    )}?adim=coz`}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--ts-text-secondary)] transition hover:bg-[var(--ts-surface)] hover:text-[var(--ts-text)]"
-                  >
-                    <FileCheck2
-                      size={15}
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                    <span>Test Çöz</span>
-                  </Link>
-
-                  <Link
-                    href={`/panel/konu-ogren/${encodeURIComponent(branch.slug)}`}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[var(--ts-brand)] px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-[var(--ts-brand-pressed)]"
-                  >
-                    <span>Konuya Başla</span>
-                    <ArrowRight
-                      size={15}
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </div>
+                <h3 className="mt-4 text-lg font-semibold text-slate-900 dark:text-white">
+                  {branch.name}
+                </h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  {contentCount > 0 ? `${contentCount} ek içerik mevcut` : "Konu anlatımı ve testler"}
+                </p>
               </div>
-            );
-          })}
-          {filteredBranches.length === 0 ? (
-            <div className="px-5 py-10 text-center">
-              <p className="text-sm font-semibold text-[var(--ts-text)]">Eşleşen ders bulunamadı</p>
-              <p className="mt-1 text-xs text-[var(--ts-text-secondary)]">
-                Arama terimini veya seçili filtreyi değiştirebilirsiniz.
-              </p>
+
+              <div className="mt-6 flex items-center gap-2">
+                <Link
+                  href={`/panel/konu-ogren/${encodeURIComponent(branch.slug)}`}
+                  className="flex h-10 flex-1 items-center justify-center rounded-xl bg-blue-600 text-sm font-semibold text-white transition hover:bg-blue-700"
+                >
+                  Konuya Başla
+                </Link>
+                <Link
+                  href={`/panel/konu-ogren/${encodeURIComponent(branch.slug)}?adim=coz`}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  title="Test Çöz"
+                >
+                  <FileCheck2 size={18} strokeWidth={1.5} />
+                </Link>
+              </div>
             </div>
-          ) : null}
+          );
+        })}
+      </div>
+
+      {filteredBranches.length === 0 && (
+        <div className="py-12 text-center">
+          <p className="text-slate-500">Aramanıza uygun ders bulunamadı.</p>
         </div>
-      </section>
+      )}
     </div>
   );
 }

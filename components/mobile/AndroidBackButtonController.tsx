@@ -3,7 +3,6 @@
 import {
   useEffect,
   useRef,
-  useState,
 } from "react";
 
 import {
@@ -20,17 +19,8 @@ import {
 } from "next/navigation";
 
 
-const EXIT_CONFIRMATION_WINDOW_MS =
-  2_000;
-
-
 /**
  * Uygulamanın navigasyon açısından "root" kabul edilen sayfaları.
- *
- * Bu sayfalarda geriye gidilecek güvenli bir TEOSFER route'u yoksa:
- *
- * 1. ilk geri basışı kullanıcıyı uyarır,
- * 2. ikinci geri basışı uygulamayı kapatır.
  */
 const ROOT_PATHS =
   new Set<string>([
@@ -305,60 +295,10 @@ export default function AndroidBackButtonController() {
     );
 
 
-  const lastExitPressAtRef =
-    useRef(
-      0
-    );
-
-
-  const exitHintTimerRef =
-    useRef<
-      ReturnType<
-        typeof setTimeout
-      > |
-      null
-    >(
-      null
-    );
-
-
-  const [
-    showExitHint,
-    setShowExitHint,
-  ] =
-    useState(
-      false
-    );
-
-
-  const [exitHintPathname, setExitHintPathname] = useState(pathname);
-  if (exitHintPathname !== pathname) {
-    setExitHintPathname(pathname);
-    setShowExitHint(false);
-  }
-
   useEffect(
     () => {
       pathnameRef.current =
         pathname;
-
-      /*
-       * Kullanıcı route değiştirdiyse eski "ikinci geri basışı" penceresi
-       * geçersizdir.
-       */
-      lastExitPressAtRef.current =
-        0;
-
-      if (
-        exitHintTimerRef.current
-      ) {
-        clearTimeout(
-          exitHintTimerRef.current
-        );
-
-        exitHintTimerRef.current =
-          null;
-      }
     },
     [
       pathname,
@@ -413,13 +353,6 @@ export default function AndroidBackButtonController() {
                 if (
                   handledByRegisteredUi
                 ) {
-                  lastExitPressAtRef.current =
-                    0;
-
-                  setShowExitHint(
-                    false
-                  );
-
                   return;
                 }
 
@@ -434,13 +367,6 @@ export default function AndroidBackButtonController() {
                 if (
                   tryDismissOpenOverlay()
                 ) {
-                  lastExitPressAtRef.current =
-                    0;
-
-                  setShowExitHint(
-                    false
-                  );
-
                   return;
                 }
 
@@ -465,13 +391,6 @@ export default function AndroidBackButtonController() {
                   ) &&
                   event.canGoBack
                 ) {
-                  lastExitPressAtRef.current =
-                    0;
-
-                  setShowExitHint(
-                    false
-                  );
-
                   router.back();
 
                   return;
@@ -489,13 +408,6 @@ export default function AndroidBackButtonController() {
                     currentPathname
                   )
                 ) {
-                  lastExitPressAtRef.current =
-                    0;
-
-                  setShowExitHint(
-                    false
-                  );
-
                   router.replace(
                     "/panel"
                   );
@@ -504,84 +416,7 @@ export default function AndroidBackButtonController() {
                 }
 
 
-                /*
-                 * ------------------------------------------------------------
-                 * PRIORITY 4
-                 * Root page — double-back-to-exit.
-                 * ------------------------------------------------------------
-                 */
-
-                const now =
-                  Date.now();
-
-                const previousPress =
-                  lastExitPressAtRef.current;
-
-
-                if (
-                  previousPress > 0 &&
-                  now -
-                    previousPress <=
-                    EXIT_CONFIRMATION_WINDOW_MS
-                ) {
-                  lastExitPressAtRef.current =
-                    0;
-
-                  setShowExitHint(
-                    false
-                  );
-
-
-                  if (
-                    exitHintTimerRef.current
-                  ) {
-                    clearTimeout(
-                      exitHintTimerRef.current
-                    );
-
-                    exitHintTimerRef.current =
-                      null;
-                  }
-
-
-                  await App.exitApp();
-
-                  return;
-                }
-
-
-                lastExitPressAtRef.current =
-                  now;
-
-                setShowExitHint(
-                  true
-                );
-
-
-                if (
-                  exitHintTimerRef.current
-                ) {
-                  clearTimeout(
-                    exitHintTimerRef.current
-                  );
-                }
-
-
-                exitHintTimerRef.current =
-                  setTimeout(
-                    () => {
-                      lastExitPressAtRef.current =
-                        0;
-
-                      setShowExitHint(
-                        false
-                      );
-
-                      exitHintTimerRef.current =
-                        null;
-                    },
-                    EXIT_CONFIRMATION_WINDOW_MS
-                  );
+                await App.exitApp();
               }
             );
 
@@ -609,18 +444,6 @@ export default function AndroidBackButtonController() {
 
 
         if (
-          exitHintTimerRef.current
-        ) {
-          clearTimeout(
-            exitHintTimerRef.current
-          );
-
-          exitHintTimerRef.current =
-            null;
-        }
-
-
-        if (
           listenerHandle
         ) {
           void listenerHandle.remove();
@@ -633,37 +456,5 @@ export default function AndroidBackButtonController() {
   );
 
 
-  if (
-    !showExitHint
-  ) {
-    return null;
-  }
-
-
-  return (
-    <div
-      aria-live="polite"
-      role="status"
-      className="
-        pointer-events-none
-        fixed
-        bottom-[calc(5.75rem+env(safe-area-inset-bottom))]
-        left-1/2
-        z-[9999]
-        -translate-x-1/2
-        rounded-full
-        bg-slate-950/90
-        px-4
-        py-2.5
-        text-center
-        text-sm
-        font-semibold
-        text-white
-        shadow-xl
-        backdrop-blur
-      "
-    >
-      Çıkmak için tekrar geri tuşuna basın
-    </div>
-  );
+  return null;
 }

@@ -139,6 +139,10 @@ type Tab =
   | "upcoming"
   | "resolved";
 
+interface TekrarBekleyenlerTabProps {
+  initialSubject?: string;
+}
+
 function stageDisplayLabel(
   stage: number,
   isResolved: boolean
@@ -155,7 +159,9 @@ function stageDisplayLabel(
   return `${normalized}. tekrar`;
 }
 
-export default function TekrarBekleyenlerTab() {
+export default function TekrarBekleyenlerTab({
+  initialSubject,
+}: TekrarBekleyenlerTabProps) {
   const router = useRouter();
 
   const {
@@ -248,8 +254,10 @@ export default function TekrarBekleyenlerTab() {
   const [
     selectedBranch,
     setSelectedBranch,
-  ] = useState<string | null>(
-    null
+  ] = useState<string | null>(() =>
+    initialSubject?.trim()
+      ? canonicalSubjectDisplayName(initialSubject)
+      : null
   );
 
   const validPoolExam = ["DKAB", "DHBT", "MBSTS"].includes(examType);

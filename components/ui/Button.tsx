@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import { Capacitor } from "@capacitor/core";
+import { Haptics, ImpactStyle } from "@capacitor/haptics";
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 type ButtonSize = "sm" | "md" | "lg";
@@ -32,11 +34,23 @@ export default function Button({
   variant = "primary",
   size = "md",
   type = "button",
+  onClick,
   ...props
 }: ButtonProps) {
+  const handleClick: React.MouseEventHandler<HTMLButtonElement> = (event) => {
+    if (Capacitor.isNativePlatform()) {
+      void Haptics.impact({ style: ImpactStyle.Light }).catch((error: unknown) => {
+        console.error("Button haptic feedback failed:", error);
+      });
+    }
+
+    onClick?.(event);
+  };
+
   return (
     <button
       type={type}
+      onClick={handleClick}
       className={`inline-flex select-none items-center justify-center gap-2 font-bold transition-[background-color,border-color,box-shadow,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ts-bg)] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
       {...props}
     />

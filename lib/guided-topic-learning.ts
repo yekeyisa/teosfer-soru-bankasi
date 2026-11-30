@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabaseClient";
+﻿import { supabase } from "@/lib/supabaseClient";
 import type { StudyInstructorContent } from "@/lib/guided-study";
 
 export type GuidedTopicInstructor = {
@@ -214,7 +214,6 @@ export async function fetchGuidedTopicContents(
           price: item.price,
           is_premium: item.is_premium,
           has_full_access: item.has_full_access,
-          preview_controllable: false,
           media_url: null,
           created_at: item.created_at,
         } satisfies StudyInstructorContent;
@@ -236,7 +235,6 @@ export async function fetchGuidedTopicContents(
         price: item.price,
         is_premium: item.is_premium,
         has_full_access: item.has_full_access,
-        preview_controllable: mediaRow.preview_controllable === true,
         media_url: nullableString(mediaRow.media_url),
         created_at: item.created_at,
       } satisfies StudyInstructorContent;
@@ -244,7 +242,7 @@ export async function fetchGuidedTopicContents(
   );
 
   return accessibleContent.filter(
-    (item): item is StudyInstructorContent => item !== null
+    (item): item is StudyInstructorContent => Boolean(item)
   );
 }
 
